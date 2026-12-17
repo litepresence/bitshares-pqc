@@ -827,3 +827,12 @@ Gate G1(c)-(f) requires witness-commitment record, explorer integration, exchang
 ### PO-02 [Critical replay-soak] — EXTERNAL/DUPLICATE of R7-PR-01
 
 Only replay evidence is synthetic 1,101-block log. Gate G1(a) requires real mainnet log replay. Same fix as R7-PR-01. <difficulty-8>
+
+## Open Audit Findings — Round 10 (code-grounded baseline, 2026-12-17, opencode/iceman-free)
+
+- [ ] AD-10-001 (Critical) — PQ authority verification missing key-type/signature-tag binding. `transaction.cpp` verifies tag 0/tag 3 using `k.first.data()` as ML-DSA-87 key without asserting `k.first.which()==0`; mismatched PQ key types can enter ML-DSA verification path. Add explicit type binding + negative tests. Source: build/audit-round-10/SUMMARY_10.json
+- [ ] AD-10-002 (Important) — Post-sunset guard is presence-only (`pq_signatures.value.empty()` via `has_only_legacy_signatures()`); malformed PQ signature objects can satisfy guard when verification is skipped (non-consensus-safe skip flag acknowledged). Require structurally valid/verified PQ signature per mode + tests. Source: build/audit-round-10/SUMMARY_10.json
+- [ ] AD-10-003 (Important) — Argon2id status drift: AGENTS.md says unavailable/skips gracefully, but fc `openssl_argon2id_derive()` uses vendored PHC argon2id_hash_raw and is available on OpenSSL backend with 64 MiB floor. Reconcile docs/status with runtime evidence. Source: build/audit-round-10/SUMMARY_10.json
+- [ ] AD-10-004 (Important) — `pq_signature_type` 0xFF absent sentinel is accepted by unpack; ensure sentinel cannot be injected as a real tx PQ signature entry. Add invariant checks/tests. Source: build/audit-round-10/SUMMARY_10.json
+- [ ] AD-10-005 (Minor) — PQ authority verification silently ignores malformed/unsupported PQ signatures (break/continue). Document deterministic rules and add per-case tests. Source: build/audit-round-10/SUMMARY_10.json
+- [ ] AD-10-006 (Important) — P2P PQ confirmation/rekey enforcement not fully traced end-to-end in this round; verify handshake state machine gates traffic on confirmation and handles downgrade/legacy safely. Source: build/audit-round-10/SUMMARY_10.json
