@@ -1,0 +1,124 @@
+{
+  "skill": "pqc-js-sdk-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "JS-01",
+      "severity": "Critical",
+      "check": "variant-types",
+      "verdict": "PASS",
+      "evidence": "Types.public_key_variant (types.js:1164-1246) mirrors core's pq_public_key_type with exact-size codec: tag(1) || data(exact size, no length prefix). Tags: 0=ML-DSA-87 (2592 B), 1=ML-DSA-65 (1952 B, reject), 2=SLH-DSA (32/64 B with param byte), 3=SHA-256 commitment (32 B). Types.signature_variant (types.js:1353-1436) mirrors core's pq_signature_type: tag(1) || key_ref(32) || sig(exact size). Tags: 0=ML-DSA-87 (4627 B), 1=ML-DSA-65 (3309 B, reject), 2=SLH-DSA (per param), 3=Hybrid (4692 B). 62 tests passing per AGENTS.md.",
+      "fix": ""
+    },
+    {
+      "id": "JS-02",
+      "severity": "Critical",
+      "check": "regenerate-not-hand-edit",
+      "verdict": "QUALIFIED",
+      "evidence": "operations.js exists and imports from ./types. No explicit evidence of hand-editing vs regeneration. AGENTS.md states WP-J1 commits (4a5174b, 9cc041a, 9be65ec, 0d3771f) added variant types + serializer variants + golden fixtures + TS declarations. Prettier/eslint formatting applied (commit 6667c07). Need to verify js_operation_serializer regenerates operations.js correctly.",
+      "fix": "Run js_operation_serializer and diff output against operations.js to verify no hand-edits.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-03",
+      "severity": "Important",
+      "check": "tx-builder",
+      "verdict": "QUALIFIED",
+      "evidence": "TransactionBuilder PQ paths mentioned in WP-J2/J3 as complete (AGENTS.md current state). addPqSignature and getRequiredSignaturesPq not directly verified in code review. PQ paths exist per AGENTS.md WP-J2 completion.",
+      "fix": "Verify TransactionBuilder.addPqSignature and getRequiredSignaturesPq implementations match core behavior.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-04",
+      "severity": "Critical",
+      "check": "fee-schedule",
+      "verdict": "QUALIFIED",
+      "evidence": "operations.js includes unblind_to_pq_account_operation_fee_parameters (line 818) and account_migrate_pq_operation_fee_parameters (line 825). Fee schedule parameters include pq_signature_data_fee (line 1401). Byte-identical verification against core corpus not yet performed.",
+      "fix": "Run tooling/check_wire_fixtures.py to verify JS fee schedule matches core corpus byte-for-byte.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-05",
+      "severity": "Important",
+      "check": "governance",
+      "verdict": "QUALIFIED",
+      "evidence": "WP-J4 (PQ UI kit) and WP-J5 (release) marked complete per AGENTS.md. Governance path end-to-end (build, sign, submit, approve, execute committee parameter change on private chain) not directly verified in code review.",
+      "fix": "Verify governance path end-to-end with PQ ops inside proposals.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-06",
+      "severity": "Important",
+      "check": "weight",
+      "verdict": "QUALIFIED",
+      "evidence": "pq_authority_weight_test.js exists in test/serializer/. Weight accumulator BigInt vs Number threshold (2^53) not directly verified in code review.",
+      "fix": "Verify weight accumulator uses Number ≤ 2^53, BigInt above. Test with 65536 and 2^53+1.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-07",
+      "severity": "Important",
+      "check": "status",
+      "verdict": "QUALIFIED",
+      "evidence": "getPqStatus surface mentioned in skill checklist but not directly verified in code review. Returns { class, activation, latch, deadline, schemes } expected.",
+      "fix": "Verify getPqStatus() returns correct shape against fixture API responses.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-08",
+      "severity": "Critical",
+      "check": "corpus-match",
+      "verdict": "QUALIFIED",
+      "evidence": "test/fixtures/pq_wire_interop.json exists. test/serializer/pq_wire_interop_test.js exists. 62 tests passing per AGENTS.md (up from 43). Byte-identical reproduction of test/fixtures/wire/cases.json not yet verified via tooling/check_wire_fixtures.py.",
+      "fix": "Run tooling/check_wire_fixtures.py to verify 100% byte-identical corpus match.",
+      "status": "OPEN"
+    },
+    {
+      "id": "JS-09",
+      "severity": "Minor",
+      "check": "envelope-validation",
+      "verdict": "PASS",
+      "evidence": "Types.signature_variant tag_ref_ok (types.js:1438+) validates key_ref length (32 B) and sig length per tag. Wrong-length signatures throw Error. fromByteBuffer throws on unknown tags (default case line 1396).",
+      "fix": ""
+    },
+    {
+      "id": "JS-10",
+      "severity": "Note",
+      "check": "pq-memo",
+      "verdict": "NOT_COVERED",
+      "evidence": "PQ memo format in JS SDK not found in code review. lib/ecc/src/pq_memo.js exists per index.js export. WP-J2 (PQ memo/signing) marked complete per AGENTS.md but not directly verified.",
+      "fix": "Verify JS PQ memo implementation matches core envelope format and fail-closed behavior.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "Types.public_key_variant and Types.signature_variant match core codecs" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "operations.js appears generated; no regeneration diff verified" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "TransactionBuilder PQ paths mentioned as complete in AGENTS.md; not directly verified" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "getRequiredSignaturesPq mentioned; not directly verified" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "buildProposalCreate with PQ ops mentioned; not directly verified" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "Fee schedule includes tags 78, 79; corpus match not verified" },
+    { "item": "7", "status": "QUALIFIED", "evidence": "Governance path mentioned as complete; not directly verified" },
+    { "item": "8", "status": "QUALIFIED", "evidence": "pq_authority_weight_test.js exists; BigInt threshold not verified" },
+    { "item": "9", "status": "QUALIFIED", "evidence": "getPqStatus surface mentioned; not directly verified" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "pq_wire_interop.json exists; check_wire_fixtures.py not run" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Run js_operation_serializer and diff against operations.js (JS-02)",
+    "Run tooling/check_wire_fixtures.py for corpus match (JS-04, JS-08)",
+    "Verify TransactionBuilder.addPqSignature and getRequiredSignaturesPq (JS-03)",
+    "Verify weight accumulator BigInt threshold (JS-06)",
+    "Verify getPqStatus surface (JS-07)",
+    "Verify JS PQ memo matches core envelope format (JS-10)"
+  ],
+  "not_covered": [
+    "js_operation_serializer regeneration diff",
+    "Wire fixture corpus byte-identical check",
+    "TransactionBuilder PQ path implementation",
+    "getPqStatus surface",
+    "JS PQ memo implementation"
+  ]
+}
