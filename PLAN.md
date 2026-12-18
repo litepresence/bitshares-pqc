@@ -151,7 +151,7 @@ The dispatcher maintains this board in `PLAN.md` while work is active. Repositor
 | `FC-CRYPTO` | `repos/bitshares-fc` | exact fc files claimed by dispatcher | `R9-002` through `R9-013` | none | build agent | complete |
 | `JS-SDK` | `repos/bitshares-js` | exact JS files claimed by dispatcher | round 9 JS findings | core serializer task when operations change | build agent | complete |
 | `PY-SDK` | `repos/python-bitshares` | exact Python files claimed by dispatcher | round 9 Python findings | core digest decisions | build agent | complete |
-| `DOCS-BSIP` | `/workspace` | exact docs paths claimed by dispatcher | round 9 BSIP and deliverable findings | implementation evidence for status claims | build agent | active |
+| `DOCS-BSIP` | `/workspace` | exact docs paths claimed by dispatcher | round 9 BSIP and deliverable findings | implementation evidence for status claims | build agent | complete |
 | `SUPPLY-CORE` | `repos/bitshares-core` | release workflows, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 core supply-chain findings | none | build agent | complete |
 | `SUPPLY-FC` | `repos/bitshares-fc` | release workflows, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 fc supply-chain findings | none | build agent | complete |
 | `JS-RELEASE` | `repos/bitshares-js` | release workflows, `package.json`, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 JS release and supply-chain findings | none | build agent | complete |
