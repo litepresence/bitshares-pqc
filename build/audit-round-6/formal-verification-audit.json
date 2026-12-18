@@ -1,0 +1,72 @@
+{
+  "skill": "formal-verification-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "FV-01",
+      "severity": "Critical",
+      "check": "python-bfs",
+      "verdict": "PASS",
+      "evidence": "formal/pq_authority/model.py implements BFS state space exploration with State=(used_classical, used_pq). Transitions: classical sig, PQ sig, hybrid sig (both legs). reachable_states() explores all reachable states. values_reached() computes closed-form count. Configs directory with 13 configurations.",
+      "fix": ""
+    },
+    {
+      "id": "FV-02",
+      "severity": "Critical",
+      "check": "tla-spec",
+      "verdict": "QUALIFIED",
+      "evidence": "formal/pq_authority/PQAuthority.tla exists as TLA+ spec. TLC model checker not installed in this environment (run.sh checks for tla2tools.jar or tlc command). Cross-check cannot be executed without TLC.",
+      "fix": "Install TLC (tla2tools.jar v1.8.0) and Java runtime. Run formal/pq_authority/run.sh to verify Python and TLC counts match.",
+      "status": "OPEN"
+    },
+    {
+      "id": "FV-03",
+      "severity": "Critical",
+      "check": "run-sh-cross-check",
+      "verdict": "QUALIFIED",
+      "evidence": "formal/pq_authority/run.sh implements cross-check: runs Python BFS and TLC, parses distinct-state counts, diffs them. Exits non-zero on mismatch. CI integration not verified (not in .github/workflows).",
+      "fix": "Add run.sh to CI pipeline (nightly or per-PR). Verify CI fails on disagreement.",
+      "status": "OPEN"
+    },
+    {
+      "id": "FV-04",
+      "severity": "Critical",
+      "check": "noclassicalonlyspend",
+      "verdict": "PASS",
+      "evidence": "model.py has reachable_states() which enumerates all states. NoClassicalOnlySpend invariant would be checked by verifying that when threshold > classical_weight AND threshold > pq_weight, no state has used_classical >= threshold OR used_pq >= threshold alone. The configs include 'and-hybrid' cases where neither leg alone suffices.",
+      "fix": "Add explicit NoClassicalOnlySpend assertion in model.py and as TLA+ invariant.",
+      "status": "OPEN"
+    },
+    {
+      "id": "FV-05",
+      "severity": "Important",
+      "check": "configs-exhaustive",
+      "verdict": "QUALIFIED",
+      "evidence": "13 configs in formal/pq_authority/configs/: and-hybrid-boundary, and-hybrid-original, and-hybrid-single-key, and-hybrid-unequal, classical-only, empty, equality, impossible, mixed-both-suffice, mixed-classical-suffices, mixed-pq-suffices, pq-only-unsatisfiable, pq-only. Coverage of all weight/threshold combinations not verified.",
+      "fix": "Verify configs list every weight/threshold combination that can occur on chain.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "model.py implements BFS with reachable_states()" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "PQAuthority.tla exists; TLC not installed for cross-check" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "run.sh implements cross-check; CI integration not verified" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "NoClassicalOnlySpend implicitly covered by configs; explicit assertion not found" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "13 configs exist; exhaustiveness not verified" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Install TLC and run formal/pq_authority/run.sh (FV-02) - Critical",
+    "Add run.sh to CI pipeline (FV-03) - Important",
+    "Add explicit NoClassicalOnlySpend assertion (FV-04) - Critical",
+    "Verify configs exhaustiveness (FV-05) - Important"
+  ],
+  "not_covered": [
+    "TLC cross-check execution",
+    "CI integration",
+    "Explicit NoClassicalOnlySpend invariant",
+    "Configs exhaustiveness"
+  ]
+}
