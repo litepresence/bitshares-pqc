@@ -147,7 +147,7 @@ The dispatcher maintains this board in `PLAN.md` while work is active. Repositor
 | `W0-SNAPSHOT` | `repos/bitshares-core` | `libraries/plugins/snapshot/snapshot.cpp` | `R9-001`, `CMP-11-002` | none | build agent | complete |
 | `CORE-NET` | `repos/bitshares-core` | `libraries/net/**`, `tests/tests/p2p_node_tests.cpp` | `P2P-11-001` through `P2P-11-008`, `CMP-11-003`, `R9-014`, `R9-021`, `AD-10-006` | none for local framing; fc task for shared HKDF changes | opencode-agent | complete |
 | `CORE-PROTOCOL` | `repos/bitshares-core` | `libraries/protocol/**`, `programs/js_operation_serializer/**`, protocol unit tests | `R9-015`, `R9-016`, `AD-10-001`, `AD-10-004`, `AD-10-005`, `PROTO-11-001`, `PROTO-11-002` | Wave 0 build for AD-10-001 test proof | opencode-agent | complete |
-| `CORE-CONSENSUS` | `repos/bitshares-core` | exact chain and protocol files claimed by dispatcher | `AD-10-002`, `R9-019`, `R9-020`, `R9-022`, `R9-024` | Wave 0 build | build agent | active |
+| `CORE-CONSENSUS` | `repos/bitshares-core` | exact chain and protocol files claimed by dispatcher | `AD-10-002`, `R9-019`, `R9-020`, `R9-022`, `R9-024` | Wave 0 build | build agent | complete |
 | `FC-CRYPTO` | `repos/bitshares-fc` | exact fc files claimed by dispatcher | `R9-002` through `R9-013` | none | build agent | complete |
 | `JS-SDK` | `repos/bitshares-js` | exact JS files claimed by dispatcher | round 9 JS findings | core serializer task when operations change | build agent | complete |
 | `PY-SDK` | `repos/python-bitshares` | exact Python files claimed by dispatcher | round 9 Python findings | core digest decisions | build agent | complete |
