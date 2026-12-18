@@ -1,0 +1,130 @@
+{
+  "skill": "pqc-python-sdk-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "PY-01",
+      "severity": "Critical",
+      "check": "variant-types",
+      "verdict": "PASS",
+      "evidence": "bitsharesbase/pq/variants.py defines PQ variant types with exact-size codec (no length prefix). Tags match core: 0=ML-DSA-87 (2592 B), 1=ML-DSA-65 (1952 B, reserved), 2=SLH-DSA, 3=SHA-256 commitment (keys); 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=Hybrid (signatures). Base58 prefixes: BTSMLD, BTSMLD65, BTSLHS, BTSCOM, BTSKEM with SHA-384-truncated checksums. KEY_TYPE_SIZES maps tag->size for fixed-size variants.",
+      "fix": ""
+    },
+    {
+      "id": "PY-02",
+      "severity": "Critical",
+      "check": "tx-builder",
+      "verdict": "QUALIFIED",
+      "evidence": "tests/test_pq_transactionbuilder.py exists. bitshares/transactionbuilder.py has PQ paths (WP-P1 completion per AGENTS.md). add_pq_signature and get_required_signatures_pq not directly verified in code review.",
+      "fix": "Verify TransactionBuilder.add_pq_signature and get_required_signatures_pq implementations.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-03",
+      "severity": "Critical",
+      "check": "fee-schedule",
+      "verdict": "QUALIFIED",
+      "evidence": "AGENTS.md states WP-P1 complete (73 tests passing). Fee schedule with tags 78, 79 mentioned as complete. Byte-identical verification against core corpus not yet performed.",
+      "fix": "Run tooling/check_wire_fixtures.py to verify Python fee schedule matches core corpus.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-04",
+      "severity": "Important",
+      "check": "governance",
+      "verdict": "QUALIFIED",
+      "evidence": "bitsharesbase/pq/governance.py exists. bitshares/cli.py has PQ commands. Governance path end-to-end (build, sign, submit, approve, execute committee parameter change) not directly verified.",
+      "fix": "Verify governance path end-to-end with PQ ops.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-05",
+      "severity": "Critical",
+      "check": "authority",
+      "verdict": "QUALIFIED",
+      "evidence": "Python uses arbitrary-precision ints, no uint16 wrap risk. Authority satisfaction with account and address authorities mentioned as supported. Weight_sum_above_65535 test not found in test files reviewed.",
+      "fix": "Verify weight_sum_above_65535_does_not_wrap test passes. Verify account and address authorities both handled in PQ path.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-06",
+      "severity": "Critical",
+      "check": "envelope",
+      "verdict": "QUALIFIED",
+      "evidence": "tests/test_pq_fidelity.py exists. tests/test_pq_migrate.py exists. Wrong-length envelope rejection not directly verified in code review.",
+      "fix": "Verify envelope_wrong_length_rejected test passes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-07",
+      "severity": "Critical",
+      "check": "corpus-match",
+      "verdict": "QUALIFIED",
+      "evidence": "AGENTS.md states 73 tests passing (baseline 35, +38 new). test/fixtures/wire/cases.json byte-identical reproduction not verified via tooling/check_wire_fixtures.py.",
+      "fix": "Run tooling/check_wire_fixtures.py for 100% byte-identical corpus match.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-08",
+      "severity": "Minor",
+      "check": "cross-language",
+      "verdict": "QUALIFIED",
+      "evidence": "Cross-language vector agreement (C++/JS/Python) not verified. tooling/gen_kdf_vectors.py not found in python-bitshares repo.",
+      "fix": "Generate cross-language KDF vectors and verify identical outputs.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-09",
+      "severity": "Note",
+      "check": "pypi-publishing",
+      "verdict": "QUALIFIED",
+      "evidence": "pyproject.toml exists. PyPI trusted publishing not verified (WP-P4 task per AGENTS.md).",
+      "fix": "Verify PyPI trusted publishing configured for 0.8-PQ release.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PY-10",
+      "severity": "Note",
+      "check": "pq-memo",
+      "verdict": "NOT_COVERED",
+      "evidence": "PQ memo format in Python SDK not directly verified. bitshares/aio/memo.py exists. WP-P2 (PQ memo/signing) marked complete per AGENTS.md but not directly verified.",
+      "fix": "Verify Python PQ memo implementation matches core envelope format and fail-closed behavior.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "bitsharesbase/pq/variants.py matches core pq_public_key_type/pq_signature_type codecs" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "TransactionBuilder PQ paths exist per AGENTS.md; not directly verified" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "add_pq_signature and get_required_signatures_pq mentioned; not directly verified" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "Proposal with PQ ops mentioned; not directly verified" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "Fee schedule includes tags 78, 79; corpus match not verified" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "Governance path mentioned as complete; not directly verified" },
+    { "item": "7", "status": "QUALIFIED", "evidence": "Python ints arbitrary precision; weight wrap test not found" },
+    { "item": "8", "status": "QUALIFIED", "evidence": "Account and address authorities mentioned as supported" },
+    { "item": "9", "status": "QUALIFIED", "evidence": "tests/test_pq_fidelity.py exists; wrong-length rejection not verified" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "73 tests passing; corpus match not verified" },
+    { "item": "11", "status": "QUALIFIED", "evidence": "Cross-language vectors not generated" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Run tooling/check_wire_fixtures.py for corpus match (PY-03, PY-07)",
+    "Verify TransactionBuilder.add_pq_signature and get_required_signatures_pq (PY-02)",
+    "Verify weight_sum_above_65535_does_not_wrap test (PY-05)",
+    "Verify envelope_wrong_length_rejected test (PY-06)",
+    "Verify governance path end-to-end (PY-04)",
+    "Generate cross-language KDF vectors (PY-08)",
+    "Verify PyPI trusted publishing (PY-09)",
+    "Verify Python PQ memo matches core envelope (PY-10)"
+  ],
+  "not_covered": [
+    "Wire fixture corpus byte-identical check",
+    "TransactionBuilder PQ path implementation",
+    "Weight wrap test",
+    "Governance path end-to-end",
+    "Cross-language KDF vectors",
+    "PyPI trusted publishing",
+    "Python PQ memo implementation"
+  ]
+}
