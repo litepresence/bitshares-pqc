@@ -1,0 +1,135 @@
+{
+  "skill": "pqc-wallet-v2-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "W2-01",
+      "severity": "Critical",
+      "check": "light-tier",
+      "verdict": "PASS",
+      "evidence": "Light tier: 64 MiB, t=3, p=1 via fc::argon2_tier::light (argon2id.hpp:14-15). Used in wallet.cpp unlock (line 1422) and set_password (line 1452). wallet_sign.cpp:138 also uses light tier for wallet encryption key.",
+      "fix": ""
+    },
+    {
+      "id": "W2-02",
+      "severity": "Critical",
+      "check": "high-tier",
+      "verdict": "FAIL",
+      "evidence": "High tier (256 MiB, t=3, p=1) defined in argon2id.hpp:15 but NOT used anywhere in wallet code. wallet.cpp unlock and set_password both use light tier only. High tier for protected profile not implemented.",
+      "fix": "Implement high tier in wallet: set_password/unlock with argon2_tier::high for protected profile accounts. Tier selected by wallet value or protected profile flag.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-03",
+      "severity": "Critical",
+      "check": "salt",
+      "verdict": "FAIL",
+      "evidence": "wallet.cpp:1422 and 1452 use empty string \"\" as account in argon2id_hash(password, \"\", light). Salt should be \"BTS-PQ-LIGHT/v1/<account>\" per skill checklist. Account-bound salt not implemented. Same password produces same seed for all accounts.",
+      "fix": "Change salt to \"BTS-PQ-LIGHT/v1/\" || account_name in wallet.cpp unlock and set_password. Same for high tier.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-04",
+      "severity": "Critical",
+      "check": "entropy-floor",
+      "verdict": "FAIL",
+      "evidence": "wallet.cpp:1418 and 1448 enforce ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS (60 bits) for both unlock and set_password. High tier 80-bit floor (ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS) not enforced anywhere in wallet code.",
+      "fix": "Enforce 80-bit entropy floor for high tier in unlock and set_password. Light tier: warn but accept per skill rule 3.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-05",
+      "severity": "Important",
+      "check": "openssl-backend",
+      "verdict": "PASS",
+      "evidence": "Argon2id uses vendored reference implementation (vendor/argon2) via argon2id_hash_raw, not OpenSSL. argon2id_derive does not throw on OpenSSL backend (argon2id.cpp:23-48). 3 argon2id tests pass (2 fail due to wrong test parameters - see PQ-06).",
+      "fix": ""
+    },
+    {
+      "id": "W2-06",
+      "severity": "Important",
+      "check": "hkdf",
+      "verdict": "NOT_COVERED",
+      "evidence": "wallet key derivation uses Argon2id output directly as AES-256-GCM key (wallet.cpp:1424-1425, wallet_sign.cpp:139-140). No HKDF-SHA-384 step between Argon2id output and master key. Skill rule 7 requires HKDF-SHA-384 for key derivation.",
+      "fix": "Add HKDF-SHA-384 step: Argon2id output -> HKDF-SHA-384(salt=\"\", info=\"BTS-PQ-wallet-v2\") -> master seed.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-07",
+      "severity": "Critical",
+      "check": "independent-entropy",
+      "verdict": "NOT_COVERED",
+      "evidence": "No independent entropy path in wallet unlock/key derivation. argon2id_hash uses only password + salt. No OS entropy mixing via HKDF-SHA-384. Single-seed risk not mitigated.",
+      "fix": "Implement independent entropy path: mix OS entropy (32 bytes) with password-derived seed via HKDF-SHA-384 in brainkey derivation.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-08",
+      "severity": "Critical",
+      "check": "zeroization",
+      "verdict": "FAIL",
+      "evidence": "No zeroization of derived_key after use in wallet.cpp unlock (line 1424-1425 copies to key_arr but derived_key vector not zeroed) or set_password (line 1454). No secure_clear or memset_s on key material. Argon2id output buffer not zeroed after derive.",
+      "fix": "Zeroize derived_key and key_arr after use with secure_clear or explicit_bzero. Zeroize Argon2id output buffer in argon2id_derive after key extraction.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-09",
+      "severity": "Important",
+      "check": "cross-language",
+      "verdict": "NOT_COVERED",
+      "evidence": "No cross-language KDF vectors generated. docs/fixtures/kdf/argon2id_vectors.json not found. tooling/gen_kdf_vectors.py not found. C++/JS/Python vector agreement not verified.",
+      "fix": "Generate cross-language KDF vectors: tooling/gen_kdf_vectors.py. Verify identical outputs in C++, JS, Python.",
+      "status": "OPEN"
+    },
+    {
+      "id": "W2-10",
+      "severity": "Note",
+      "check": "aes-gcm",
+      "verdict": "PASS",
+      "evidence": "Wallet file encryption uses AES-256-GCM (fc::aes_256_gcm_seal/open). wallet.cpp:1436, wallet_sign.cpp:144. Legacy AES-CBC replaced.",
+      "fix": ""
+    },
+    {
+      "id": "W2-11",
+      "severity": "Note",
+      "check": "wallet-format",
+      "verdict": "PASS",
+      "evidence": "Wallet format version=2 (wallet_structs.hpp:199). kdf_identifier=1 = Argon2id+AES-256-GCM (wallet_structs.hpp:202). PQ private keys and PQ memo decapsulation keys persisted (wallet_structs.hpp:227-229). Local memo store for sender-read asymmetry (wallet_structs.hpp:224).",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "Light tier: 64 MiB, t=3, p=1 via argon2_tier::light" },
+    { "item": "2", "status": "FAIL", "evidence": "High tier defined but not used in wallet code" },
+    { "item": "3", "status": "FAIL", "evidence": "Salt is empty string \"\", not BTS-PQ-LIGHT/v1/<account>" },
+    { "item": "4", "status": "FAIL", "evidence": "60-bit floor enforced; 80-bit high tier floor not enforced" },
+    { "item": "5", "status": "PASS", "evidence": "Argon2id uses vendored reference, does not throw on OpenSSL backend" },
+    { "item": "6", "status": "NOT_COVERED", "evidence": "No HKDF-SHA-384 step between Argon2id and master key" },
+    { "item": "7", "status": "NOT_COVERED", "evidence": "No independent entropy path for brainkey" },
+    { "item": "8", "status": "PASS", "evidence": "Wallet format version=2, kdf_identifier=1 (Argon2id+AES-256-GCM)" },
+    { "item": "9", "status": "FAIL", "evidence": "No zeroization of derived key material after use" },
+    { "item": "10", "status": "NOT_COVERED", "evidence": "No cross-language KDF vectors generated" },
+    { "item": "11", "status": "PASS", "evidence": "AES-256-GCM used for wallet file encryption" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Implement high tier in wallet (W2-02) - Critical",
+    "Fix account-bound salt (W2-03) - Critical",
+    "Enforce 80-bit high tier entropy floor (W2-04) - Critical",
+    "Add HKDF-SHA-384 key derivation step (W2-06) - Important",
+    "Implement independent entropy path (W2-07) - Critical",
+    "Zeroize key material after use (W2-08) - Critical",
+    "Generate cross-language KDF vectors (W2-09) - Important"
+  ],
+  "not_covered": [
+    "High tier wallet path",
+    "Account-bound salt",
+    "80-bit entropy floor for high tier",
+    "HKDF-SHA-384 key derivation",
+    "Independent entropy path",
+    "Key material zeroization",
+    "Cross-language KDF vectors"
+  ]
+}
