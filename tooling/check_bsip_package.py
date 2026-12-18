@@ -100,7 +100,7 @@ def check_pq_files_exist(repos_dir):
 
 
 def main():
-    docs_dir = "docs"
+    docs_dir = "docs/deliverable"
     repos_dir = "repos"
     
     errors = []

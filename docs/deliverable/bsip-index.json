@@ -1,0 +1,191 @@
+{
+  "bsips": [
+    {
+      "number": 137,
+      "title": "Variant Public Key and Signature Types",
+      "file": "BSIP-137-variant-types.md",
+      "status": "Draft",
+      "type": "Consensus",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R2", "AX-R3"],
+      "implemented_in": "WP-C2, WP-C3, WP-J1, WP-P1"
+    },
+    {
+      "number": 138,
+      "title": "PQ Key Derivation",
+      "file": "BSIP-138-pq-key-derivation.md",
+      "status": "Draft",
+      "type": "Cryptography",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R21"],
+      "implemented_in": "WP-C1, WP-C3, WP-J2, WP-P2"
+    },
+    {
+      "number": 139,
+      "title": "PQ Memo Format",
+      "file": "BSIP-139-pq-memo-format.md",
+      "status": "Draft",
+      "type": "Protocol",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R11"],
+      "implemented_in": "WP-C3, WP-J2, WP-P2"
+    },
+    {
+      "number": 140,
+      "title": "PQ Key Registry",
+      "file": "BSIP-140-pq-key-registry.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R11"],
+      "implemented_in": "WP-C2, WP-J1, WP-P1"
+    },
+    {
+      "number": 141,
+      "title": "Confidential Operations Deprecation",
+      "file": "BSIP-141-confidential-ops-deprecation.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R15"],
+      "implemented_in": "WP-C5"
+    },
+    {
+      "number": 142,
+      "title": "Fee Schedule",
+      "file": "BSIP-142-fee-schedule.md",
+      "status": "Draft",
+      "type": "Economics",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R13"],
+      "implemented_in": "WP-C2"
+    },
+    {
+      "number": 143,
+      "title": "HTLC Balance Claim",
+      "file": "BSIP-143-htlc-balance-claim.md",
+      "status": "Draft",
+      "type": "Protocol",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R15"],
+      "implemented_in": "WP-C2"
+    },
+    {
+      "number": 144,
+      "title": "Legacy Sunset",
+      "file": "BSIP-144-legacy-sunset.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R9", "AX-R15"],
+      "implemented_in": "WP-C4"
+    },
+    {
+      "number": 145,
+      "title": "State Hash",
+      "file": "BSIP-145-state-hash.md",
+      "status": "Draft",
+      "type": "Consensus",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R10"],
+      "implemented_in": "WP-C3"
+    },
+    {
+      "number": 146,
+      "title": "Dual Verifier",
+      "file": "BSIP-146-dual-verifier.md",
+      "status": "Draft",
+      "type": "Cryptography",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R7"],
+      "implemented_in": "WP-C1"
+    },
+    {
+      "number": 147,
+      "title": "Canonical Encoding",
+      "file": "BSIP-147-canonical-encoding.md",
+      "status": "Draft",
+      "type": "Consensus",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R2", "AX-R3"],
+      "implemented_in": "WP-C1"
+    },
+    {
+      "number": 148,
+      "title": "Governance Invariants",
+      "file": "BSIP-148-governance-invariants.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R14"],
+      "implemented_in": "WP-C3"
+    },
+    {
+      "number": 149,
+      "title": "ECDSA Canary",
+      "file": "BSIP-149-ecdsa-canary.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-09",
+      "merged": true,
+      "acceptance_gates": ["AX-R17"],
+      "implemented_in": "WP-C3"
+    },
+    {
+      "number": 150,
+      "title": "Protected Profile",
+      "file": "BSIP-150-protected-profile.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-06",
+      "merged": false,
+      "acceptance_gates": ["AX-R16", "AX-R18"],
+      "implemented_in": null
+    },
+    {
+      "number": 151,
+      "title": "Hash Families",
+      "file": "BSIP-151-hash-families.md",
+      "status": "Draft",
+      "type": "Cryptography",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R22"],
+      "implemented_in": "WP-C3"
+    },
+    {
+      "number": 152,
+      "title": "Commitment Mode",
+      "file": "BSIP-152-commitment-mode.md",
+      "status": "Draft",
+      "type": "Cryptography",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R11"],
+      "implemented_in": "WP-C3"
+    },
+    {
+      "number": 153,
+      "title": "API Compatibility",
+      "file": "BSIP-153-api-compat.md",
+      "status": "Draft",
+      "type": "API",
+      "created": "2026-12-06",
+      "merged": true,
+      "acceptance_gates": ["AX-R13"],
+      "implemented_in": "WP-J1, WP-P1"
+    }
+  ]
+}

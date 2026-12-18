@@ -26,7 +26,7 @@ Every PQ type has a fixed wire size with **no length prefix**:
 |------|-----|-----------------|
 | `mldsa87_public_key` | 0 | 2,592 B |
 | `mldsa65_public_key` | 1 | 1,952 B (reserved, reject) |
-| `slhdsa_public_key` | 2 | 32 B (128s) or 64 B (256s) — parameter-set byte selects |
+| `slhdsa_public_key` | 2 | 32/64 B key + 1 B parameter set (33 B/65 B wire) — parameter-set byte selects |
 | `sha256_key_commitment` | 3 | 32 B |
 | `mldsa87_signature` | 0 | 4,627 B |
 | `mldsa65_signature` | 1 | 3,309 B (reserved, reject) |

@@ -41,7 +41,7 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R8"],
+      "acceptance_gates": ["AX-R11"],
       "implemented_in": "WP-C2, WP-J1, WP-P1"
     },
     {
@@ -52,7 +52,7 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R6"],
+      "acceptance_gates": ["AX-R15"],
       "implemented_in": "WP-C5"
     },
     {
@@ -85,7 +85,7 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R6"],
+      "acceptance_gates": ["AX-R9", "AX-R15"],
       "implemented_in": "WP-C4"
     },
     {
@@ -184,7 +184,7 @@
       "type": "API",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R13", "AX-RD"],
+      "acceptance_gates": ["AX-R13"],
       "implemented_in": "WP-J1, WP-P1"
     }
   ]

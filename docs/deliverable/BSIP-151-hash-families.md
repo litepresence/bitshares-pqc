@@ -60,7 +60,7 @@ All identifiers **introduced by this program** are at least 256 bits:
 
 | Identifier | Size | Hash Family |
 |------------|------|-------------|
-| PQ key ID (`key_id()`) | 256 bits | SHA-256 |
+| PQ key ID (`key_id()`) | 256 bits | SHA-384(tag\|data)[:32] |
 | Memo envelope ID | 256 bits | SHA-256 |
 | State anchor root | 256 bits | SHA-256 |
 | Recovery commitment | 256 bits | Dual (SHA-256 + SHA3-256) |
