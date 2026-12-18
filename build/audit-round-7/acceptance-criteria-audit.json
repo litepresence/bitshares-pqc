@@ -1,0 +1,75 @@
+{
+  "skill": "acceptance-criteria-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "AC-01",
+      "severity": "Critical",
+      "check": "verifiability",
+      "verdict": "FAIL",
+      "evidence": "AX-R0 (ECDH constant-time): ecdh_ct_test.cpp not implemented (Task 0.2 pending). AX-R1 (submodule pin): check_submodule_pins.py not implemented (Task 0.3 pending). AX-R2 (canonical parsing): pq_codec_test.cpp not implemented (Task 1.1 pending). AX-R3 (legacy bytes): wire_compat_tests.cpp not implemented (Task 1.6 pending). AX-R4 (format capture): pre_activation_block_serves_legacy_bytes NOT implemented. AX-R5 (activation window): activation_tests.cpp not implemented. AX-R6 (latch cannot be cleared): pq_serialization_active latch not implemented (Task 1.10 pending). AX-R7 (dual verifier): pq_dual_verifier_test.cpp not implemented. AX-R8 (PQ-only transfers): pq_authority_tests.cpp exists but mixed authority verification not audited (PV-03). AX-R9 (PQ witness signing): pq_witness_tests 5/5 pass but hybrid window not tested (CD-07). AX-R10 (state hash): state_hash_tests.cpp missing (coverage gap per AGENTS.md). AX-R11 (PQ memo): pq_memo_tests 9/9 pass but fail-closed and sender-read not fully verified (PM-02 PASS, PM-03 NOT_COVERED). AX-R12 (address authority): pq_address_auth_tests.cpp exists but weight preservation not verified (KR-03). AX-R13 (API arity): check_api_arity.py exists but baseline not generated; PQ discovery methods not implemented (API-02, API-05 FAIL). AX-R14 (governance invariants): governance_invariant_tests 4/4 pass. AX-R15 (migration ladder): Phase 5, not implemented (KR-08, KR-09). AX-R16 (protected profile): Phase 5, not implemented. AX-R17 (canary): tooling/pq_canary.py exists but not verified. AX-R18 (formal model): run.sh exists but TLC not installed (FV-02 QUALIFIED). AX-R19 (nightly assurance): nightly-pq.yml not implemented (SC-06 FAIL). AX-R20 (citations): check_citations.py not implemented (Task 0.4 pending). AX-R21 (Argon2id): argon2id_tier_test.cpp has 2 failing tests (PQ-06 CRITICAL). AX-R22 (hash families): hash_family_tests.cpp exists (3 cases) but not verified. AX-R23 (replay): synthetic log only, not recorded mainnet (RS-01 FAIL). AX-RJ (JS fidelity): 62 tests passing but corpus match not verified (JS-08 QUALIFIED). AX-RP (Python fidelity): 73 tests passing but corpus match not verified (PY-07 QUALIFIED). AX-RD (BSIP package): check_bsip_package.py passes.",
+      "fix": "Implement all missing test files and tools per Plan Tasks. Fix failing Argon2id tests. Generate wire fixtures corpus. Run check_api_arity.py. Install TLC for formal model.",
+      "status": "OPEN"
+    },
+    {
+      "id": "AC-02",
+      "severity": "Critical",
+      "check": "independent-verifier",
+      "verdict": "FAIL",
+      "evidence": "No independent verifier exists for any gate. All testing is done by the single developer (this agent). AGENTS.md states 'Developers: One (you).' and 'Funding: Zero — all audits are internal via the 52 skills.' No auditor, challenger bounty, or public dashboard query exists. Every gate is self-certified.",
+      "fix": "Establish independent verification mechanism: challenger bounty, public dashboard, or third-party auditor. Document who measures and who disputes for each gate.",
+      "status": "OPEN"
+    },
+    {
+      "id": "AC-03",
+      "severity": "Critical",
+      "check": "failure-consequence",
+      "verdict": "QUALIFIED",
+      "evidence": "Gate failure consequences not specified for most gates. Gate G1: 'GO_WITH_CONDITIONS' - no defined consequence of failing conditions. Gate G2: 90% migration metric defined but no trigger op specified for 'does not launch'.",
+      "fix": "Define failure consequence for each gate: what happens automatically, within how many blocks, what triggers the consequence.",
+      "status": "OPEN"
+    },
+    {
+      "id": "AC-04",
+      "severity": "Important",
+      "check": "anti-game",
+      "verdict": "QUALIFIED",
+      "evidence": "No anti-gaming measures defined for any gate. No independent bonds, adversarial drill red-team, or full-window reporting specified.",
+      "fix": "Define anti-game measures for each gate: how a team could fake passing, and the counter-measure.",
+      "status": "OPEN"
+    },
+    {
+      "id": "AC-05",
+      "severity": "Minor",
+      "check": "threshold-justification",
+      "verdict": "QUALIFIED",
+      "evidence": "Gate thresholds (90 days, 80% witnesses, 2 explorers, 30-day testnet) mentioned in AGENTS.md but not justified. No derivation of why these specific numbers.",
+      "fix": "Provide threshold justification for each gate: why 90 days, why 80% witnesses, why 2 explorers, why 30-day testnet.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "FAIL", "evidence": "24 acceptance criteria listed; ~12 not implemented or failing" },
+    { "item": "2", "status": "FAIL", "evidence": "No independent verifier exists; single developer self-certifies all gates" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "Gate thresholds not justified; failure consequences not specified" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "No anti-gaming measures defined" },
+    { "item": "5", "status": "FAIL", "evidence": "AX-R0 through AX-R23 mostly not implemented or failing" }
+  ],
+  "gate": "NO_GO",
+  "conditions": [
+    "Implement all missing acceptance criteria tests (AX-R0 through AX-R23 except AX-R14) - Critical",
+    "Fix failing Argon2id tests (AX-R21) - Critical",
+    "Establish independent verification mechanism (AC-02) - Critical",
+    "Define failure consequences for each gate (AC-03) - Critical",
+    "Define anti-gaming measures (AC-04) - Important",
+    "Provide threshold justification (AC-05) - Important"
+  ],
+  "not_covered": [
+    "Most acceptance criteria not implemented",
+    "Independent verification",
+    "Failure consequences",
+    "Anti-gaming measures"
+  ]
+}
