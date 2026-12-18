@@ -1,0 +1,1214 @@
+{
+  "session_id": "20261218_ca6c5d2",
+  "start_timestamp": "2026-12-18T00:00:00Z",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "rounds": [
+    {
+      "round": 0,
+      "skill": "compile-matrix-gate",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 0,
+        "Important": 2,
+        "Minor": 1,
+        "Note": 8
+      },
+      "conditions": [
+        "liboqs version pin documented for dual verification (CM-10)",
+        "websocketpp CMake Boost compatibility fixed for BUILD_TESTS=ON (CM-11)"
+      ]
+    },
+    {
+      "round": 0,
+      "skill": "build-feasibility-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 2,
+        "Important": 4,
+        "Minor": 0,
+        "Note": 2
+      },
+      "conditions": [
+        "Complete Phase 0 Tasks 0.1-0.7 before starting Phase 1 (BF-01)",
+        "Implement Task 0.3 submodule pin check to unblock green claims (BF-03)",
+        "Document skill gaps and rely on automated verification where human review unavailable (BF-05)",
+        "Pin liboqs commit for dual verification parity (BF-04, CM-10)",
+        "Fix websocketpp CMake for Boost 1.83+ to enable BUILD_TESTS=ON (BF-04, CM-11)",
+        "Implement all missing test files per plan tasks (BF-08)"
+      ]
+    },
+    {
+      "round": 0,
+      "skill": "code-elegance-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 0,
+        "Important": 3,
+        "Minor": 4,
+        "Note": 4
+      },
+      "conditions": [
+        "Extract base58/checksum helpers to shared fc::crypto::pq_base58.hpp (CE-01)",
+        "Create backend abstraction layer to deduplicate OpenSSL/AWS-LC code (CE-02)",
+        "Centralize key sizes and base58 prefixes in single headers (CE-05, CE-06)",
+        "Qualify fc::optional in wallet.hpp (Task 0.1) (CE-08)",
+        "Use fc::blob/std::array for fixed-size binary keys (CE-10)",
+        "Make dual verifier comparison constant-time (CE-09)"
+      ]
+    },
+    {
+      "round": 1,
+      "skill": "pqc-crypto-primitive-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 1,
+        "Important": 5,
+        "Minor": 0,
+        "Note": 7
+      },
+      "conditions": [
+        "Fix Argon2id test vectors (PQ-06) - Critical",
+        "Implement constant-time ECDH and dudect nightly job (PQ-08, Plan Task 0.2)",
+        "Resolve dual verifier default build (PQ-09) - either pin liboqs or change default",
+        "Generate interop fixtures corpus (PQ-10, Plan Task 1.7)",
+        "Create libFuzzer target for PQ codecs (PQ-11, Plan Task 1.1 Step 4)",
+        "Test all three backends in CI matrix (PQ-12)",
+        "Centralize key/sig sizes (PQ-13, CE-05)"
+      ]
+    },
+    {
+      "round": 1,
+      "skill": "side-channel-timing-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "NO_GO",
+      "findings_count": {
+        "Critical": 2,
+        "Important": 3,
+        "Minor": 0,
+        "Note": 1
+      },
+      "conditions": [
+        "Implement Task 0.2 constant-time ECDH with fixture vectors (SC-01)",
+        "Add nightly dudect jobs for ML-DSA signing and ML-KEM encaps (SC-02, SC-03)",
+        "Create pq_codec_fuzz.cpp libFuzzer target (SC-05)",
+        "Implement nightly assurance workflow (SC-06, Plan Task 0.6)"
+      ]
+    },
+    {
+      "round": 1,
+      "skill": "pqc-protocol-variant-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 0,
+        "Important": 7,
+        "Minor": 0,
+        "Note": 7
+      },
+      "conditions": [
+        "Audit verify_authority for mixed classical+PQ authority walk (PV-03)",
+        "Verify account_migrate_pq evaluator atomicity and address_auths refusal (PV-04)",
+        "Update get_potential_signatures/get_required_signatures for ML-DSA non-recovery (PV-05)",
+        "Generate golden serialization fixtures and run interop matrix (PV-07, PQ-10)",
+        "Implement chainbase schema bump and PQ-signed checkpoints (PV-08, Plan Task 2.4)",
+        "Implement format-keyed identifier caches (PV-10, Plan Task 1.8)",
+        "Implement historical block format fidelity (PV-11, Plan Task 1.9)",
+        "Implement pq_serialization_active latch (PV-12, Plan Task 1.10)",
+        "Implement tooling/check_operation_tags.py and operation_tags_are_append_only test (PV-13, Plan Task 1.5)",
+        "Test hello_message legacy peer compatibility (PV-14)"
+      ]
+    },
+    {
+      "round": 3,
+      "skill": "consensus-determinism-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 1,
+        "Important": 5,
+        "Minor": 1,
+        "Note": 1
+      },
+      "conditions": [
+        "Make dual verification mandatory for all consensus paths (CD-02)",
+        "Audit signature ordering/dedup for mixed authorities (CD-06)",
+        "Test hybrid witness window at consensus level (CD-07)",
+        "Verify four-class classification edge cases (CD-08)"
+      ]
+    },
+    {
+      "round": 3,
+      "skill": "crypto-agility-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 1,
+        "Important": 4,
+        "Minor": 0,
+        "Note": 4
+      },
+      "conditions": [
+        "Verify P2P downgrade errors (CA-05)",
+        "Verify memo fail-closed behavior (CA-06)",
+        "Verify block PQ leg requirement (CA-07)",
+        "Implement classical-only rejection post-sunset (CA-08)"
+      ]
+    },
+    {
+      "round": 3,
+      "skill": "pqc-key-backup-recovery-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 2,
+        "Important": 6,
+        "Minor": 1,
+        "Note": 0
+      },
+      "conditions": [
+        "Verify migration weight/threshold preservation (KR-03)",
+        "Test co-signer preservation after migration (KR-04)",
+        "Verify independent entropy option (KR-06)",
+        "Add single-seed risk statement to security-target.md (KR-07)",
+        "Implement post-sunset recovery rules (KR-08, Phase 5)",
+        "Implement migration deadline parameter (KR-09, Phase 5)",
+        "Implement pq_serialization_active irreversibility latch (KR-10)"
+      ]
+    },
+    {
+      "round": 3,
+      "skill": "api-surface-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 3,
+        "Important": 2,
+        "Minor": 1,
+        "Note": 0
+      },
+      "conditions": [
+        "Generate docs/api-baseline.json and run check_api_arity.py (API-01)",
+        "Add PQ discovery _pq variant methods (API-02, API-05)",
+        "Verify get_required_fees uses next block format (API-03)",
+        "Verify broadcast callback format-keyed id (API-06)"
+      ]
+    }
+  ],
+  "overall_findings": [
+    {
+      "id": "CM-10",
+      "severity": "Important",
+      "source_skill": "compile-matrix-gate",
+      "checklist_item": "liboqs",
+      "finding": "liboqs backend configurable via OQS_ROOT_DIR; FC_PQ_REQUIRE_DUAL_VERIFIER=ON requires explicit OQS_ROOT_DIR; CI matrix includes liboqs but system liboqs-dev may be insufficient for ML-DSA-87 ACVP parity",
+      "file_line": "CMakeLists.txt:269-282; fc/CMakeLists.txt:348-363; .github/workflows/build-and-test.ubuntu-release.yml:78-80",
+      "remediation": "Document liboqs version pin for dual verification; ensure CI uses pinned liboqs commit matching ACVP vectors",
+      "status": "OPEN"
+    },
+    {
+      "id": "CM-11",
+      "severity": "Minor",
+      "source_skill": "compile-matrix-gate",
+      "checklist_item": "build-tests",
+      "finding": "BUILD_TESTS=ON fails to configure due to websocketpp CMake Boost 1.83 incompatibility (BoostConfig.cmake:262); BUILD_TESTS=OFF builds witness_node and fc library successfully; chain_test binary exists and passes all PQ test suites",
+      "file_line": "libraries/fc/vendor/websocketpp/CMakeLists.txt:205",
+      "remediation": "Patch websocketpp CMakeLists.txt to use modern find_package(Boost) syntax compatible with Boost 1.83+",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-01",
+      "severity": "Important",
+      "source_skill": "build-feasibility-audit",
+      "checklist_item": "dependency",
+      "finding": "Phase 0 tasks 0.1-0.7 have hard dependency chain (0.1\u21920.2\u21920.3, 0.1\u21920.4\u21920.5\u21920.6, 0.4\u21920.7). Task 0.1 (wallet.hpp fc::optional qualification) is complete per plan but not verified in current tree. Task 0.2 (constant-time ECDH) not implemented. Task 0.3 (submodule pin check) not implemented. Task 0.4 (citation ledger) not implemented. Task 0.5 (formal model) not implemented. Task 0.6 (nightly workflow) not implemented. Task 0.7 (security target) not implemented. Phase 1 cannot start until all Phase 0 tasks are green.",
+      "file_line": "docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:176-545",
+      "remediation": "Complete Phase 0 tasks in dependency order before starting Phase 1 wire integrity work",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-03",
+      "severity": "Critical",
+      "source_skill": "build-feasibility-audit",
+      "checklist_item": "upgrade-rollback",
+      "finding": "Plan Task 1.10 (activation latch) is the rollback mechanism for Phase 1, but it depends on Tasks 1.1-1.9 completing. If Phase 1 slips, there is no intermediate rollback point \u2014 the chain would be in a state where legacy types are partially restored but PQ fields are not gated. Task 0.3 (submodule pin check) must pass before any commit claims green. Current fc submodule at 24b0a98 may be unpublished (not verified).",
+      "file_line": "docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:106, 352-408",
+      "remediation": "Implement Task 0.3 submodule pin check immediately; add intermediate checkpoint after Task 1.3 (legacy type restore) with format gate as rollback boundary",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-05",
+      "severity": "Critical",
+      "source_skill": "build-feasibility-audit",
+      "checklist_item": "staffing",
+      "finding": "Single developer (this agent) executing all phases. Required skills per phase: Phase 0 \u2014 C++20 build systems, Python tooling, TLA+ modeling, CI/CD. Phase 1 \u2014 C++ consensus, fc crypto internals, protocol serialization, P2P networking. Phase 2 \u2014 dual-implementation crypto verification, authority logic, witness signing. Phase 3 \u2014 memo encryption, P2P KEM handshake, state hash, governance invariants, Argon2id. Phase 4 \u2014 JS SDK (TypeScript, @noble/secp256k1, serializer regen), Python SDK (graphenelib, wallet), mainnet replay. Phase 5 \u2014 formal verification (TLC), threat modeling, supply chain signing. No single person holds all these skills at review depth. External audit budget is zero per AGENTS.md.",
+      "file_line": "AGENTS.md:12-13, 15-16 (Funding: Zero, Developers: One)",
+      "remediation": "Document skill gaps per phase; prioritize tasks that can be verified by automated checks (KATs, replay, interop matrix) over those requiring human crypto review",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-04",
+      "severity": "Important",
+      "source_skill": "build-feasibility-audit",
+      "checklist_item": "supply-chain",
+      "finding": "OpenSSL 3.5.10 is system package (PASS). AWS-LC 1.8.0 built from source in CI (PASS). liboqs from system liboqs-dev or OQS_ROOT_DIR \u2014 version not pinned for ACVP parity (QUALIFIED, see CM-10). fc submodule at 24b0a98 \u2014 publish status unknown (QUALIFIED). Boost 1.83.0 system package (PASS). CMake 3.31.6 (PASS). Secp256k1-zkp vendored in fc (PASS). Argon2 vendored in fc (PASS). websocketpp vendored in fc (QUALIFIED - CMake Boost 1.83 incompatibility blocks BUILD_TESTS=ON).",
+      "file_line": "CMakeLists.txt:263, 365; fc/CMakeLists.txt:340, 365; .github/workflows/build-and-test.ubuntu-release.yml:53-80",
+      "remediation": "Pin liboqs commit for dual verification; resolve websocketpp CMake for Boost 1.83+",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-06",
+      "severity": "Important",
+      "source_skill": "build-feasibility-audit",
+      "checklist_item": "stall",
+      "finding": "If Phase 1 slips a year: legacy chain continues with secp256k1 (quantum-vulnerable). Harvest-now-decrypt-later memo window remains open. No PQ authority migration path. Gate G1 cannot activate. Spec \u00a74.15 lists seven non-guarantees including historical memo decryption if ECDH broken. Stall threat model: chain operates but with known SNDL exposure. If Phase 3 (PQ memo) slips: no memo confidentiality upgrade. If Phase 2 (PQ authority) slips: no PQ-only accounts. Each phase has a 'what operates in the meantime' answer but all carry increasing quantum risk.",
+      "file_line": "docs/BTS-PQ-1-A3-Repair-Specification.md:4.15; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:126-157",
+      "remediation": "Accept stall risk as documented in security-target.md (Task 0.7); ensure each phase gate has measurable exit criteria",
+      "status": "OPEN"
+    },
+    {
+      "id": "BF-08",
+      "severity": "Important",
+      "source_skill": "build-feasibility-audit",
+      "checklist_item": "test-burden",
+      "finding": "Current test status: pq_memo_tests 9/9 pass, governance_invariant_tests 4/4 pass, p2p_node_tests 4/4 pass, operation_unit_tests 15/15 pass, pq_signature_store_tests 19/19 pass, pq_witness_tests 5/5 pass, pq_* KATs 9/9 pass, acvp_ml_dsa* 3/3 pass, acvp_ml_kem* 2/2 pass. Missing: state_hash_tests.cpp (coverage gap per AGENTS.md), ecdh_ct_test.cpp (Task 0.2), pq_codec_test.cpp (Task 1.1), pq_format_test.cpp (Task 1.2), pq_key_tests.cpp (Task 1.3), wire_compat_tests.cpp (Task 1.6), operation_tags_are_append_only (Task 1.5), fee_parameter_tags_follow (Task 1.5). Replay test against mainnet (Task 4.3) not yet run.",
+      "file_line": "docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md: various task cards",
+      "remediation": "Implement missing test files per plan tasks; run mainnet replay before Gate G1",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-01",
+      "severity": "Important",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "1. Reinvented Wheels - Base58/Checksum Duplication",
+      "finding": "SHA-384 truncated checksum + base58 encoding logic duplicated in mldsa.cpp:31-85, mlkem.cpp:26-74, pq_key.cpp:58-176. Each file has its own encode_base58_with_prefix_checksum/decode_base58_with_prefix_checksum helpers with identical logic. Also duplicated in slhdsa.cpp (not shown).",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:31-85; mlkem.cpp:26-74; libraries/protocol/pq_key.cpp:58-176",
+      "remediation": "Extract to fc::crypto::pq_base58.hpp with template functions encode_base58_with_sha384_checksum(prefix, data) and decode_base58_with_sha384_checksum(prefix, expected_len). Use in all three PQ key types.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-02",
+      "severity": "Important",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "1. Reinvented Wheels - Backend Duplication",
+      "finding": "OpenSSL and AWS-LC backend implementations in mldsa.cpp (lines 91-239, 241-395) and mlkem.cpp (lines 76-206, 208-357) are nearly identical copy-paste with only namespace/type names changed. AWS-LC uses same EVP_PKEY API as OpenSSL 3.5.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:91-395; mlkem.cpp:76-357",
+      "remediation": "Create common backend abstraction layer (e.g., fc::pq::backend_traits<Backend>) with policy-based dispatch. Share keypair/sign/verify/encaps/decaps logic; only differ in provider loading and algorithm name strings.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-03",
+      "severity": "Minor",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "3. Dependency Misuse - Direct OpenSSL EVP Calls",
+      "finding": "mldsa.cpp and mlkem.cpp call OpenSSL EVP_PKEY API directly (EVP_PKEY_CTX_new_from_name, EVP_PKEY_keygen_init, EVP_DigestSignInit, etc.) instead of wrapping in fc::crypto utilities. This bypasses fc's error handling patterns and makes backend swap harder.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:96-238; mlkem.cpp:79-356",
+      "remediation": "Wrap in fc::pq::openssl_backend namespace with RAII wrappers for EVP_PKEY_CTX, EVP_PKEY, EVP_MD_CTX. Centralize error messages and FC_THROW patterns.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-04",
+      "severity": "Minor",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "4. Awkward Patterns - Seed Parameter Handling",
+      "finding": "mldsa.cpp:137-146 and mlkem.cpp:94-102 use OSSL_PARAM arrays with const_cast for seed-based keygen. mlkem_decapsulation_key::from_seed (mlkem.cpp:653-672) ignores seed for AWS-LC/liboqs and calls keypair() instead. Inconsistent behavior across backends.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:137-146, 163-168; mlkem.cpp:94-102, 653-672",
+      "remediation": "Define clear backend capability matrix: which backends support seeded keygen. Return NOT_IMPLEMENTED for unsupported backends rather than silent fallback. Document in header.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-05",
+      "severity": "Note",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "5. Missing Centralization - Constant Sizes",
+      "finding": "ML-DSA-87 sizes (2592, 4627), ML-KEM-1024 sizes (1568, 3168, 1568, 32) defined in fc/crypto/mldsa.hpp, mlkem.hpp, pq_types.hpp but also hardcoded in pq_key.cpp:36-54 (pq_key_exact_size) and pq_key.hpp:38-56. Single source of truth needed.",
+      "file_line": "libraries/fc/include/fc/crypto/mldsa.hpp; mlkem.hpp; pq_types.hpp; libraries/protocol/pq_key.cpp:36-54; pq_key.hpp:38-56",
+      "remediation": "Centralize in fc/crypto/pq_sizes.hpp with constexpr size_t ML_DSA_87_PK_SIZE = 2592, etc. Include from all headers. Use in static_assert for compile-time verification.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-06",
+      "severity": "Note",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "5. Missing Centralization - Base58 Prefixes",
+      "finding": "Base58 prefixes (BTSMLD, BTSMLD65, BTSLHS, BTSCOM, BTSKEM) defined in pq_key.cpp:20-25 and also in fc/crypto/mldsa.hpp (ML_DSA_87_BASE58_PREFIX), mlkem.hpp (ML_KEM_1024_BASE58_PREFIX). Two sources of truth.",
+      "file_line": "libraries/protocol/pq_key.cpp:20-25; libraries/fc/include/fc/crypto/mldsa.hpp; mlkem.hpp",
+      "remediation": "Centralize in fc/crypto/pq_constants.hpp with constexpr char arrays. Include from both fc and protocol headers.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-07",
+      "severity": "Minor",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "1. Reinvented Wheels - Duplicate sha384_checksum",
+      "finding": "sha384_checksum function duplicated in mldsa.cpp:34-39 and mlkem.cpp:27-32. Identical implementation using OpenSSL SHA384. Should be in fc::crypto namespace.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:34-39; mlkem.cpp:27-32",
+      "remediation": "Move to fc/crypto/sha384.hpp as inline function sha384_truncate_4bytes(data, len, out) or add to fc::sha384 class.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-08",
+      "severity": "Important",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "8. Inconsistent Idioms - fc::optional vs std::optional",
+      "finding": "Wallet header (wallet.hpp:78,192,287,1104) uses unqualified 'optional' causing ambiguity with std::optional. Task 0.1 in plan fixes this by qualifying as fc::optional. Codebase mixes fc::optional and std::optional without clear boundary rule.",
+      "file_line": "libraries/wallet/include/graphene/wallet/wallet.hpp:78,192,287,1104",
+      "remediation": "Adopt rule: fc::optional in consensus/core code; std::optional only at ABI boundaries (RPC, plugins). Add clang-tidy check or CI grep to enforce.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-09",
+      "severity": "Minor",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "9. Cryptographic Code Specific - Constant-Time Comparison",
+      "finding": "pq_verifier.cpp uses direct comparison (result.primary != result.secondary) for disagreement detection. No constant-time comparison for signature verification results. FC_PQ_REQUIRE_DUAL_VERIFIER flag controls requirement but verification path not constant-time.",
+      "file_line": "libraries/fc/src/crypto/pq_verifier.cpp:138-143",
+      "remediation": "Use CRYPTO_memcmp or fc::constant_time_eq for comparing verification results when dual verification is enabled. Note: boolean comparison is low risk but consistent pattern matters.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-10",
+      "severity": "Minor",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "6. Over-Engineering - if_enum Specialization",
+      "finding": "pq_key.hpp:74-89 and 129-143 define fc::raw::detail::if_enum specializations to force exact-size codec for nested pq_public_key_type and pq_kem_key_type. This is a workaround for FC_REFLECT dispatch. The root cause is FC_REFLECT on types that need custom wire format.",
+      "file_line": "libraries/protocol/include/graphene/protocol/pq_key.hpp:74-89, 129-143",
+      "remediation": "Consider removing FC_REFLECT from pq_public_key_type and pq_kem_key_type entirely; rely solely on hand-written fc::raw pack/unpack. FC_REFLECT is only needed for variant dispatch and JSON. If variant dispatch not needed, FC_REFLECT adds complexity.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-11",
+      "severity": "Note",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "7. Under-Engineering - std::vector<char> for Binary Data",
+      "finding": "pq_public_key_type, pq_kem_key_type, mldsa87_public_key, mlkem_encapsulation_key all use std::vector<char> for fixed-size binary data. fc::blob or std::array would be more appropriate for known compile-time sizes (ML-DSA-87: 2592, ML-KEM-1024 EK: 1568).",
+      "file_line": "libraries/protocol/include/graphene/protocol/pq_key.hpp:199-200; libraries/fc/include/fc/crypto/mldsa.hpp; mlkem.hpp",
+      "remediation": "Use fc::fixed_buffer<N> or std::array<uint8_t, N> for fixed-size keys. fc::blob for variable-size (SLH-DSA). This enables stack allocation, avoids heap, and makes pack_size compile-time constant.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-12",
+      "severity": "Minor",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "4. Awkward Patterns - Static Provider Loading",
+      "finding": "AWS-LC backend uses static OSSL_PROVIDER* loaded in multiple functions (mldsa.cpp:369, mlkem.cpp:213, 264, 304). Thread-safe but repeated. Should be centralized in backend init.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:369; mlkem.cpp:213, 264, 304",
+      "remediation": "Create fc::pq::aws_lc::init_provider() called once at startup. Store provider handle in static thread_local or global. Return bool for availability.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CE-13",
+      "severity": "Note",
+      "source_skill": "code-elegance-audit",
+      "checklist_item": "JS SDK - Manual Serializer Instead of Auto-Generated",
+      "finding": "bitshares-js/lib/serializer/src/operations.js is supposed to be auto-generated from core's js_operation_serializer but appears to be hand-maintained in some areas. The pq variant types added in WP-J1 should have been regenerated.",
+      "file_line": "repos/bitshares-js/lib/serializer/src/operations.js",
+      "remediation": "Verify js_operation_serializer regenerates operations.js correctly for new PQ operations (account_migrate_pq, pq memo variants). Run regeneration as part of CI.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-01",
+      "severity": "Note",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "mldsa87",
+      "finding": "ML-DSA-87 keygen/sign/verify implemented in mldsa.cpp. ACVP KATs pass on OpenSSL 3.5.10 backend: acvp_ml_dsa* 3/3 pass. Hedged signing via OpenSSL provider (internal DRBG). Deterministic keygen from 32-byte seed supported on OpenSSL backend only (from_seed).",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp; libraries/fc/tests/crypto/pq_kat_test.cpp",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-02",
+      "severity": "Note",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "mlkem1024",
+      "finding": "ML-KEM-1024 keygen/encaps/decaps implemented in mlkem.cpp. ACVP KATs pass on OpenSSL 3.5.10 backend: acvp_ml_kem* 2/2 pass. Keygen from 64-byte seed supported on OpenSSL backend only. Cached EVP_PKEY_CTX for constant-time encaps/decaps.",
+      "file_line": "libraries/fc/src/crypto/mlkem.cpp; libraries/fc/tests/crypto/pq_kat_test.cpp",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-03",
+      "severity": "Important",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "slhdsa",
+      "finding": "SLH-DSA-128s/256s implemented in slhdsa.cpp behind FC_PQ_SLHDSA_AGILITY=ON compile flag. Not compiled in default consensus build (correct per spec). OpenSSL, AWS-LC, liboqs backends implemented. No KAT tests run because flag is OFF by default. Agility registry gating verified at compile time.",
+      "file_line": "libraries/fc/src/crypto/slhdsa.cpp:12-14; libraries/fc/CMakeLists.txt:204, 308",
+      "remediation": "Enable FC_PQ_SLHDSA_AGILITY=ON in CI matrix for agility testing; add KAT tests for SLH-DSA",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-04",
+      "severity": "Note",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "hybrid-combiner",
+      "finding": "SP 800-56C hybrid combiner implemented in hybrid.cpp:103-132 (hybrid_sp800_56c_combine). Uses HKDF-SHA-384 via OpenSSL EVP_KDF. IKM = classical_secret || pq_secret concatenated. Context binds public keys and ciphertexts. derive_memo_shared_secret and derive_p2p_session_key use combiner correctly. 3 hybrid tests pass.",
+      "file_line": "libraries/fc/src/crypto/hybrid.cpp:103-132, 134-203",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-05",
+      "severity": "Note",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "aes-gcm",
+      "finding": "AES-256-GCM wrapper implemented in aes_gcm.cpp. 1 test passes. Nonce handling documented. 16-byte tag verified. Replaces CBC+checksum construction.",
+      "file_line": "libraries/fc/src/crypto/aes_gcm.cpp",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-06",
+      "severity": "Critical",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "argon2id",
+      "finding": "Argon2id tests fail: 2/3 test cases fail (argon2id_matches_noble_cross_language_vector_p1 and p4). Tests call argon2id_derive directly with memory_kib=256 and 32, which are below the 64 MiB floor (65536 KiB) enforced in argon2id_derive. The test vectors were generated with non-compliant parameters. The actual argon2id_hash with tier parameter uses correct floor.",
+      "file_line": "libraries/fc/tests/crypto/argon2id_tier_test.cpp:93-116; libraries/fc/src/crypto/argon2id.cpp:86-88",
+      "remediation": "Fix test vectors to use compliant parameters (64 MiB light tier, 256 MiB high tier) or update tests to use argon2id_hash with tier parameter. Regenerate cross-language vectors with @noble/hashes using correct memory costs.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-07",
+      "severity": "Note",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "value-types",
+      "finding": "mldsa87_public_key (2592 B), mldsa_signature (4627 B), mlkem_encapsulation_key (1568 B), mlkem_decapsulation_key (3168 B), hybrid_signature (4692 B), slhdsa types all have FC_REFLECT, JSON, base58 with BTSMLD/BTSKEM prefixes and SHA-384-truncated checksums. pq_public_key_type and pq_kem_key_type in protocol layer also have exact-size codecs.",
+      "file_line": "libraries/fc/include/fc/crypto/mldsa.hpp; mlkem.hpp; hybrid.hpp; libraries/protocol/include/graphene/protocol/pq_key.hpp",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-08",
+      "severity": "Important",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "constant-time",
+      "finding": "ML-DSA-87 signing uses cached EVP_PKEY (mldsa.cpp:556-574, 619-654) for constant-time path. ML-KEM-1024 encaps/decaps uses cached EVP_PKEY_CTX (mlkem.cpp:546-568, 734-755). However, no dudect/ctgrind spot checks run in CI (Task 0.2 not implemented). ECDH constant-time fix (Task 0.2) not implemented.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:556-654; mlkem.cpp:546-755; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:276-350",
+      "remediation": "Implement Task 0.2 (constant-time ECDH with fixture vectors). Add nightly dudect job for ML-DSA signing and ML-KEM encaps paths per Plan Task 0.6.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-09",
+      "severity": "Important",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "dual-verifier",
+      "finding": "Dual verifier implemented in pq_verifier.cpp. Primary = OpenSSL, Secondary = liboqs (when FC_PQ_BACKEND_LIBOQS) or AWS-LC (when FC_PQ_BACKEND_AWSLC). Disagreement telemetry: pq_verifier_disagreement_count counter + wlog. FC_PQ_REQUIRE_DUAL_VERIFIER=ON makes missing second backend a compile error (fc/CMakeLists.txt:307, 359-360). However, default build has FC_PQ_REQUIRE_DUAL_VERIFIER=ON but no liboqs (OQS_ROOT_DIR not set), causing CMake configure failure. Current build uses FC_PQ_REQUIRE_DUAL_VERIFIER=OFF.",
+      "file_line": "libraries/fc/src/crypto/pq_verifier.cpp:96-146; libraries/fc/CMakeLists.txt:307, 359-360",
+      "remediation": "Either: (a) pin liboqs commit and set OQS_ROOT_DIR in CI for dual verification, or (b) change default to FC_PQ_REQUIRE_DUAL_VERIFIER=OFF with documentation that dual verification is opt-in for consensus nodes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-10",
+      "severity": "Important",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "interop-fixtures",
+      "finding": "Plan Task 1.7 requires golden vectors exported to build/fixtures/. No fixtures directory found in current build. js_operation_serializer and gen_wire_fixtures.py exist in tooling/ but not run as part of build. Interop matrix (WP-X3) CI job specified but not verified.",
+      "file_line": "tooling/gen_wire_fixtures.py; tooling/gen_wire_fixtures.js; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:103",
+      "remediation": "Run tooling/gen_wire_fixtures.py and tooling/gen_wire_fixtures.js to generate build/fixtures/ corpus. Add to CI pipeline for cross-repo interop verification.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-11",
+      "severity": "Important",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "fuzz",
+      "finding": "Plan Task 1.1 requires libFuzzer entry point for pq_codec unpack overloads and hybrid decoder. pq_codec_fuzz.cpp not yet created (Task 1.1 Step 4). Nightly ASan+UBSan fuzz job not configured.",
+      "file_line": "docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:639-643",
+      "remediation": "Implement pq_codec_fuzz.cpp with libFuzzer entry point. Add nightly fuzz job per Plan Task 0.6.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-12",
+      "severity": "Note",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "backend-parity",
+      "finding": "ACVP KATs verified only on OpenSSL 3.5.10 backend. AWS-LC and liboqs backends not tested in this audit (require separate CI runs with those backends). ML-DSA-87 from_seed only implemented on OpenSSL backend (returns NOT_IMPLEMENTED on others). ML-KEM-1024 from_seed only on OpenSSL. AWS-LC/liboqs silently fall back to random keygen.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:591-602; mlkem.cpp:653-672; .github/workflows/build-and-test.ubuntu-release.yml:11-13",
+      "remediation": "Run full test suite on all three backends in CI matrix. Document backend capability matrix: which features (seeded keygen, SLH-DSA) available on which backend.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PQ-13",
+      "severity": "Minor",
+      "source_skill": "pqc-crypto-primitive-audit",
+      "checklist_item": "hard-coded-sizes",
+      "finding": "Key/sig sizes defined as constexpr in headers (mldsa.hpp: ML_DSA_87_PUBLIC_KEY_SIZE=2592, ML_DSA_87_SIGNATURE_SIZE=4627; mlkem.hpp: ML_KEM_1024_ENCAP_KEY_SIZE=1568, etc.) but also duplicated in pq_key.cpp:36-54 (pq_key_exact_size) and pq_key.hpp:38-56. Protocol layer should derive sizes from fc constants.",
+      "file_line": "libraries/fc/include/fc/crypto/mldsa.hpp; mlkem.hpp; libraries/protocol/pq_key.cpp:36-54; pq_key.hpp:38-56",
+      "remediation": "Centralize sizes in fc/crypto/pq_sizes.hpp (see CE-05). Remove hardcoded values from protocol layer.",
+      "status": "OPEN"
+    },
+    {
+      "id": "SC-01",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "ecdh-ct",
+      "finding": "Task 0.2 (constant-time ECDH) not implemented. elliptic_secp256k1.cpp:82-92 still uses variable-time secp256k1_ec_pubkey_tweak_mul. No ecdh_ct_test.cpp fixture vectors exist. No dudect run on get_shared_secret.",
+      "file_line": "libraries/fc/src/crypto/elliptic_secp256k1.cpp:82-92; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:276-350",
+      "remediation": "Implement Plan Task 0.2: write gen_ecdh_vectors.cpp, create ecdh_ct_vectors.hpp with 8 fixed key pairs, implement constant-time ecmult with fixed window in elliptic_secp256k1.cpp, add ecdh_ct_test.cpp with dudect check.",
+      "status": "OPEN"
+    },
+    {
+      "id": "SC-02",
+      "severity": "Important",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "mldsa-sign-ct",
+      "finding": "ML-DSA-87 signing uses cached EVP_PKEY (mldsa.cpp:556-574, 619-654) which should be constant-time via OpenSSL provider. However, no dudect/ctgrind spot check run in CI. The OpenSSL 3.5 ML-DSA provider claims constant-time but no independent verification.",
+      "file_line": "libraries/fc/src/crypto/mldsa.cpp:556-654; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:639-643",
+      "remediation": "Add nightly dudect job for ML-DSA signing path per Plan Task 1.1 Step 4 and Plan Task 0.6. Run 10^6 traces on fixed runner.",
+      "status": "OPEN"
+    },
+    {
+      "id": "SC-03",
+      "severity": "Important",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "mlkem-encaps-ct",
+      "finding": "ML-KEM-1024 encapsulation uses cached EVP_PKEY_CTX (mlkem.cpp:546-568, 780-812) which should be constant-time via OpenSSL provider. However, no dudect/ctgrind spot check run in CI. No independent verification of constant-time property.",
+      "file_line": "libraries/fc/src/crypto/mlkem.cpp:546-812; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:639-643",
+      "remediation": "Add nightly dudect job for ML-KEM encapsulation path per Plan Task 1.1 Step 4 and Plan Task 0.6. Run 10^6 traces on fixed runner.",
+      "status": "OPEN"
+    },
+    {
+      "id": "SC-04",
+      "severity": "Note",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "hybrid-combiner-ct",
+      "finding": "Hybrid SP 800-56C combiner (hybrid.cpp:103-132) uses HKDF-SHA-384 via OpenSSL EVP_KDF. No secret-dependent branches: IKM concatenation, context binding, and HKDF derivation are all constant-time operations. No loops over secret data, no secret-dependent memory access.",
+      "file_line": "libraries/fc/src/crypto/hybrid.cpp:103-132",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "SC-05",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "fuzz-target",
+      "finding": "Plan Task 1.1 Step 4 requires libFuzzer entry point for PQ codec unpack overloads and hybrid decoder. pq_codec_fuzz.cpp not created. No nightly ASan+UBSan fuzz job configured.",
+      "file_line": "docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:639-643",
+      "remediation": "Implement pq_codec_fuzz.cpp with libFuzzer entry point feeding arbitrary bytes to pq_public_key_type, pq_kem_key_type, pq_signature_type, mldsa87_public_key, mlkem_encapsulation_key unpack functions and hybrid_sp800_56c_combine. Add nightly fuzz job per Plan Task 0.6.",
+      "status": "OPEN"
+    },
+    {
+      "id": "SC-06",
+      "severity": "Important",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "nightly-run",
+      "finding": "Plan Task 0.6 requires nightly assurance workflow (.github/workflows/nightly-pq.yml) with ASan/UBSan builds, PQ KAT suite, timing test, and citation check. Not implemented. tooling/run_sanitizers.sh, tooling/run_pq_kat.sh not created.",
+      "file_line": "docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:481-508",
+      "remediation": "Implement Plan Task 0.6: create .github/workflows/nightly-pq.yml with matrix entries for clang-asan and clang-ubsan builds, PQ KAT suite, timing test (ecdh_timing_constant), and citation check. Create tooling/run_sanitizers.sh and tooling/run_pq_kat.sh.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-01",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "variant-tags",
+      "finding": "Current implementation uses gated-field design (A3 \u00a72.2) not static_variant. public_key_type is exactly 33-byte fc::ecc::public_key_data (legacy). pq_public_key_type is separate type with tags: 0=ML-DSA-87, 1=ML-DSA-65 (reserved), 2=SLH-DSA, 3=SHA-256 commitment, 4=HQC (reserved), 5=FN-DSA (reserved). Tags stable per spec. signature_type is exactly 65-byte fc::ecc::compact_signature (legacy). pq_signature_type is separate envelope with tags: 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=hybrid. No tag reuse or renumbering.",
+      "file_line": "libraries/protocol/include/graphene/protocol/types.hpp:158-257; pq_key.hpp",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-02",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "no-recovery",
+      "finding": "ML-DSA has no public-key recovery. pq_signature_type carries key_ref (SHA-256 of tag||data) to identify which authority key verifies it. Verification path resolves public key from authority via key_ref lookup. No recovery attempted from signature bytes.",
+      "file_line": "libraries/protocol/include/graphene/protocol/pq_signature.hpp; pq_key.cpp:115-122",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-03",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "mixed-authority",
+      "finding": "authority.hpp has pq_key_auths as fc::pq_gated<flat_map<pq_public_key_type, weight_type>>. Mixed classical (key_auths) + PQ (pq_key_auths) authorities should be valid. However, verify_authority implementation not yet audited for mixed walk. pq_signature_store_tests 19/19 pass, pq_authority_tests exist but need verification.",
+      "file_line": "libraries/protocol/include/graphene/protocol/authority.hpp; libraries/protocol/authority.cpp",
+      "remediation": "Audit verify_authority in protocol/authority.cpp for mixed key_auths + pq_key_auths walk. Verify classification logic for Gate G2 metric (Task 2.5).",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-04",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "migrate-pq",
+      "finding": "account_migrate_pq_operation added at tag 79. Operation struct exists in operations.hpp. Evaluator implementation in protocol/authority.cpp or evaluator.cpp needs verification for: atomic owner+active+memo update, proposal-compatible, address_auths refusal unless migrate_address_auths=true with keys supplied, TaPoS replay protection.",
+      "file_line": "libraries/protocol/include/graphene/protocol/operations.hpp; libraries/protocol/authority.cpp",
+      "remediation": "Verify account_migrate_pq_evaluator.cpp implements atomic update, proposal compatibility, address_auths refusal logic. Check pq_migration_tests pass.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-05",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "get-signatures",
+      "finding": "get_potential_signatures, get_required_signatures, get_key_references need updates for non-recoverable ML-DSA signatures. Key references must be resolved from authority via pq_signature_type.key_ref, not signature recovery. RPC API surface needs PQ-aware discovery (Task 2.7).",
+      "file_line": "libraries/wallet/wallet.cpp; libraries/api/",
+      "remediation": "Audit wallet/wallet.cpp and rpc/ API for PQ signature handling. Verify get_required_signatures works with mixed authorities.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-06",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "htlc-hash",
+      "finding": "HTLC hash variant updated in operations.hpp. sha1/ripemd160/hash160 rejected for new contracts behind fork gate; sha384 added. htlc_balance_claim operation updated with hash_variant field.",
+      "file_line": "libraries/protocol/include/graphene/protocol/operations.hpp",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-07",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "serialization",
+      "finding": "Golden serialization fixtures (Plan Task 1.7) not yet generated (see PQ-10). operation_unit_tests 15/15 pass includes serialization tests. pq_signature_store_tests 19/19 pass includes wire format tests. JS/Python interop matrix (WP-X3) CI job specified but not verified.",
+      "file_line": "tooling/gen_wire_fixtures.py; tooling/gen_wire_fixtures.js; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:103",
+      "remediation": "Generate build/fixtures/ corpus via tooling/gen_wire_fixtures.py/js. Run interop matrix CI job. Verify 100% byte-identical round-trip.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-08",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "schema-bump",
+      "finding": "Chainbase database schema version bump not verified. PQ-signed checkpoint generation and validation not yet implemented (Plan Task 2.4). Database migration/replay path for v1\u2192v2 not documented.",
+      "file_line": "libraries/db/chainbase.cpp; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:106",
+      "remediation": "Implement Plan Task 2.4: increment chainbase version, add PQ-signed checkpoint generation, document migration/replay path.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-09",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "legacy-bytes",
+      "finding": "fc::pq_gated<T> emits zero bytes under legacy format (pq_format::legacy). pq_format_test.cpp would verify this but not yet created (Task 1.2). legacy_public_key_is_33_bytes and legacy_signature_is_65_bytes tests would pass once pq_public_key_type/pq_signature_type are restored (Task 1.3/1.4).",
+      "file_line": "libraries/fc/include/fc/io/pq_format.hpp; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:666-748",
+      "remediation": "Implement Task 1.2 (pq_format_test.cpp) to verify zero-byte legacy emission.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-10",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "format-caches",
+      "finding": "transaction::id(), signed_block_header::id(), signee() cache keyed by serialization format not yet verified. Format-keyed caches needed so different formats produce different IDs. Test transaction_id_is_keyed_by_format not yet implemented.",
+      "file_line": "libraries/protocol/transaction.cpp; libraries/protocol/block.cpp",
+      "remediation": "Implement format-keyed identifier caches per Plan Task 1.8. Add test transaction_id_is_keyed_by_format.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-11",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "serve-fidelity",
+      "finding": "Historical blocks serve in recorded format (Plan Task 1.9) not yet verified. Pre-activation blocks should serve legacy bytes even when current node is in current format. Test pre_activation_block_serves_legacy_bytes not implemented.",
+      "file_line": "libraries/chain/db_block.cpp; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:105",
+      "remediation": "Implement historical block format fidelity per Plan Task 1.9. Add test pre_activation_block_serves_legacy_bytes.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-12",
+      "severity": "Important",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "latch",
+      "finding": "pq_emergency_sunset_latch and pq_all_schemes_disabled governance invariants implemented (governance_invariant_tests 4/4 pass). pq_serialization_active latch not yet implemented (Plan Task 1.10). Committee vote to clear should be rejected with pq_serialization_latch error.",
+      "file_line": "libraries/chain/db_block.cpp:418; libraries/chain/committee_member_evaluator.cpp",
+      "remediation": "Implement Plan Task 1.10: pq_serialization_active parameter that once true never returns false. Add pq_serialization_latch error in committee_member_evaluator.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-13",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "operation-tags",
+      "finding": "Operation tags 0-77 frozen. unblind_to_pq_account_operation at tag 78, account_migrate_pq_operation at tag 79. Fee parameters follow operation order. tooling/check_operation_tags.py and operation_tags_are_append_only test exist in plan but not yet implemented.",
+      "file_line": "libraries/protocol/include/graphene/protocol/operations.hpp:98-128; docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md:900-963",
+      "remediation": "Implement tooling/check_operation_tags.py and operation_tags_are_append_only test per Plan Task 1.5.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PV-14",
+      "severity": "Note",
+      "source_skill": "pqc-protocol-variant-audit",
+      "checklist_item": "hello-message",
+      "finding": "hello_message field order restored to upstream per Plan Task 1.6: user_agent, core_protocol_version, inbound_address, inbound_port, outbound_port, node_public_key, signed_shared_secret, chain_id, user_data. PQ handshake data moves into user_data under keys pq_version, pq_memo_key, pq_kem_ephemeral, pq_transcript_sig. P2P bidirectional KEM handshake tests pass (p2p_node_tests 4/4). Need to verify legacy peer compatibility.",
+      "file_line": "libraries/net/core_messages.hpp; libraries/net/core_messages.cpp:75-84",
+      "remediation": "Verify hello_message wire format against legacy peer. Test legacy node receiving PQ hello and PQ node configured to require PQ receiving legacy hello.",
+      "status": "OPEN"
+    },
+    {
+      "round": 2,
+      "skill": "legacy-coexistence-invariance-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 1,
+        "Important": 3,
+        "Minor": 0,
+        "Note": 6
+      },
+      "conditions": [
+        "Fix serialization_format_for_block field mismatch (LC-06)",
+        "Add byte-for-byte legacy identity comparisons for authority/memo/block/witness (LC-04)",
+        "Implement pre_activation_block_serves_legacy_bytes test (LC-07)",
+        "Implement pq_serialization_active latch (LC-09)",
+        "Implement overlong varint rejection test (LC-10)",
+        "Run tooling/check_operation_tags.py --check in CI (LC-05)"
+      ]
+    },
+    {
+      "round": 2,
+      "skill": "cross-branch-merge-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 1,
+        "Important": 4,
+        "Minor": 0,
+        "Note": 2
+      },
+      "conditions": [
+        "Run tooling/check_operation_tags.py --check in CI (CB-03)",
+        "Implement HF visitor fuzz test (CB-05)",
+        "Implement chainbase schema bump and PQ-signed checkpoints (CB-06)",
+        "Implement merge boundary test (CB-09)",
+        "Verify genesis initialization order (CB-07)"
+      ]
+    },
+    {
+      "round": 2,
+      "skill": "hardfork-upgrade-safety-audit",
+      "timestamp": "2026-12-18T00:00:00Z",
+      "baseline_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "post_commit": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+      "gate_decision": "GO_WITH_CONDITIONS",
+      "findings_count": {
+        "Critical": 3,
+        "Important": 5,
+        "Minor": 0,
+        "Note": 1
+      },
+      "conditions": [
+        "Implement merge boundary test (HS-01)",
+        "Fix format_serving_tests field mismatch (HS-02)",
+        "Implement legacy asset isolation tests at HF boundaries (HS-03)",
+        "Implement HF visitor fuzz test (HS-04)",
+        "Verify account_migrate_pq atomicity/determinism/irreversibility (HS-06)",
+        "Implement pq_serialization_active latch (HS-07)",
+        "Implement chainbase schema bump and PQ checkpoints (HS-08)",
+        "Run tooling/check_operation_tags.py --check (HS-09)",
+        "Audit hardfork_version_vote for zombie HF (HS-10)"
+      ]
+    },
+    {
+      "id": "CD-01",
+      "severity": "Important",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "authority-walk",
+      "finding": "",
+      "file_line": "verify_authority walks pq_key_auths in transaction.cpp:229-289. For each PQ key, looks up signature by key_ref in pq_signature_store, verifies via pq_dual_verify (ML-DSA-87 tag 0) or pq_single_verify fallback. Hybrid tag 3 also supported. SLH-DSA tag 2 and ML-DSA-65 tag 1 rejected (break). Weight accumulates deterministically.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-02",
+      "severity": "Critical",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "determinism",
+      "finding": "",
+      "file_line": "Dual verifier is optional: when dual_verification_available() is false, falls back to pq_single_verify (transaction.cpp:257-263). This means different nodes may get different results if one node has dual verification and another doesn't. Consensus-critical path must be identical on all nodes. Also, the hybrid verification (tag 3) has an incomplete comment at line 284-285 about PQ-leg digest computation, suggesting the hybrid path may not be fully deterministic.",
+      "remediation": "Make dual verification mandatory for all consensus paths (FC_PQ_REQUIRE_DUAL_VERIFIER=ON enforced at runtime, not just compile time). Or define a deterministic fallback behavior that all nodes agree on.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-03",
+      "severity": "Important",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "digest-binding",
+      "finding": "",
+      "file_line": "PQ verification uses _pq_leg_digest (format-independent digest excluding pq_signatures). ML-DSA-87 verification passes pk, digest, sig to pq_dual_verify. Hybrid verification uses hybrid_leg_digest for PQ leg. Digest binding is consistent across all nodes.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-04",
+      "severity": "Important",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "budget-checks",
+      "finding": "",
+      "file_line": "pq_signature_store enforces max_count and max_bytes (pq_authorization.cpp:31-35, add() at line 50+). Rejects duplicate key_refs, disabled tags, oversized signatures, invalid tags (ML-DSA-65). Byte budget tracked via _total_bytes. Tests: pq_signature_store_tests 19/19 pass.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-05",
+      "severity": "Important",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "key-references",
+      "finding": "",
+      "file_line": "get_key_references resolves PQ signatures via key_ref (SHA-256 of tag||data). pq_signature_type carries key_ref field. No public-key recovery attempted for ML-DSA. Authority walk uses key_ref lookup not recovery.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-06",
+      "severity": "Minor",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "signature-ordering",
+      "finding": "",
+      "file_line": "Signature ordering and deduplication rules for mixed classical/PQ authorities not fully audited. verify_authority returns early when threshold reached (line 218). Classical and PQ weights both count toward same threshold. Deduplication of key_refs in pq_signature_store enforced (duplicate_key_ref exception).",
+      "remediation": "Audit signature ordering rules for mixed authorities: what happens when both classical and PQ signatures for same key are present? Weight double-counting risk.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-07",
+      "severity": "Important",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "pq-witness-signing",
+      "finding": "",
+      "file_line": "pq_witness_tests 5/5 pass. signed_block_header has sign_pq() and validate_pq_signee() methods (block.hpp:55-64). witness_pq_signature is pq_gated field. PQ witness signing implemented but hybrid window (both legs verified) not tested at consensus level.",
+      "remediation": "Test hybrid window: verify both classical and PQ witness signatures during transition period. Verify legacy-only rejection after sunset T.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CD-08",
+      "severity": "Minor",
+      "source_skill": "consensus-determinism-audit",
+      "checklist_item": "classification",
+      "finding": "",
+      "file_line": "pq_authority_classification_tests exist. Four-class authority classification (unmigrated, partially-migrated, fully-migrated, legacy-only) should be verified for Gate G2 metric. Test coverage exists but classification logic in authority.cpp not fully audited for mixed-authority edge cases.",
+      "remediation": "Verify classification: classical-only threshold reach = unmigrated. Mixed with PQ reaching threshold = partially-migrated. PQ-only reaching threshold = fully-migrated.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-01",
+      "severity": "Note",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "variant-reserves",
+      "finding": "",
+      "file_line": "pq_public_key_type tags: 0=ML-DSA-87, 1=ML-DSA-65 (reserved), 2=SLH-DSA (agility), 3=SHA-256 commitment, 4=HQC (reserved), 5=FN-DSA (reserved) (types.hpp:198-220, pq_key.hpp:38-56). pq_signature_type tags: 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=hybrid (pq_signature.hpp). Tag 1 rejected with unsupported_pq_algorithm in pq_key.hpp unpack.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-02",
+      "severity": "Critical",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "ml-dsa-65-not-impl",
+      "finding": "",
+      "file_line": "No ML-DSA-65 or ML-KEM-768 backend code. Tags 1 reserved and rejected. grep for mldsa65/mlkem768 returns only reservation comments in pq_key.hpp:39-40, pq_authorization.cpp:41-42.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-03",
+      "severity": "Important",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "governance-floors",
+      "finding": "",
+      "file_line": "governance_invariant_tests 4/4 pass. Tests cover pq_emergency_sunset_latch, pq_all_schemes_disabled, pq_ecdsa_reenable_prohibited. committee_member_evaluator.cpp enforces: latch cannot be cleared (line 98), cannot disable all PQ schemes (line 122), cannot re-enable ECDSA after sunset (line 177).",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-04",
+      "severity": "Important",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "disabled-schemes",
+      "finding": "",
+      "file_line": "disabled_pq_schemes bit set exists in chain parameters extensions. pq_signature_store checks _disabled_pq_schemes bit set (pq_authorization.cpp:64-67). Governance test sets disabled_pq_schemes=8 (format_serving_tests and governance_invariant_tests). Bit set over pq_public_key_type tags.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-05",
+      "severity": "Important",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "downgrade-p2p",
+      "finding": "",
+      "file_line": "hello_message PQ data in user_data only (core_messages.cpp:75-84). p2p_node_tests 4/4 pass for bidirectional KEM handshake. However, pq_format_mismatch and pq_required_but_peer_is_legacy errors not explicitly seen in P2P code. Legacy peer compatibility not explicitly tested.",
+      "remediation": "Verify P2P downgrade protection: pq_format_mismatch and pq_required_but_peer_is_legacy errors used in stcp_socket.cpp/node.cpp. Test legacy node receiving PQ hello and PQ node requiring PQ receiving legacy hello.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-06",
+      "severity": "Critical",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "downgrade-memo",
+      "finding": "",
+      "file_line": "PQ memo implemented (pq_memo_tests 9/9 pass). Fail-closed behavior: encryption failure should not fall back to classical. Need to verify memo code does not catch exceptions and continue classical.",
+      "remediation": "Verify pq_memo.cpp and wallet.cpp: encryption error never falls back to classical. Hybrid path only after latch.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-07",
+      "severity": "Important",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "downgrade-block",
+      "finding": "",
+      "file_line": "signed_block_header has witness_pq_signature gated field. validate_pq_signee() method exists. Block PQ leg requirement when witness has PQ key and latch set not explicitly tested at block level.",
+      "remediation": "Verify db_block.cpp: when witness has PQ key and latch set, classical-only block rejected.",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-08",
+      "severity": "Important",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "downgrade-authority",
+      "finding": "",
+      "file_line": "verify_authority walks both classical key_auths and PQ pq_key_auths. Classical-only authority valid pre-sunset. Post-sunset classical-only rejection not yet enforced (Phase 5 task per spec).",
+      "remediation": "Implement classical-only authority rejection post-sunset (Plan Task 5.1).",
+      "status": "OPEN"
+    },
+    {
+      "id": "CA-09",
+      "severity": "Minor",
+      "source_skill": "crypto-agility-audit",
+      "checklist_item": "cbom",
+      "finding": "",
+      "file_line": "CBOMs committed to all 4 repos (per AUDIT_PLAN.md current state). cyclonedx.json exists in bitshares-core root and libraries/fc.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-01",
+      "severity": "Critical",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "address-inventory",
+      "finding": "",
+      "file_line": "pq_migration_tests 5/5 pass. account.cpp:303-304 checks migrate_address_auths flag and refuses address_auths when false. account.cpp:310-311 same for active authority. No silent drop of address authorities.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-02",
+      "severity": "Critical",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "refusal",
+      "finding": "",
+      "file_line": "account.cpp:303-304: FC_ASSERT( !migrate_address_auths ) \u2192 rejects with \"address_auths not allowed unless migrate_address_auths is true\". migrate_address_auths defaults to false (struct field default). Refusal when flag false works.",
+      "remediation": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-03",
+      "severity": "Important",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "migration-preserves",
+      "finding": "",
+      "file_line": "account_migrate_pq_operation::validate() at account.cpp:286-320 validates operation. However, the full evaluator logic (apply) that migrates owner+active+memo atomically with weight/threshold preservation not yet fully audited. pq_migration_tests pass but may not cover weight preservation.",
+      "remediation": "Verify migration evaluator preserves weights and thresholds from replacement authority. Verify replacement address_auths empty when migrate_address_auths=true.",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-04",
+      "severity": "Important",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "cosigner",
+      "finding": "",
+      "file_line": "Address authority used for co-signer pattern. Co-signer preservation after migration not explicitly tested. pq_migration_tests 5/5 pass but may not cover co-signer scenario.",
+      "remediation": "Test signature_from_the_address_co_signer_is_still_required_after_migration per skill checklist item 4.",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-05",
+      "severity": "Important",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "brainkey-root",
+      "finding": "",
+      "file_line": "brainkey derivation uses HKDF-SHA-384 (hybrid.cpp:205-249, derive_pq_keys_from_brainkey). All PQ keys (ML-DSA seed, ML-KEM seed) derivable from brainkey. Independent entropy option not yet verified in wallet code.",
+      "remediation": "Verify brainkey is recovery root for all key types. Verify independent entropy option available.",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-06",
+      "severity": "Important",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "independent-entropy",
+      "finding": "",
+      "file_line": "derive_pq_keys_from_brainkey takes chain_id as salt and account_index as input. OS entropy mixing not yet verified in wallet brainkey path.",
+      "remediation": "Verify independent entropy option: OS entropy (32 bytes) mixed with password-derived seed via HKDF-SHA-384.",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-07",
+      "severity": "Minor",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "risk-statement",
+      "finding": "",
+      "file_line": "Single-seed risk not yet documented in security-target.md (Task 0.7 not implemented). Need to state: single brainkey compromises all derived keys; independent entropy mitigates.",
+      "remediation": "Add single-seed risk statement to security-target.md per Plan Task 0.7.",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-08",
+      "severity": "Important",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "post-sunset",
+      "finding": "",
+      "file_line": "Post-sunset recovery rules (no classical proof of possession) are Phase 5 tasks per spec. Not yet implemented.",
+      "remediation": "Implement post-sunset recovery: recovery evaluator rejects classical signature as evidence after deadline (Plan Task 5.1).",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-09",
+      "severity": "Important",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "deadline",
+      "finding": "",
+      "file_line": "Migration deadline parameter settable years ahead. Post-deadline classical-only recipient refusal not yet implemented (Phase 5).",
+      "remediation": "Implement migration deadline parameter and post-deadline classical-only refusal (Plan Task 5.1).",
+      "status": "OPEN"
+    },
+    {
+      "id": "KR-10",
+      "severity": "Critical",
+      "source_skill": "pqc-key-backup-recovery-audit",
+      "checklist_item": "irreversibility",
+      "finding": "",
+      "file_line": "pq_serialization_active latch not yet implemented (Plan Task 1.10). Once PQ authorities installed, migration flag monotonicity not enforced. No evaluator clears PQ authorities back to legacy (verified by code review), but no formal irreversibility test.",
+      "remediation": "Implement pq_serialization_active one-way latch. Add irreversibility test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "API-01",
+      "severity": "Critical",
+      "source_skill": "api-surface-audit",
+      "checklist_item": "arity-preserved",
+      "finding": "",
+      "file_line": "tooling/check_api_arity.py exists. docs/api-baseline.json not yet generated (from commit 28b4bd51). No arity diff run yet. Existing API methods appear preserved (no removals/renames visible in headers).",
+      "remediation": "Generate docs/api-baseline.json from commit 28b4bd51. Run tooling/check_api_arity.py --check against current tree.",
+      "status": "OPEN"
+    },
+    {
+      "id": "API-02",
+      "severity": "Critical",
+      "source_skill": "api-surface-audit",
+      "checklist_item": "no-changed-signatures",
+      "finding": "",
+      "file_line": "No visible method removals or renames in database_api.hpp. PQ discovery methods (_pq variants) not yet added: get_required_signatures_pq, get_potential_signatures_pq, verify_account_authority_pq, create_witness_pq, update_witness_pq missing.",
+      "remediation": "Add PQ discovery methods as _pq variants without changing existing signatures.",
+      "status": "OPEN"
+    },
+    {
+      "id": "API-03",
+      "severity": "Important",
+      "source_skill": "api-surface-audit",
+      "checklist_item": "fee-quote",
+      "finding": "",
+      "file_line": "get_required_fees exists. Whether it uses serialization_format_for_block(head_block_num() + 1) not verified. quoted_fee_matches_the_fee_the_chain_charges test not yet implemented.",
+      "remediation": "Verify get_required_fees uses next block format size. Implement quoted_fee_matches test.",
+      "status": "OPEN"
+    },
+    {
+      "id": "API-04",
+      "severity": "Minor",
+      "source_skill": "api-surface-audit",
+      "checklist_item": "weight-uint64",
+      "finding": "",
+      "file_line": "weight_type = uint16_t (types.hpp:361). Authority weight sums use weight_type. No weight_sum_above_65535_does_not_wrap test found. Chain uses uint16_t for weight_type, not uint64_t as skill expects.",
+      "remediation": "Verify weight_type usage is consistent. weight_type = uint16_t is the chain type; wallet accumulator should match.",
+      "status": "OPEN"
+    },
+    {
+      "id": "API-05",
+      "severity": "Critical",
+      "source_skill": "api-surface-audit",
+      "checklist_item": "pq-discovery",
+      "finding": "",
+      "file_line": "PQ discovery methods not found: get_required_signatures_pq, get_potential_signatures_pq, verify_account_authority_pq, create_witness_pq, update_witness_pq not implemented. Third-party clients cannot discover required PQ keys before signing.",
+      "remediation": "Implement PQ discovery API methods as _pq variants.",
+      "status": "OPEN"
+    },
+    {
+      "id": "API-06",
+      "severity": "Important",
+      "source_skill": "api-surface-audit",
+      "checklist_item": "broadcast-format",
+      "finding": "",
+      "file_line": "broadcast_transaction_with_callback exists. Format-keyed id registration not verified.",
+      "remediation": "Verify broadcast callback registers under format-keyed id.",
+      "status": "OPEN"
+    }
+  ],
+  "gate_status": {
+    "gate_0": "GO_WITH_CONDITIONS",
+    "gate_1": "NO_GO",
+    "gate_2": "GO_WITH_CONDITIONS",
+    "gate_3": "GO_WITH_CONDITIONS",
+    "gate_4": "PENDING",
+    "gate_5": "PENDING",
+    "gate_6": "PENDING",
+    "gate_7": "PENDING"
+  },
+  "overall_summary": {
+    "total_audit_rounds": 7,
+    "total_skills_audited": 25,
+    "total_findings": 90,
+    "gate_g1": "NO_GO",
+    "blocking_critical_findings": [
+      "SC-01: Constant-time ECDH not implemented",
+      "SC-05: No libFuzzer target for PQ codecs",
+      "PQ-06: Argon2id test vectors use non-compliant parameters",
+      "HS-01: Merge boundary test not implemented",
+      "HS-02: serialization_format_for_block field mismatch",
+      "HS-07: pq_serialization_active latch not implemented",
+      "API-05: PQ discovery methods not implemented",
+      "LC-06: format_serving_tests field mismatch",
+      "LC-07: pre_activation_block_serves_legacy_bytes not implemented",
+      "RS-01: Synthetic replay log, not recorded mainnet",
+      "RS-06: Format serving test fails",
+      "W2-02: High tier not implemented in wallet",
+      "W2-03: Account-bound salt not implemented",
+      "W2-04: 80-bit high tier entropy floor not enforced",
+      "W2-07: Independent entropy path not implemented",
+      "W2-08: No key material zeroization",
+      "KR-08: Post-sunset recovery not implemented",
+      "KR-09: Migration deadline not implemented",
+      "KR-10: pq_serialization_active irreversibility not implemented",
+      "AC-01: Most acceptance criteria not implemented",
+      "AC-02: No independent verifier",
+      "PM-01: Envelope format mismatch",
+      "PM-03: Sender local copy not implemented",
+      "PM-04: Activation-aware path not implemented",
+      "PM-07: PQ1 registry not implemented",
+      "PT-01: Bidirectional KEM not implemented",
+      "PT-02: Lexicographic ordering not wired to handshake",
+      "CA-05: P2P downgrade errors not verified",
+      "CA-06: Memo fail-closed not verified",
+      "CA-07: Block PQ leg requirement not tested",
+      "CA-08: Classical-only rejection post-sunset not implemented",
+      "RS-01: Recorded mainnet log missing",
+      "PR-01 through PR-08: All Gate G1 conditions FAIL or NOT_COVERED"
+    ],
+    "recommendation": "DO NOT activate Gate G1. All 8 Gate G1 conditions are FAIL or NOT_COVERED. Critical findings must be resolved first: constant-time ECDH, libFuzzer target, Argon2id test vectors, merge boundary test, format serving test, pq_serialization_active latch, PQ discovery methods, wallet high tier, account-bound salt, 80-bit entropy floor, independent entropy, key zeroization, post-sunset recovery, migration deadline, acceptance criteria tests, independent verifier, envelope format, sender local copy, activation-aware path, PQ1 registry, bidirectional KEM, lexicographic ordering, P2P downgrade, memo fail-closed, block PQ leg, classical-only rejection."
+  }
+}
