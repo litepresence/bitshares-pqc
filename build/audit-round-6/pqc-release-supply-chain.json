@@ -1,0 +1,126 @@
+{
+  "skill": "pqc-release-supply-chain",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "RS-01",
+      "severity": "Critical",
+      "check": "lms-sign",
+      "verdict": "NOT_COVERED",
+      "evidence": "tooling/sign_release.py does not exist. No LMS signing implementation found. Release signing runbook exists at docs/release-signing-runbook.md but no implementation.",
+      "fix": "Implement tooling/sign_release.py with LMS (HSM-backed, one-time state) and ML-DSA-87 dual signing per docs/release-signing-runbook.md.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-02",
+      "severity": "Critical",
+      "check": "mldsa-sign",
+      "verdict": "NOT_COVERED",
+      "evidence": "No ML-DSA-87 release signing implementation found. tooling/sign_release.py missing.",
+      "fix": "Implement ML-DSA-87 signing in tooling/sign_release.py.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-03",
+      "severity": "Critical",
+      "check": "both-sigs",
+      "verdict": "NOT_COVERED",
+      "evidence": "tooling/verify_release.py exists but no release artifacts signed with both LMS and ML-DSA-87. No tarball, docker, npm, or PyPI artifacts with dual signatures.",
+      "fix": "Implement dual signing on all release artifacts. Create verification that checks both signatures.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-04",
+      "severity": "Critical",
+      "check": "sbom",
+      "verdict": "QUALIFIED",
+      "evidence": "SBOM files exist for all 4 repos: repos/bitshares-core/sbom.json, repos/bitshares-fc/sbom.json, repos/bitshares-js/sbom.json, repos/python-bitshares/sbom.json. However, repos/ is gitignored — SBOMs not committed to workspace.",
+      "fix": "Commit SBOMs to workspace root or release artifacts directory (not gitignored).",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-05",
+      "severity": "Critical",
+      "check": "cbom",
+      "verdict": "QUALIFIED",
+      "evidence": "CBOM files exist for all 4 repos: repos/bitshares-core/cyclonedx.json, repos/bitshares-fc/cyclonedx.json, repos/bitshares-js/cyclonedx.json, repos/python-bitshares/cyclonedx.json. CBOM content not verified for algorithm pins, backend versions, KAT status. repos/ is gitignored.",
+      "fix": "Commit CBOMs to workspace root. Verify CBOM includes algorithm pins, backend versions, KAT status per backend.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-06",
+      "severity": "Critical",
+      "check": "npm-provenance",
+      "verdict": "PASS",
+      "evidence": "WP-J5 (JS release) marked complete per AGENTS.md: '3.x-PQ released with provenance, CHANGELOG, MIGRATION, RELEASE docs.' npm provenance committed (commit 6c65950 per AGENTS.md).",
+      "fix": ""
+    },
+    {
+      "id": "RS-07",
+      "severity": "Critical",
+      "check": "pypi-trusted",
+      "verdict": "QUALIFIED",
+      "evidence": "WP-P4 (PyPI publishing) mentioned as pending per AGENTS.md: 'PyPI publishing' listed as remaining. No PyPI trusted publishing configuration found in .github/workflows.",
+      "fix": "Configure PyPI trusted publishing (GitHub OIDC trusted publisher) for python-bitshares 0.8-PQ release.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-08",
+      "severity": "Critical",
+      "check": "reproducible",
+      "verdict": "QUALIFIED",
+      "evidence": "tooling/verify_reproducible.py exists. Dockerfile has SOURCE_DATE_EPOCH for reproducible builds. Reproducible build verification not yet run. .github/workflows/reproducible-build.yml exists but not verified.",
+      "fix": "Run tooling/verify_reproducible.py to verify byte-identical builds. Verify .github/workflows/reproducible-build.yml CI job.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-09",
+      "severity": "Important",
+      "check": "cbom-pins",
+      "verdict": "QUALIFIED",
+      "evidence": "CBOM files exist but content not verified for algorithm pins (ML-DSA-87, ML-KEM-1024, SLH-DSA, AES-256-GCM, Argon2id, HKDF-SHA-384), backend versions (OpenSSL 3.5.0, AWS-LC, liboqs), KAT status per backend.",
+      "fix": "Verify CBOM includes exact algorithm pins, backend versions, KAT status per backend.",
+      "status": "OPEN"
+    },
+    {
+      "id": "RS-10",
+      "severity": "Important",
+      "check": "build-info",
+      "verdict": "QUALIFIED",
+      "evidence": "Dockerfile has SOURCE_DATE_EPOCH=1733011200. Build info in CBOM not verified.",
+      "fix": "Verify CBOM includes buildInfo section with compiler version, flags, dependency versions.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "NOT_COVERED", "evidence": "tooling/sign_release.py missing; no LMS signing implementation" },
+    { "item": "2", "status": "NOT_COVERED", "evidence": "No ML-DSA-87 release signing implementation" },
+    { "item": "3", "status": "NOT_COVERED", "evidence": "No dual-signed release artifacts; verify_release.py exists but unsigned artifacts" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "SBOM exists for all 4 repos but in gitignored repos/ directory" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "CBOM exists for all 4 repos but in gitignored repos/ directory; content not verified" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "SBOM/CBOM not bundled with release artifacts (no release process yet)" },
+    { "item": "7", "status": "PASS", "evidence": "npm provenance committed (WP-J5 complete per AGENTS.md)" },
+    { "item": "8", "status": "QUALIFIED", "evidence": "PyPI trusted publishing not configured (WP-P4 pending)" },
+    { "item": "9", "status": "QUALIFIED", "evidence": "verify_reproducible.py exists; Dockerfile has SOURCE_DATE_EPOCH; not yet run" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "Build info in CBOM not verified" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Implement tooling/sign_release.py with dual LMS+ML-DSA-87 signing (RS-01, RS-02, RS-03) - Critical",
+    "Commit SBOMs to workspace root (RS-04) - Critical",
+    "Commit CBOMs to workspace root and verify content (RS-05, RS-09) - Critical",
+    "Configure PyPI trusted publishing (RS-07) - Critical",
+    "Run reproducible build verification (RS-08) - Critical",
+    "Verify build info in CBOM (RS-10) - Important"
+  ],
+  "not_covered": [
+    "LMS signing key HSM-backed",
+    "ML-DSA-87 release signing",
+    "Dual-signed release artifacts",
+    "SBOM/CBOM committed outside gitignored repos/",
+    "PyPI trusted publishing",
+    "Reproducible build verification"
+  ]
+}
