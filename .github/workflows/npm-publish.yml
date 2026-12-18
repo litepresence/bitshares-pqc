@@ -40,16 +40,5 @@ jobs:
       - name: Build package
         run: npm run build
 
-      - name: Get OIDC token for npm
-        id: oidc
-        run: |
-          TOKEN=$(curl -s \
-            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://npmjs.org" | \
-            node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).value))")
-          echo "token=${TOKEN}" >> "$GITHUB_OUTPUT"
-
       - name: Publish to npm with provenance
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ steps.oidc.outputs.token }}
