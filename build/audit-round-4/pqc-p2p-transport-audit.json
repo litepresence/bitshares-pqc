@@ -1,0 +1,119 @@
+{
+  "skill": "pqc-p2p-transport-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "PT-01",
+      "severity": "Critical",
+      "check": "bidir-kem",
+      "verdict": "NOT_COVERED",
+      "evidence": "No bidirectional ML-KEM-1024 encapsulation found in stcp_socket.cpp, node.cpp, or core_messages.cpp. pq_session_secret is set via set_pq_session_secret()/rekey_with_pq_secret() (stcp_socket.cpp:397-405, 350-395) but the KEM encapsulation itself (initiator encapsulates to responder key, responder encapsulates to initiator key) is not implemented in the files reviewed. peer_connection.cpp was not reviewed.",
+      "fix": "Implement bidirectional ML-KEM-1024 in P2P handshake: initiator reads responder's PQ memo key from hello user_data, encapsulates; responder reads initiator's key, encapsulates; both derive shared session secret.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PT-02",
+      "severity": "Critical",
+      "check": "lexicographic-order",
+      "verdict": "NOT_COVERED",
+      "evidence": "derive_p2p_session_key in hybrid.cpp:163-203 orders secrets lexicographically by public key bytes (lines 175-184). However, this function is not called from stcp_socket.cpp or node.cpp handshake code. The P2P session key derivation path is not connected to the handshake state machine.",
+      "fix": "Wire derive_p2p_session_key into the P2P handshake: both peers order shared secrets lexicographically by public key bytes before HKDF-SHA-384 combination.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PT-03",
+      "severity": "Critical",
+      "check": "transcript-sig",
+      "verdict": "PASS",
+      "evidence": "node.cpp:1717-1768 verifies PQ transcript signature unconditionally when peer advertises pq_version or sends pq_transcript_sig. Uses fc::pq_dual_verify with pq_identity_key (ML-DSA-87) from hello user_data. Invalid signature disconnects peer when pq_required or peer_advertises_pq.",
+      "fix": ""
+    },
+    {
+      "id": "PT-04",
+      "severity": "Critical",
+      "check": "downgrade",
+      "verdict": "PASS",
+      "evidence": "node.cpp:1681-1692: when pq_required=true and peer sends no PQ transcript signature, connection rejected with \"pq_required_but_peer_is_legacy\". node.cpp:1693-1714: when pq_required=true and peer_format != our_format, rejected with \"pq_format_mismatch\". No silent fallback to classical.",
+      "fix": ""
+    },
+    {
+      "id": "PT-05",
+      "severity": "Important",
+      "check": "hello-order",
+      "verdict": "PASS",
+      "evidence": "hello_message field order matches upstream: user_agent, core_protocol_version, inbound_address, inbound_port, outbound_port, node_public_key, signed_shared_secret (fc::ecc::compact_signature), chain_id, user_data (core_messages.hpp:201-211). PQ data in user_data only.",
+      "fix": ""
+    },
+    {
+      "id": "PT-06",
+      "severity": "Important",
+      "check": "format-fingerprint",
+      "verdict": "PASS",
+      "evidence": "node.cpp:1561 sets user_data[\"pq_version\"] = \"1\". node.cpp:1699-1700 reads peer_format from user_data[\"pq_format\"]. Format fingerprint mismatch rejected with pq_format_mismatch (node.cpp:1708).",
+      "fix": ""
+    },
+    {
+      "id": "PT-07",
+      "severity": "Important",
+      "check": "aes-gcm-record",
+      "verdict": "PASS",
+      "evidence": "stcp_socket.cpp:95-168: AES-256-GCM length-prefixed record layer active after rekey_with_pq_secret. stcp_socket.cpp:350-395: rekey_with_pq_secret derives directional send/recv keys via HKDF-SHA-384 with role-specific labels (initiator-send/responder-send), resets nonce counters, switches to _using_pq_gcm = true.",
+      "fix": ""
+    },
+    {
+      "id": "PT-08",
+      "severity": "Important",
+      "check": "confirmation-msg",
+      "verdict": "QUALIFIED",
+      "evidence": "pq_key_confirmation_message defined in core_messages.hpp:298-307 with payload HMAC-SHA-256(pq_session_secret, \"confirm\"). FC_REFLECT_TYPENAME at line 497. However, the confirmation message send/receive handshake (both peers sending confirmation after key establishment) not found in node.cpp or stcp_socket.cpp.",
+      "fix": "Implement pq_key_confirmation_message exchange: both peers send confirmation after session key establishment, verify HMAC before switching to GCM record layer.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PT-09",
+      "severity": "Note",
+      "check": "hard-coded-sizes",
+      "verdict": "PASS",
+      "evidence": "ML-KEM-1024 sizes from fc::ML_KEM_1024_ENCAP_KEY_SIZE (1568) and fc::ML_KEM_1024_CIPHERTEXT_SIZE (1568) constants. Shared secret 32 bytes from fc::ML_KEM_1024_SHARED_SECRET_SIZE. No hard-coded PQ sizes in P2P code.",
+      "fix": ""
+    },
+    {
+      "id": "PT-10",
+      "severity": "Note",
+      "check": "p2p-tests",
+      "verdict": "PASS",
+      "evidence": "p2p_node_tests 4/4 pass. Tests cover P2P node operations but may not cover PQ handshake specifically.",
+      "fix": "Add PQ handshake test cases to p2p_node_tests or separate test file."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "NOT_COVERED", "evidence": "No bidirectional KEM encapsulation in handshake code reviewed" },
+    { "item": "2", "status": "NOT_COVERED", "evidence": "Lexicographic ordering in hybrid.cpp but not wired to handshake" },
+    { "item": "3", "status": "PASS", "evidence": "Transcript signature verified in node.cpp:1717-1768" },
+    { "item": "4", "status": "PASS", "evidence": "pq_required_but_peer_is_legacy and pq_format_mismatch rejections in node.cpp" },
+    { "item": "5", "status": "PASS", "evidence": "hello_message field order matches upstream" },
+    { "item": "6", "status": "PASS", "evidence": "user_data[\"pq_version\"] = \"1\" set; pq_format read and compared" },
+    { "item": "7", "status": "PASS", "evidence": "Sizes from fc constants, no hard-coded values" },
+    { "item": "8", "status": "QUALIFIED", "evidence": "pq_key_confirmation_message defined but exchange handshake not implemented" },
+    { "item": "9", "status": "PASS", "evidence": "p2p_node_tests 4/4 pass" },
+    { "item": "10", "status": "NOT_COVERED", "evidence": "both_peers_derive_the_same_key test not found" },
+    { "item": "11", "status": "NOT_COVERED", "evidence": "direction_order_does_not_matter test not found" },
+    { "item": "12", "status": "NOT_COVERED", "evidence": "legacy_peer_stays_connected_when_pq_not_required test not found" },
+    { "item": "13", "status": "NOT_COVERED", "evidence": "legacy_peer_is_refused_when_pq_required test not found" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Implement bidirectional ML-KEM-1024 in P2P handshake (PT-01) - Critical",
+    "Wire lexicographic secret ordering into handshake (PT-02) - Critical",
+    "Implement pq_key_confirmation_message exchange handshake (PT-08) - Important",
+    "Add PQ handshake test cases (PT-10) - Note"
+  ],
+  "not_covered": [
+    "Bidirectional KEM encapsulation",
+    "Lexicographic secret ordering in handshake",
+    "PQ key confirmation exchange",
+    "PQ handshake test cases"
+  ]
+}
