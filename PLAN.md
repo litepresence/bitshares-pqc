@@ -156,7 +156,7 @@ The dispatcher maintains this board in `PLAN.md` while work is active. Repositor
 | `SUPPLY-FC` | `repos/bitshares-fc` | release workflows, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 fc supply-chain findings | none | build agent | complete |
 | `JS-RELEASE` | `repos/bitshares-js` | release workflows, `package.json`, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 JS release and supply-chain findings | none | build agent | complete |
 | `PY-RELEASE` | `repos/python-bitshares` | release workflows, `MANIFEST.in`, `requirements.txt`, `setup.py`, `cyclonedx.json`, `sbom.json`, changelog and migration docs claimed by dispatcher | round 9 Python release and supply-chain findings | none | build agent | complete |
-| `FORMAL` | `/workspace` | `formal/**` | round 9 formal and attack-tree findings | core classification semantics | build agent | active |
+| `FORMAL` | `/workspace` | `formal/**` | round 9 formal and attack-tree findings | core classification semantics | build agent | complete |
 
 The initial locks are intentionally coarse because the waves start there. Tighten a lock by exact file path when splitting a large lane across agents. Never tighten a lock in a way that leaves two active groups editing one file.
 
