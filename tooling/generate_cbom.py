@@ -251,14 +251,29 @@ CORE_INVENTORY = [
           "key derivation / hybrid combiner", CORE_BACKEND, "PASS",
           "P0-Blocking", "libraries/fc/include/fc/crypto/hybrid.hpp", SIZE_HKDF_SHA_384),
     _algo("Argon2id", "RFC 9106",
-          "password KDF (wallet v2)", CORE_BACKEND + " (not native; liboqs/AWS-LC fallback)", "SKIP",
-          "P1", "libraries/fc/include/fc/crypto/argon2id.hpp", SIZE_ARGON2ID),
-    _algo("LMS", "SP 800-208",
-          "release / firmware signing (stateful, HSM-backed)", CORE_BACKEND, "SKIP",
-          "P0-Parallel", "libraries/fc/include/fc/crypto/pq_verifier.hpp", {}),
-    _algo("FIPS 203/204", "NIST FIPS 203 / 204",
-          "algorithm standard references (ML-KEM / ML-DSA)", CORE_BACKEND, "PASS",
-          "P0-Blocking", "BitShares_PQC_Build_Specification.md", {}),
+          "password KDF (wallet v2)", "vendored argon2 (CC0/Apache-2.0)", "PASS",
+          "P1", "libraries/fc/src/crypto/argon2id.cpp", SIZE_ARGON2ID),
+    _algo("SHA-256", "FIPS 180-4",
+          "legacy hash (identifiers, TaPoS, checksums)", CORE_BACKEND, "PASS",
+          "P1", "libraries/fc/include/fc/crypto/sha256.hpp", {"digest_size": 32}),
+    _algo("SHA-512", "FIPS 180-4",
+          "legacy hash (memo checksum, address derivation)", CORE_BACKEND, "PASS",
+          "P1", "libraries/fc/include/fc/crypto/sha512.hpp", {"digest_size": 64}),
+    _algo("SHA-1", "FIPS 180-4",
+          "legacy hash (HTLC hash variant, deprecated)", CORE_BACKEND, "PASS",
+          "P1", "libraries/fc/include/fc/crypto/sha1.hpp", {"digest_size": 20}),
+    _algo("RIPEMD-160", "RFC 2286",
+          "legacy hash (addresses, block/transaction ids)", CORE_BACKEND, "PASS",
+          "P1", "libraries/fc/include/fc/crypto/ripemd160.hpp", {"digest_size": 20}),
+    _algo("HMAC-SHA-256", "RFC 2104 / FIPS 198-1",
+          "legacy HMAC (memo checksum, P2P)", CORE_BACKEND, "PASS",
+          "P1", "libraries/fc/src/crypto/hmac.cpp", {"key_size": 32, "output_size": 32}),
+    _algo("HMAC-SHA-384", "RFC 2104 / FIPS 198-1",
+          "legacy HMAC (P2P session key derivation)", CORE_BACKEND, "PASS",
+          "P1", "libraries/fc/src/crypto/hmac.cpp", {"key_size": 32, "output_size": 48}),
+    _algo("Hybrid signature", "SP 800-56C",
+          "ML-DSA-87 + ML-KEM-1024 hybrid signature envelope (4692 bytes)", CORE_BACKEND, "PASS",
+          "P0-Blocking", "libraries/protocol/include/graphene/protocol/types.hpp", {}),
 ]
 
 # bitshares-js: @noble/post-quantum ESM (ML-KEM/ML-DSA), @noble/secp256k1
@@ -564,7 +579,7 @@ def generate_cbom(repo_path, repo_name):
 
     bom = {
         "bomFormat": "CycloneDX",
-        "specVersion": "1.4",
+        "specVersion": "1.6",
         "version": 1,
         "metadata": {
             "timestamp": date.today().isoformat() + "T00:00:00Z",
@@ -606,7 +621,7 @@ def generate_pipeline_cbom(repos):
 
     bom = {
         "bomFormat": "CycloneDX",
-        "specVersion": "1.4",
+        "specVersion": "1.6",
         "version": 1,
         "metadata": {
             "timestamp": date.today().isoformat() + "T00:00:00Z",
