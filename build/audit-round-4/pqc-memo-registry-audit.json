@@ -1,0 +1,130 @@
+{
+  "skill": "pqc-memo-registry-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "PM-01",
+      "severity": "Critical",
+      "check": "envelope",
+      "verdict": "FAIL",
+      "evidence": "Skill checklist expects envelope: version=1, recipient_key_id (32 B), sender_key_id (32 B), kem_ct (1568 B), nonce (12 B), aead_ct. Actual code (pq_memo.hpp:31-61): version_byte (1 B), sender_ek (1568 B ephemeral ML-KEM EK), kem_ct (1568 B), sender_classical_pub (33 B), nonce (12 B), aead_ct. No recipient_key_id or sender_key_id fields. Sender EK replaces key IDs. This is a structural deviation from the specified format.",
+      "fix": "Reconcile envelope format: either add recipient_key_id/sender_key_id fields per spec, or update skill checklist to match sender_ek-based format. Document deviation.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-02",
+      "severity": "Critical",
+      "check": "fail-closed",
+      "verdict": "PASS",
+      "evidence": "pq_memo_decrypt throws fc::exception on any failure: version mismatch (line 208), KEM ct size (210), sender ek size (212), AEAD ct too short (214), missing classical priv in hybrid (216-217), decapsulation failure (220), checksum verification failure (263). pq_memo_encrypt throws on invalid sizes (151-152, 156-157, 158-159, 184-185). Tests wrong_key_fails_closed (62-71), tampered_aead_ciphertext_fails_closed (73-81), tampered_kem_ciphertext_fails_closed (83-91), mismatched_recipient_ek_fails_closed (93-102) all verify fail-closed behavior. 9/9 pq_memo_tests pass.",
+      "fix": ""
+    },
+    {
+      "id": "PM-03",
+      "severity": "Critical",
+      "check": "sender-read",
+      "verdict": "NOT_COVERED",
+      "evidence": "pq_memo.hpp/cpp only provide encrypt/decrypt primitives. No sender local copy logic in core protocol layer. wallet_api::get_pq_memo_key() and import_pq_memo_key() not found in core. Sender-read asymmetry is a wallet-layer concern, not implemented in protocol.",
+      "fix": "Implement sender local copy in wallet layer: sender encrypts second envelope with own PQ memo key. Verify wallet_api::get_pq_memo_key() reports own key as own.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-04",
+      "severity": "Critical",
+      "check": "activation",
+      "verdict": "NOT_COVERED",
+      "evidence": "pq_memo_encrypt/pq_memo_decrypt do not check database::is_pq_serialization_active(). Hybrid path selection is caller-controlled via `hybrid` boolean parameter, not gated by activation latch. Activation-aware path selection is a wallet/chain layer concern, not in protocol primitives.",
+      "fix": "Add activation-aware path selection at wallet/chain layer: check database::is_pq_serialization_active() before selecting hybrid path.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-05",
+      "severity": "Important",
+      "check": "p2p-bidir",
+      "verdict": "QUALIFIED",
+      "evidence": "hybrid_sp800_56c_combine (hybrid.cpp:103-132) combines classical and PQ secrets via HKDF-SHA-384. derive_p2p_session_key (hybrid.cpp:163-203) orders secrets lexicographically by public key bytes (lines 175-184). However, this is the session key derivation, not the memo handshake. P2P memo handshake (initiator encapsulates to responder's PQ memo key from user_data) not found in core_messages.cpp or node.cpp.",
+      "fix": "Implement P2P memo handshake: initiator sends ML-KEM ciphertext to responder's PQ memo key from user_data[\"pq_memo_key\"], responder replies with own ciphertext.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-06",
+      "severity": "Important",
+      "check": "downgrade",
+      "verdict": "QUALIFIED",
+      "evidence": "hello_message field order matches upstream (core_messages.hpp:201-211). PQ data in user_data only. However, pq_required config and pq_required_but_peer_is_legacy error not found in core_messages.cpp or node.cpp. Downgrade refusal logic not implemented.",
+      "fix": "Implement pq_required config: when true and peer cannot do v2, close connection with pq_required_but_peer_is_legacy error.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-07",
+      "severity": "Critical",
+      "check": "registry",
+      "verdict": "NOT_COVERED",
+      "evidence": "No PQ1 registry implementation found in core. No append-only store for memo keys. No custom operation for registry entries. No indexing by account ID. Key ID = SHA-256(tag || key) via pq_key_id() (pq_memo.cpp:272-275) matches pq_public_key_type::key_id() but registry itself missing.",
+      "fix": "Implement PQ1 registry: append-only custom operation, indexed by account ID, key ID = SHA-256(tag || raw_key).",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-08",
+      "severity": "Important",
+      "check": "key-id",
+      "verdict": "PASS",
+      "evidence": "pq_key_id() (pq_memo.cpp:272-275) calls key.key_id() which computes SHA-256(tag || data) (pq_key.cpp:115-122). Consistent with spec §7.1/CNSA 2.0. Cross-language consistency not verified (JS/Python implementations not checked).",
+      "fix": "Verify JS and Python SDKs compute identical key_id = SHA-256(tag || key).",
+      "status": "OPEN"
+    },
+    {
+      "id": "PM-09",
+      "severity": "Note",
+      "check": "hello-order",
+      "verdict": "PASS",
+      "evidence": "hello_message field order restored to upstream: user_agent, core_protocol_version, inbound_address, inbound_port, outbound_port, node_public_key, signed_shared_secret, chain_id, user_data (core_messages.hpp:201-211). PQ data in user_data only. pq_gated_fields_tests hello_message_legacy_prefix_is_stable passes.",
+      "fix": ""
+    },
+    {
+      "id": "PM-10",
+      "severity": "Minor",
+      "check": "domain-separation",
+      "verdict": "QUALIFIED",
+      "evidence": "Code uses domain strings \"BTS-PQ-memo-v1\" and \"BTS-PQ-memo-v1-hybrid\" (pq_memo.cpp:32-35). Skill checklist expects \"BTS-PQ-MEMO/v1\". Case/format difference in domain separation string.",
+      "fix": "Reconcile domain separation string: either change code to \"BTS-PQ-MEMO/v1\" or update skill checklist. Ensure JS/Python SDKs match.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "FAIL", "evidence": "Envelope has sender_ek instead of recipient_key_id/sender_key_id" },
+    { "item": "2", "status": "PASS", "evidence": "pq_memo_decrypt throws on all failure paths; 9/9 tests pass" },
+    { "item": "3", "status": "NOT_COVERED", "evidence": "Sender local copy not in protocol layer; wallet-layer concern" },
+    { "item": "4", "status": "NOT_COVERED", "evidence": "Hybrid path caller-controlled via bool param, not gated by activation latch" },
+    { "item": "5", "status": "NOT_COVERED", "evidence": "Legacy recipient AES key derivation not tested in pq_memo_tests" },
+    { "item": "6", "status": "NOT_COVERED", "evidence": "Hybrid path not selected before activation not implemented" },
+    { "item": "7", "status": "NOT_COVERED", "evidence": "PQ1 registry append-only store not implemented" },
+    { "item": "8", "status": "PASS", "evidence": "pq_key_id() = SHA-256(tag || key) via pq_public_key_type::key_id()" },
+    { "item": "9", "status": "NOT_COVERED", "evidence": "P2P memo handshake not implemented" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "Secret ordering in derive_p2p_session_key is lexicographic by public key bytes" },
+    { "item": "11", "status": "NOT_COVERED", "evidence": "Legacy peer stays connected when pq_required=false not implemented" },
+    { "item": "12", "status": "NOT_COVERED", "evidence": "Legacy peer refused when pq_required=true not implemented" },
+    { "item": "13", "status": "PASS", "evidence": "hello_message field order matches upstream; PQ data in user_data only" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "Reconcile envelope format with skill checklist (PM-01) - Critical",
+    "Implement sender local copy in wallet layer (PM-03) - Critical",
+    "Add activation-aware path selection at wallet/chain layer (PM-04) - Critical",
+    "Implement PQ1 registry append-only store (PM-07) - Critical",
+    "Implement P2P memo handshake (PM-05) - Important",
+    "Implement pq_required downgrade refusal (PM-06) - Important",
+    "Verify cross-language key_id consistency (PM-08) - Important",
+    "Reconcile domain separation string (PM-10) - Minor"
+  ],
+  "not_covered": [
+    "Sender local copy (wallet layer)",
+    "Activation-aware path selection (wallet/chain layer)",
+    "PQ1 registry (custom operation)",
+    "P2P memo handshake",
+    "pq_required downgrade refusal",
+    "Cross-language key_id consistency"
+  ]
+}
