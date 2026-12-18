@@ -1,0 +1,105 @@
+{
+  "skill": "production-readiness-gate",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "findings": [
+    {
+      "id": "PR-01",
+      "severity": "Critical",
+      "check": "core-replay",
+      "verdict": "FAIL",
+      "evidence": "Core RC replay not validated with recorded mainnet log. Replay-soak audit (RS-01) FAIL: synthetic log only, not recorded from live mainnet. State hash cross-implementation not verified (RS-03 QUALIFIED). Coverage documented but synthetic.",
+      "fix": "Obtain recorded mainnet block log. Run replay_mainnet_log.py against recorded log. Verify head ID match and state hash against Python reference.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-02",
+      "severity": "Critical",
+      "check": "js-released",
+      "verdict": "QUALIFIED",
+      "evidence": "JS 3.x-PQ released per AGENTS.md WP-J5 (commit 6c65950 npm provenance, CHANGELOG, MIGRATION, RELEASE docs). However: not verified on testnet for 30 days. Corpus match not verified (JS-08 QUALIFIED). PQ discovery methods not implemented (API-05 FAIL).",
+      "fix": "Verify JS 3.x-PQ on testnet for 30 days with active PQ transactions. Fix PQ discovery methods. Verify corpus match.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-03",
+      "severity": "Critical",
+      "check": "py-released",
+      "verdict": "FAIL",
+      "evidence": "Python 0.8-PQ not released. WP-P4 (PyPI publishing) pending per AGENTS.md. PyPI trusted publishing not configured (PY-09 QUALIFIED). PQ memo implementation not verified (PY-10 NOT_COVERED). Corpus match not verified (PY-07 QUALIFIED).",
+      "fix": "Release python-bitshares 0.8-PQ on PyPI with trusted publishing. Verify on testnet for 30 days. Fix PQ memo implementation.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-04",
+      "severity": "Critical",
+      "check": "witnesses-80",
+      "verdict": "NOT_COVERED",
+      "evidence": "80% witness commitment not verified. External dependency: witness node operators must publish PQ signing keys and signal readiness. No mechanism implemented to track this on chain.",
+      "fix": "Implement on-chain tracking of witness PQ key registration and readiness signaling. Verify 80% of active witness vote weight committed.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-05",
+      "severity": "Critical",
+      "check": "explorers-2",
+      "verdict": "NOT_COVERED",
+      "evidence": "Two independent block explorers rendering PQ transactions not verified. External dependency: explorer operators must update their software to display PQ ops, authorities, signatures, memos.",
+      "fix": "Coordinate with explorer operators (bitsharescan, cryptofresh, or self-hosted) to render PQ transactions. Verify two explorers correctly display PQ data.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-06",
+      "severity": "Critical",
+      "check": "exchange-conformance",
+      "verdict": "NOT_COVERED",
+      "evidence": "Exchange conformance not tested. External dependency: exchanges must test deposit PQ tx, withdraw PQ authority, query PQ balances, submit PQ proposals in sandbox or production.",
+      "fix": "Coordinate with exchanges for conformance testing. Execute exchange sandbox test. Verify all four operations pass.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-07",
+      "severity": "Critical",
+      "check": "rollback-rehearsed",
+      "verdict": "NOT_COVERED",
+      "evidence": "Rollback not rehearsed. External dependency: rollback procedure must be documented and executed on testnet (activate fork, detect critical issue, revert to pre-fork state, verify chain continues). No rollback-rehearsal.log exists.",
+      "fix": "Document rollback procedure. Execute rollback rehearsal on testnet. Produce rollback-rehearsal.log.",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-08",
+      "severity": "Critical",
+      "check": "nightly-7days",
+      "verdict": "FAIL",
+      "evidence": "Nightly assurance not green for 7 days. .github/workflows/nightly-pq.yml not implemented (SC-06 FAIL, Plan Task 0.6 pending). tooling/run_sanitizers.sh and tooling/run_pq_kat.sh not created.",
+      "fix": "Implement Plan Task 0.6: create .github/workflows/nightly-pq.yml with ASan/UBSan builds, PQ KAT suite, timing test, citation check. Run green for 7 consecutive days.",
+      "status": "OPEN"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "FAIL", "evidence": "Synthetic log only; no recorded mainnet replay" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "JS 3.x-PQ released but not 30 days testnet; corpus match not verified" },
+    { "item": "3", "status": "FAIL", "evidence": "Python 0.8-PQ not released; PyPI not configured" },
+    { "item": "4", "status": "NOT_COVERED", "evidence": "Witness commitment not verified; external dependency" },
+    { "item": "5", "status": "NOT_COVERED", "evidence": "Two explorers not verified; external dependency" },
+    { "item": "6", "status": "NOT_COVERED", "evidence": "Exchange conformance not tested; external dependency" },
+    { "item": "7", "status": "NOT_COVERED", "evidence": "Rollback not rehearsed; external dependency" },
+    { "item": "8", "status": "FAIL", "evidence": "Nightly assurance workflow not implemented" }
+  ],
+  "gate": "NO_GO",
+  "conditions": [
+    "Obtain recorded mainnet log and validate core RC replay (PR-01) - Critical",
+    "Verify JS 3.x-PQ on testnet 30 days; fix PQ discovery; verify corpus match (PR-02) - Critical",
+    "Release Python 0.8-PQ on PyPI with trusted publishing; verify on testnet 30 days (PR-03) - Critical",
+    "Verify 80% witness commitment (PR-04) - Critical",
+    "Verify two explorers render PQ transactions (PR-05) - Critical",
+    "Execute exchange conformance testing (PR-06) - Critical",
+    "Document and execute rollback rehearsal on testnet (PR-07) - Critical",
+    "Implement nightly assurance workflow; run green 7 days (PR-08) - Critical"
+  ],
+  "not_covered": [
+    "All Gate G1 conditions are NOT_COVERED or FAIL",
+    "External dependencies (witnesses, explorers, exchanges, rollback)"
+  ]
+}
