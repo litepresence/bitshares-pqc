@@ -7,23 +7,38 @@ on:
     branches: [ master ]
 
 jobs:
+  submodule-pin-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify submodule pins are published
+        run: |
+          python3 tooling/check_submodule_pins.py --check
+
   build-and-test:
     runs-on: ubuntu-24.04
+    needs: [submodule-pin-check]
     strategy:
       matrix:
         fc_pq_impl: [openssl, aws-lc, liboqs]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          repository: litepresence/bitshares-core
+          ref: 94c27ee8f4d342673b737acce1d211c956184b47
           path: repos/bitshares-core
+      - name: Init fc submodule
+        working-directory: repos/bitshares-core
+        run: git submodule update --init --recursive libraries/fc
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake libboost1.83-dev libssl-dev \
             libncurses5-dev libreadline-dev git python3-pip
       - name: Configure CMake
+        working-directory: repos/bitshares-core
         run: |
-          cd repos/bitshares-core
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_STANDARD=20 \
@@ -32,20 +47,24 @@ jobs:
             -DBoost_NO_BOOST_CMAKE=ON \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - name: Build
+        working-directory: repos/bitshares-core
         run: |
-          cd repos/bitshares-core
-          nice -n 19 cmake --build build -j4
+          nice -n 19 cmake --build build -j3
       - name: Run tests
+        working-directory: repos/bitshares-core
         run: |
-          cd repos/bitshares-core/build
-          ./programs/witness_node --version || true
-          ./tests/tests/chain_test || true
+          GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./build/tests/chain_test --run_test=pq_memo_tests
+          GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./build/tests/chain_test --run_test=p2p_node_tests
+          GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./build/tests/chain_test --run_test=operation_unit_tests
 
   js-sdk:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          repository: litepresence/bitsharesjs
+          ref: 66450da5e86d8b35530d8fb4bb4945e57addf24d
           path: repos/bitshares-js
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -85,7 +104,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          repository: litepresence/python-bitshares
+          ref: c7a926aab14405560f675d23152c4e1b7df6a121
           path: repos/python-bitshares
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -128,23 +150,29 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          repository: litepresence/bitshares-core
+          ref: 94c27ee8f4d342673b737acce1d211c956184b47
           path: repos/bitshares-core
+      - name: Init fc submodule
+        working-directory: repos/bitshares-core
+        run: git submodule update --init --recursive libraries/fc
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake libboost1.83-dev libssl-dev
       - name: Build first time
+        working-directory: repos/bitshares-core
         run: |
-          cd repos/bitshares-core
           cmake -S . -B build1 -DCMAKE_BUILD_TYPE=Release
-          nice -n 19 cmake --build build1 -j4
+          nice -n 19 cmake --build build1 -j3
           sha256sum build1/programs/witness_node/witness_node > /tmp/hash1.txt
       - name: Build second time
+        working-directory: repos/bitshares-core
         run: |
-          cd repos/bitshares-core
           cmake -S . -B build2 -DCMAKE_BUILD_TYPE=Release
-          nice -n 19 cmake --build build2 -j4
+          nice -n 19 cmake --build build2 -j3
           sha256sum build2/programs/witness_node/witness_node > /tmp/hash2.txt
       - name: Compare hashes
         run: diff /tmp/hash1.txt /tmp/hash2.txt
