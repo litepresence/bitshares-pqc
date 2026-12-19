@@ -191,7 +191,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | | G2-CORE-CONSENSUS | BLOCKED on G1-CORE-AUTH |
 | | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH |
 | | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
-| Independent (no G0-FC dep) | G4-CORE-WALLET | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | ready to claim (regen needs G1 digest/key-id alignment) |
 | | G9-PY-SDK | ready to claim (digest/key-id needs G1) |
 | | G10-DOCS-BSIP | ready to claim (adjudication input needs G1) |
