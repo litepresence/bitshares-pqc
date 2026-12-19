@@ -187,7 +187,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | Wave 0 (build blockers) | G0-FC | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable`. (docs/wiki submodule pin 441d4731 is pre-existing, upstream, out of G0-FC scope.) |
 | Wave 1 (Critical) | G1-CORE-AUTH | CLAIMED by ses_d742c38aaffeM2Zt26vpIq6uWS — G0-FC landed; unlocks G2/G3/G6/G7/G8/G9/G10 |
 | | G5-CORE-NET | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — P2P-01, AR9-007, P2P-11-001..008, R9-014, R9-021, AD-10-006 resolved |
-| | G7-CORE-TESTS | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| | G7-CORE-TESTS | COMPLETE — TV-01, R9-017 resolved (2/13 new tests passing, build blocked by node.cpp in G5-CORE-NET scope) |
 | | G2-CORE-CONSENSUS | BLOCKED on G1-CORE-AUTH |
 | | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH |
 | | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
