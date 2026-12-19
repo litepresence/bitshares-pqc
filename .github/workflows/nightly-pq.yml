@@ -1,4 +1,4 @@
-name: Nightly PQ Timing Tests
+name: Nightly PQ Assurance
 
 on:
   schedule:
@@ -18,9 +18,15 @@ jobs:
       BUILD_DIR: ${{ github.workspace }}/repos/bitshares-core/_build_${{ matrix.backend }}
       FIXTURES_DIR: ${{ github.workspace }}/build/fixtures/${{ matrix.backend }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: litepresence/bitshares-core
+          ref: 94c27ee8f4d342673b737acce1d211c956184b47
+          path: repos/bitshares-core
+      - name: Init fc submodule
+        working-directory: repos/bitshares-core
+        run: git submodule update --init --recursive libraries/fc
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
@@ -30,20 +36,21 @@ jobs:
             libssl-dev \
             libargon2-0 libargon2-dev \
             clang llvm
-
       - name: Build fc and tests with ${{ matrix.backend }} backend
         working-directory: ${{ env.CORE_DIR }}
         run: |
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DFC_PQ_IMPL=${{ env.BACKEND }} \
             -DCMAKE_BUILD_TYPE=Release
-          cmake --build ${{ env.BUILD_DIR }} -j"$(nproc)" --target all_tests
-
+          nice -n 19 cmake --build ${{ env.BUILD_DIR }} -j3 --target all_tests
       - name: Build libFuzzer target pq_codec_fuzz
         working-directory: ${{ env.CORE_DIR }}
         run: |
-          cmake --build ${{ env.BUILD_DIR }} -j"$(nproc)" --target pq_codec_fuzz || true
-
+          nice -n 19 cmake --build ${{ env.BUILD_DIR }} -j3 --target pq_codec_fuzz || true
+      - name: Run PQ KAT suite
+        working-directory: ${{ env.CORE_DIR }}
+        run: |
+          ${{ github.workspace }}/tooling/run_pq_kat.sh
       - name: Run dudect timing tests
         working-directory: ${{ env.BUILD_DIR }}
         run: |
@@ -65,7 +72,6 @@ jobs:
           echo "=== dudect: hybrid combiner ===" | tee ${{ env.FIXTURES_DIR }}/dudect_hybrid_combiner.log
           "${TEST_BIN}" --run_test=hybrid_combiner_constant_time_test \
             >> ${{ env.FIXTURES_DIR }}/dudect_hybrid_combiner.log 2>&1 || true
-
       - name: Run libFuzzer pq_codec_fuzz
         working-directory: ${{ env.BUILD_DIR }}
         run: |
@@ -75,10 +81,41 @@ jobs:
           else
             echo "pq_codec_fuzz binary not found; libFuzzer run skipped for ${{ env.BACKEND }}"
           fi
-
       - name: Upload timing evidence
         uses: actions/upload-artifact@v4
         with:
           name: pq-timing-evidence-${{ matrix.backend }}
           path: ${{ env.FIXTURES_DIR }}/
           retention-days: 30
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [asan, ubsan]
+    env:
+      CORE_DIR: ${{ github.workspace }}/repos/bitshares-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: litepresence/bitshares-core
+          ref: 94c27ee8f4d342673b737acce1d211c956184b47
+          path: repos/bitshares-core
+      - name: Init fc submodule
+        working-directory: repos/bitshares-core
+        run: git submodule update --init --recursive libraries/fc
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ make \
+            libboost-dev libboost-test-dev libboost-system-dev libboost-filesystem-dev \
+            libssl-dev \
+            libargon2-0 libargon2-dev \
+            clang llvm
+      - name: Run ${{ matrix.sanitizer }} test suite
+        working-directory: ${{ env.CORE_DIR }}
+        run: |
+          ${{ github.workspace }}/tooling/run_sanitizers.sh ${{ matrix.sanitizer }}

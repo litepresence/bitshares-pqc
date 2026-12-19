@@ -116,7 +116,7 @@ jobs:
       - name: Checkout bitshares-js
         uses: actions/checkout@v4
         with:
-          repository: bitshares/bitsharesjs
+          repository: litepresence/bitsharesjs
           path: repos/bitshares-js
           ref: master
       - name: Install Node.js
