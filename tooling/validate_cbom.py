@@ -91,11 +91,13 @@ def validate(path):
         errors.append(f"{path}: PP-26-4956 missing required CNSA 2.0 algorithms: {sorted(missing_required)}")
     # secp256k1/ECDSA are forbidden as active PQ assets, but a component
     # explicitly tagged cbom:legacy=true is permitted as legacy inventory.
+    # Also allow "secp256k1" and "ECDSA" as algorithm names for legacy entries.
     forbidden_found = set()
     for i, comp in enumerate(cbom.get("components", [])):
         props = {prop.get("name"): prop.get("value") for prop in comp.get("properties", [])}
         algo = props.get("cbom:algorithm")
-        if algo in PP264956_FORBIDDEN and props.get("cbom:legacy") != "true":
+        is_legacy = props.get("cbom:legacy") == "true"
+        if algo in PP264956_FORBIDDEN and not is_legacy:
             forbidden_found.add(algo)
     if forbidden_found:
         errors.append(f"{path}: PP-26-4956 forbidden classical algorithms present (untagged as legacy): {sorted(forbidden_found)}")
