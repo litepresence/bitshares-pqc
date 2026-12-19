@@ -35,6 +35,12 @@ time. Items are checked off when resolved.
 
 ## Open Items
 
+[ ] FIXME-ses-20261219-224000 docs/wiki submodule pin 441d4731 unpublished (separate from R0-CM-01)
+    - Context: `check_submodule_pins.py` reports `docs: 441d4731 UNPUBLISHED`. The docs submodule (wiki) pins `441d4731d7ea5b394300ee508b4185174595c702` which is not reachable on any litepresence remote. The `litepresence-docs` proxy remote (`http://github-git-auth:8084/litepresence/bitshares-core.wiki.git`) returned "Repository not found" — the wiki repo doesn't exist on the proxy server.
+    - Impact: `check_submodule_pins.py --check` exits 1 due to docs submodule only. fc submodule (R0-CM-01) is resolved at pin `35e9299`.
+    - Next step: Create the litepresence wiki repo or push the docs submodule commit to an accessible remote, then update the core gitlink.
+    - Tags: deferred|submodule|needs-human|external
+
 [ ] FIXME-ses-20261217-143000 Qwen I15 adversarial P2P transport tests not implemented (Group D deferred)
     - Context: Qwen I15 requires adversarial P2P tests (tampered hello EK, MITM injection, downgrade refusal, 20-node mesh soak, 1M handshake fuzz). Not part of Group D's core P2P transport fixes (R4-PT-01..05, Qwen I14, GLM F17) which were committed in b35ff82.
     - Impact: P2P transport lacks adversarial test coverage; downgrade and MITM attack vectors not tested at the unit level.
