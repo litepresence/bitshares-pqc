@@ -10,7 +10,7 @@
 
 ## Abstract
 
-This BSIP mandates that every consensus-critical post-quantum cryptographic verification (ML-DSA-87 signature, ML-KEM-1024 decapsulation) is executed by two independently implemented backends. A disagreement between backends increments a telemetry counter, logs at error level, and causes the transaction/block to be rejected. The `witness_node` refuses to produce blocks when dual verification is unavailable.
+This BSIP documents the dual-implementation consensus verification for post-quantum cryptographic primitives. The current implementation provides dual verification for ML-DSA-87 signature verification only (ML-KEM-1024 decapsulation dual verification is deferred to Fork 2 per the A3 Repair Specification). A disagreement between backends increments a telemetry counter, logs at error level, and causes the transaction/block to be rejected. The `witness_node` refuses to produce blocks when dual verification is unavailable.
 
 ## Motivation
 
@@ -20,12 +20,13 @@ A single implementation of a cryptographic primitive is a single point of silent
 
 ### Dual Verifier Architecture
 
-For each PQ primitive on the consensus path, two backends are compiled into the same binary:
+The following PQ primitives are covered by dual verification on the consensus path:
 
 | Primitive | Primary Backend | Secondary Backend |
 |-----------|-----------------|-------------------|
 | ML-DSA-87 sign/verify | Vendored pinned C implementation (FIPS 204) | OpenSSL 3.5 `EVP_DigestSign/Verify` or AWS-LC |
-| ML-KEM-1024 encaps/decaps | Vendored pinned C implementation (FIPS 203) | OpenSSL 3.5 `EVP_PKEY_encapsulate/decapsulate` or AWS-LC |
+
+ML-KEM-1024 dual verification is deferred to Fork 2 per the A3 Repair Specification.
 
 The backends are selected at build time via `FC_PQ_IMPL` (default: openssl). Both must be present when `FC_PQ_REQUIRE_DUAL_VERIFIER` is defined.
 
@@ -41,6 +42,7 @@ struct verify_result {
 verify_result verify_mldsa87(const mldsa87_public_key& pk,
                              const std::vector<char>& msg,
                              const std::vector<char>& sig);
+// ML-KEM-1024 dual verification deferred to Fork 2
 ```
 
 1. Both backends execute the verification
@@ -71,12 +73,12 @@ The secondary backend path includes a fault injection hook (`detail::inject_faul
 ## Backward Compatibility
 
 - Legacy secp256k1 verification unchanged (single backend, well-audited)
-- Dual verification only applies to PQ primitives (ML-DSA-87, ML-KEM-1024)
+- Dual verification applies to ML-DSA-87 signature verification; ML-KEM-1024 deferred to Fork 2
 - Historical block verification uses legacy path only
 
 ## Test Vectors
 
-AX-R10 passes when:
+AX-R7 passes when:
 1. All ACVP known-answer tests pass on both backends
 2. Fault injection test detects every injected fault
 3. Disagreement counter is reachable and alerting

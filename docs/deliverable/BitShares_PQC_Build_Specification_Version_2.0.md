@@ -1122,6 +1122,10 @@ Copy these byte for byte. They are ASCII, no trailing null, no whitespace.
 | Memo envelope version byte | `0x01` |
 | PQ key base58 prefix | `BTSMLD` |
 | KEM key base58 prefix | `BTSKEM` |
+| PQ memo v1 pure | `BTS-PQ-memo-v1-pq` |
+| PQ memo v1 hybrid | `BTS-PQ-memo-v1-hybrid` |
+| SHA-256 commitment prefix | `BTS-PQ-COMMIT/v1/sha2:` |
+| SHA-384 commitment prefix | `BTS-PQ-COMMIT/v1/sha3:` |
 
 ### F.5 File ownership
 
@@ -2187,6 +2191,10 @@ Copy these byte for byte. They are ASCII, no trailing null, no whitespace.
 | Memo envelope version byte | `0x01` |
 | PQ key base58 prefix | `BTSMLD` |
 | KEM key base58 prefix | `BTSKEM` |
+| PQ memo v1 pure | `BTS-PQ-memo-v1-pq` |
+| PQ memo v1 hybrid | `BTS-PQ-memo-v1-hybrid` |
+| SHA-256 commitment prefix | `BTS-PQ-COMMIT/v1/sha2:` |
+| SHA-384 commitment prefix | `BTS-PQ-COMMIT/v1/sha3:` |
 
 ### Y.5 File ownership (A3 Appendix F.5)
 

@@ -51,9 +51,11 @@ After sunset T, pure ss_pq is used (classical leg dropped).
 
 | Metric | Legacy | PQ Pure | PQ Hybrid |
 |--------|--------|---------|-----------|
-| Memo (80 B payload) | 158 B | 1,677 B | 1,743 B |
+| Memo (80 B payload) | 158 B | 3,278 B | 3,278 B |
 
 Fee impact is reflected in BSIP-142 fee units (5 KBYTE units for PQ).
+
+> **Deviation note (AD-9-069):** The published BSIP-139 figures (1,677 B pure / 1,743 B hybrid) count only one 1,568-byte ML-KEM-1024 component. The implemented C++ envelope carries both an ephemeral sender encapsulation key (1,568 B) and the KEM ciphertext (1,568 B), plus the 33-byte sender classical key, 12-byte nonce, 80-byte payload, and 16-byte GCM tag: 1 + 1568 + 1568 + 33 + 12 + 80 + 16 = 3,278 B for both pure and hybrid modes. The discrepancy is documented here; fee pricing in BSIP-142 uses 5 KBYTE units which covers both published and implemented sizes.
 
 ## No-Fork Interim: PQ1 Memo Format (Section 5.3)
 

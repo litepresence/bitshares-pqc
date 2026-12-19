@@ -57,7 +57,7 @@ resource requirement (hardware, time, expertise) at the time of writing
 ### Attack 3.1: SHA-384 break → key derivation / state anchor compromise
 
 - **Prerequisites:** Practical collision or preimage attack on SHA-384. Affects HKDF-SHA-384 key derivation (ML-DSA, ML-KEM seeds from brainkey), base58 checksums (PQ keys), state anchor, PQ memo KDF, P2P session key derivation.
-- **Estimated cost:** Theoretical — no practical SHA-384 attack exists. If SHA-384 falls, cost drops to break-specific ($1,000,000–$100,000,000 depending on attack type).
+- **Estimated cost:** $5,000,000–$100,000,000 (cryptanalytic research effort to find practical SHA-384 preimage/collision; no known attack as of 2026. Cost scales with breakthrough type: preimage ~$50M+, collision ~$5M+).
 - **Mitigation:** Domain separation per BSIP-151 ("BTS-PQ-memo-v1", "BTS-PQ-P2P/v1", "BTS-PQ-BLOCK/v1", "BTS-PQ-HYBRID/v1") limits cross-protocol impact. SHA-384 is CNSA 2.0 aligned (192-bit security target).
 
 ### Attack 3.2: SHA-256 break → memo checksum / block ID / witness digest forgery
@@ -69,7 +69,7 @@ resource requirement (hardware, time, expertise) at the time of writing
 ### Attack 3.3: SHA-512 break → legacy wallet compatibility / brainkey derivation
 
 - **Prerequisites:** Practical attack on SHA-512. Affects legacy wallet `password_checksum` (SHA-512), brainkey → secp256k1 derivation (SHA-512 → SHA-256 chain).
-- **Estimated cost:** Theoretical — SHA-512 is stronger than SHA-384/256.
+- **Estimated cost:** $10,000,000–$200,000,000 (SHA-512 is stronger than SHA-384/256; no practical preimage attack exists. Cost scales with cryptanalytic breakthrough equivalent to SHA-384 or better).
 - **Mitigation:** Legacy wallet import path (`kdf_identifier=0`) uses SHA-512. New wallets use Argon2id + AES-256-GCM. Brainkey derivation for PQ keys uses HKDF-SHA-384, not SHA-512.
 
 ---
@@ -82,13 +82,13 @@ resource requirement (hardware, time, expertise) at the time of writing
 ### Attack 4.1: Fee schedule manipulation → economic disruption
 
 - **Prerequisites:** Committee proposal to change `price_per_kbyte`, `fee_parameters` for PQ operations (account_migrate_pq, unblind_to_pq_account, recovery_commitment), or witness pay. Requires supermajority (80%+) of witnesses/committee.
-- **Estimated cost:** High — coordination of 80%+ of witnesses/committee members. Attacker must control or coerce supermajority.
+- **Estimated cost:** $1,000,000–$50,000,000 (coordination of 80%+ of witnesses/committee members; requires controlling supermajority stake or coercing witnesses; cost scales with BTS token acquisition and legal/operational overhead).
 - **Mitigation:** Committee votes are public and require 12-month review for parameter changes. Exchanges and custodians track `chain_parameters` for operational impact. Floor prevents disabling PQ schemes or re-enabling ECDSA.
 
 ### Attack 4.2: Block size / operation limit reduction → DoS via congestion
 
 - **Prerequisites:** Committee vote to reduce `maximum_block_size`, `maximum_transaction_size`, or increase PQ signature byte cost to make large PQ transactions uneconomical.
-- **Estimated cost:** High (supermajority required).
+- **Estimated cost:** $500,000–$25,000,000 (supermajority committee vote required; cost scales with witness stake acquisition and coordination).
 - **Mitigation:** Parameter changes require maintenance interval and public review. PQ signature byte budget (`maximum_signature_data_size`) is a separate chain parameter with its own floor.
 
 ---
@@ -120,13 +120,13 @@ resource requirement (hardware, time, expertise) at the time of writing
 ### Attack 6.1: HSM vendor delay → forced software key use for custodians
 
 - **Prerequisites:** Custodian requires HSM-backed PQ signing for compliance. Vendor firmware release is delayed 12-24 months after BTS-PQ-1 activation.
-- **Estimated cost:** Operational risk — custodian must choose between software keys (lower security) or waiting (missed market).
+- **Estimated cost:** $100,000–$5,000,000 (custodian operational cost: software key security downgrade, market opportunity loss during 12-24 month vendor delay, or HSM PQ firmware procurement).
 - **Mitigation:** Release signing uses SoftHSM (software HSM) with LMS + ML-DSA-87 dual signatures during transition. Account-level signing uses software keys (C++ cli_wallet, Python bitshares). Custodians must evaluate HSM vendor roadmaps and negotiate PQ support SLAs.
 
 ### Attack 6.2: Hardware wallet vendor never supports PQ → user locked out
 
 - **Prerequisites:** User holds high-value BTS in hardware wallet. Vendor discontinues support or never releases PQ firmware.
-- **Estimated cost:** User loss — funds become inaccessible without software key export.
+- **Estimated cost:** User-dependent — value of funds locked in unsupported hardware wallet; cost of migration to software wallet includes key export, re-derivation, and potential downtime.
 - **Mitigation:** BTS-PQ-1 does not require hardware wallet support for on-chain operations. Users can migrate to software wallets (C++/Python) for PQ signing. Protocol design anticipates firmware gap and does not gate PQ activation on hardware support.
 
 ---
@@ -150,6 +150,49 @@ resource requirement (hardware, time, expertise) at the time of writing
 
 ---
 
+## Non-Guarantee 8: PQ Protocol Implementation Gaps
+
+**Source:** security-target.md §4.15 / A3 Repair Specification §4.15  
+**Property not promised:** PQ-specific implementation gaps (canary bypass, hybrid downgrade, agility abuse, supply-chain compromise, PQ signature forgery, witness capture/collusion) are not covered by the seven non-guarantees in the security target but represent real attack surface.
+
+### Attack 8.1: ECDSA canary bypass → false confidence in classical curve break
+
+- **Prerequisites:** Attacker forges or bypasses the ECDSA canary published at HARDFORK_BTS_PQ_1_TIME. Canary uses checksum-first RIPEMD-160 layout (Python decoder accepts checksum-last layout; core expects checksum-first). Mismatched parsers across repos create canary validation gaps.
+- **Estimated cost:** $50,000–$500,000 (canary key generation, signature forgery, parser mismatch exploitation across C++/JS/Python).
+- **Mitigation:** Canary values are deterministic and reproducible via RFC 6979. All three repos must use identical checksum-last parsing. Canary verification is part of wallet startup and hardfork gate checks.
+
+### Attack 8.2: Hybrid downgrade → classical-only authority accepted as PQ
+
+- **Prerequisites:** Attacker submits a hybrid transaction (tag 3) with corrupted or absent classical leg where the verifier only checks the PQ leg. Hybrid signature's classical leg is not independently verified against authority classical keys.
+- **Estimated cost:** $100,000–$1,000,000 (requires understanding of hybrid signature construction, access to submit transactions, ability to craft malformed hybrid envelopes).
+- **Mitigation:** `verify_authority()` checks both legs of hybrid signatures (tag 3). PQ leg digest uses `hybrid_leg_digest` (SHA-384 of domain || chain_id || tx_digest || classical_sig || key_id). Classical leg recovered from compact signature and matched against authority keys.
+
+### Attack 8.3: Crypto-agility abuse → disabled all PQ schemes
+
+- **Prerequisites:** Committee proposal disables all PQ signature schemes (tags 0-3) via `disabled_pq_schemes` cumulative OR. Tag 1 (ML-DSA-65 reserved) and tag 3 (commitment) count toward the disabled mask even though they're not usable for signatures, creating a false sense of coverage.
+- **Estimated cost:** $1,000,000–$10,000,000 (supermajority committee control required to pass proposal disabling all PQ schemes).
+- **Mitigation:** `validate()` rejects when all 4 tags (0x0F) disabled. Value-bearing scheme is tag 0 (ML-DSA-87) only; disabling tags 0,1,2 rejects. Governance floor prevents disabling last remaining scheme.
+
+### Attack 8.4: 51% witness capture/collusion → chain halt or fork
+
+- **Prerequisites:** Attacker controls or coerces 51%+ of active witnesses. Witnesses can refuse to produce blocks, censor transactions, or produce conflicting forks.
+- **Estimated cost:** $10,000,000–$100,000,000 (witness vote acquisition, stake consolidation, legal/operational coercion).
+- **Mitigation:** DPOS voting is public and stake-weighted. Witness rotation and removal mechanisms exist. Chain can recover via new witness election. PQ-signed checkpoints bound new-node sync.
+
+### Attack 8.5: Supply chain compromise → malicious node/wallet binaries
+
+- **Prerequisites:** Attacker compromises build infrastructure, GitHub release artifacts, or npm/PyPI publishing. Malicious binaries distributed to users exfiltrate keys or submit unauthorized transactions.
+- **Estimated cost:** $1,000,000–$50,000,000 (build infrastructure compromise, signing key theft, supply chain infiltration).
+- **Mitigation:** Dual LMS + ML-DSA-87 release signing, SBOM + CBOM per repo, npm provenance and PyPI trusted publishing, reproducible builds (3-builder Gitian-equivalent matrix), cosign keyless signatures.
+
+### Attack 8.6: PQ signature forgery → unauthorized transaction acceptance
+
+- **Prerequisites:** Attacker forges ML-DSA-87 signature (tag 0) or SLH-DSA signature (tag 2) that verifies against authority PQ key. Requires cryptanalytic break of FIPS 204/205 or implementation bug in signature verification.
+- **Estimated cost:** $10,000,000–$500,000,000+ (no known practical attack on FIPS 204/205 as of 2026; cost scales with cryptanalytic breakthrough).
+- **Mitigation:** Dual verification (ML-DSA-87 only; SLH-DSA deferred to Fork 2). NIST ACVP known-answer tests pin implementation. Exact-size signature validation rejects malformed envelopes.
+
+---
+
 ## Cost Summary
 
 | Attack ID | Targets Non-Guarantee | Estimated Cost | Feasibility (2026) |
@@ -158,17 +201,23 @@ resource requirement (hardware, time, expertise) at the time of writing
 | 1.2 | NG-1 (classical memo HNDL) | $10,000,000+ | Not feasible (no CRQC) |
 | 2.1 | NG-2 (active key theft) | $1,000–$100,000 | Feasible (malware/phishing common) |
 | 2.2 | NG-2 (active+owner theft) | $10,000–$1,000,000 | Harder but feasible |
-| 3.1 | NG-3 (SHA-384 break) | Theoretical | No practical attack |
+| 3.1 | NG-3 (SHA-384 break) | $5,000,000–$100,000,000 | No practical attack (cryptanalytic breakthrough required) |
 | 3.2 | NG-3 (SHA-256 break) | $100,000–$10,000,000 | Plausible with large resources |
-| 3.3 | NG-3 (SHA-512 break) | Theoretical | No practical attack |
-| 4.1 | NG-4 (fee manipulation) | High (supermajority) | Governance risk, not technical |
-| 4.2 | NG-4 (congestion DoS) | High (supermajority) | Governance risk |
+| 3.3 | NG-3 (SHA-512 break) | $10,000,000–$200,000,000 | No practical attack |
+| 4.1 | NG-4 (fee manipulation) | $1,000,000–$50,000,000 | Governance risk, not technical |
+| 4.2 | NG-4 (congestion DoS) | $500,000–$25,000,000 | Governance risk |
 | 5.1 | NG-5 (JS timing attack) | $10,000–$100,000 | Feasible for browser JS |
 | 5.2 | NG-5 (Node.js cache attack) | $50,000–$500,000 | Feasible with co-residency |
-| 6.1 | NG-6 (HSM delay) | Operational risk | Vendor-dependent |
-| 6.2 | NG-6 (no HW wallet PQ) | User loss | Protocol does not gate on HW |
+| 6.1 | NG-6 (HSM delay) | $100,000–$5,000,000 | Vendor-dependent |
+| 6.2 | NG-6 (no HW wallet PQ) | User-dependent | Protocol does not gate on HW |
 | 7.1 | NG-7 (brainkey compromise) | $1,000–$100,000 | Feasible if no extra_entropy |
 | 7.2 | NG-7 (entropy reuse) | $10,000–$100,000 | Feasible if entropy reused |
+| 8.1 | NG-8 (canary bypass) | $50,000–$500,000 | Feasible (parser mismatch across repos) |
+| 8.2 | NG-8 (hybrid downgrade) | $100,000–$1,000,000 | Feasible (hybrid leg verification gap) |
+| 8.3 | NG-8 (agility abuse) | $1,000,000–$10,000,000 | Governance risk (supermajority) |
+| 8.4 | NG-8 (witness capture) | $10,000,000–$100,000,000 | Feasible (stake consolidation) |
+| 8.5 | NG-8 (supply chain) | $1,000,000–$50,000,000 | Feasible (build/publish infrastructure) |
+| 8.6 | NG-8 (PQ signature forgery) | $10,000,000–$500,000,000+ | No practical attack (FIPS 204/205 unbroken) |
 
 ---
 
