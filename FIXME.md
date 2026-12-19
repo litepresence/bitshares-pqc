@@ -41,6 +41,48 @@ time. Items are checked off when resolved.
     - Next step: Create the litepresence wiki repo or push the docs submodule commit to an accessible remote, then update the core gitlink.
     - Tags: deferred|submodule|needs-human|external
 
+[ ] FIXME-ses-20261219-224500 Gate G1(a): real mainnet block log replay (R7-PR-01 / PO-02)
+    - Context: Gate G1(a)/G1(8) requires real mainnet block log replay with dual verifier on. `build/evidence/mainnet_block_log.jsonl` is synthetic (1,101 blocks, witness_init0-9, pq_serialization_active=false), not mainnet. Cannot record real mainnet blocks from this environment — no RPC access to mainnet, no mainnet credentials, no network path to production nodes.
+    - Impact: Gate G1 cannot pass. No recorded mainnet log exists to exercise `tooling/replay_mainnet_log.py` against. Replay coverage (AX-R23) cannot be demonstrated.
+    - Next step: Record real mainnet block log via RPC from a mainnet node; replay with `FC_PQ_REQUIRE_DUAL_VERIFIER=ON`; publish head ID + coverage; run nightly workflow for 7 consecutive green days. Requires external operator coordination.
+    - Tags: external|mainnet|replay|gate-g1|needs-human
+
+[ ] FIXME-ses-20261219-224501 Gate G1(b): JS 30-day testnet + independent audit (R7-PR-02)
+    - Context: Gate G1(b) for JS requires 30 days testnet use with PQ txs + independent JS PQ audit (AX-J5). Cannot execute 30-day testnet from this environment — no testnet deployment, no block production access, no audit budget.
+    - Impact: JS SDK 3.x-PQ cannot ship with Gate G1 clearance. Independent JS PQ audit findings cannot be recorded.
+    - Next step: Deploy bitshares-js v3.0.0-PQ to testnet; run PQ transactions daily for 30 days; record block numbers + tx IDs; commission independent JS PQ audit; write findings to `build/audit-round-N/js-pq-audit.json`; cut release tag with npm provenance.
+    - Tags: external|testnet|js-sdk|audit|gate-g1|needs-human
+
+[ ] FIXME-ses-20261219-224502 Gate G1(b): Python 30-day testnet + independent audit (R7-PR-03)
+    - Context: Gate G1(b) for Python requires 30 days testnet use with PQ txs + independent Python PQ audit. Cannot execute 30-day testnet from this environment — no testnet deployment, no block production access, no audit budget.
+    - Impact: Python SDK 0.8-PQ cannot ship with Gate G1 clearance. Independent Python PQ audit findings cannot be recorded.
+    - Next step: Deploy bitshares v0.8-PQ to testnet; run PQ transactions daily for 30 days; record block numbers + tx IDs; commission independent Python PQ audit; write findings to `build/audit-round-N/python-pq-audit.json`; re-release v0.8-PQ to PyPI via OIDC.
+    - Tags: external|testnet|python-sdk|audit|gate-g1|needs-human
+
+[ ] FIXME-ses-20261219-224503 Gate G1(c)-(f): witness commitments, explorer, exchange conformance, rollback (R7-PR-04)
+    - Context: Gate G1(c)-(f) requires witness-commitment record, explorer integration, exchange-conformance artefact, rollback rehearsal with command output. Cannot execute external coordination from this environment — no witness operator contacts, no explorer operators, no exchange sandbox, no rollback procedure.
+    - Impact: Gate G1 ecosystem conditions unevidenced. 80% witness commitment cannot be tracked. Explorer rendering and exchange conformance cannot be verified.
+    - Next step: Execute witness commitment vote on testnet; integrate with 2 explorers; run exchange conformance; execute rollback rehearsal with output log. All require external party coordination.
+    - Tags: external|witness|explorer|exchange|rollback|gate-g1|needs-human
+
+[ ] FIXME-ses-20261219-224504 PyPI trusted publishing (AD-9-147)
+    - Context: python-bitshares publishes to PyPI with a long-lived API token secret, not GitHub OIDC trusted publishing. The publish action is also pinned to a floating 'master' ref. Requires PyPI project settings for trusted publisher and OIDC configuration.
+    - Impact: python-bitshares releases cannot use trusted publishing; requires manual token upload. Supply chain integrity (Objective 6) not fully claimable.
+    - Next step: Configure PyPI trusted publisher on pypi.org; use `pypa/gh-action-pypi-publish` with `id-token: write`; pin semantic-release action to tag/SHA. Requires PyPI account owner coordination.
+    - Tags: external|pypi|supply-chain|needs-human
+
+[ ] FIXME-ses-20261219-224505 LMS key held in HSM (AD-9-149)
+    - Context: LMS key state is not held in the HSM. The private key is generated in a plaintext temp directory (preferring /dev/shm), read as plaintext, and only sealed to a disk file with an HSM-held wrapping key; the index ledger is likewise a sealed file on disk. No PKCS#11 token or HSM hardware available in this environment.
+    - Impact: LMS release signing does not meet HSM-state requirement. Dual LMS + ML-DSA-87 release signing not claimable as HSM-backed.
+    - Next step: Generate and use the LMS key inside the PKCS#11 token, or document the sealed-file model as a deviation from the HSM-state requirement. Requires HSM hardware/PKCS#11 access.
+    - Tags: external|hsm|lms|supply-chain|needs-human
+
+[ ] FIXME-ses-20261219-224506 Dual LMS + ML-DSA signing in release pipeline (AD-9-150)
+    - Context: Dual LMS + ML-DSA-87 signing is not wired into any release pipeline in the four repos. It exists only as a manual `workflow_dispatch` job whose output is a workflow artifact, while the repo release workflows attach or publish unsigned artifacts.
+    - Impact: Release artifacts published without verified dual signatures. Supply chain integrity (Objective 6) not fully claimable.
+    - Next step: Make the release job depend on the signing job and publish only artifacts with verified dual records. Requires CI infrastructure changes and signing key access.
+    - Tags: external|ci|supply-chain|release|needs-human
+
 [ ] FIXME-ses-20261217-143000 Qwen I15 adversarial P2P transport tests not implemented (Group D deferred)
     - Context: Qwen I15 requires adversarial P2P tests (tampered hello EK, MITM injection, downgrade refusal, 20-node mesh soak, 1M handshake fuzz). Not part of Group D's core P2P transport fixes (R4-PT-01..05, Qwen I14, GLM F17) which were committed in b35ff82.
     - Impact: P2P transport lacks adversarial test coverage; downgrade and MITM attack vectors not tested at the unit level.
