@@ -30,7 +30,9 @@ REQUIRED_PROPS = (
 
 # PP-26-4956: NSA flags all non-P-384/P-521 curves; PQ suite must use
 # CNSA 2.0 aligned algorithms (ML-DSA-87, ML-KEM-1024, SHA-384, AES-256-GCM).
-# Classical secp256k1 must not be listed as an active PQ asset.
+# Classical secp256k1/ECDSA must not be listed as an active PQ asset, but a
+# component explicitly tagged cbom:legacy=true is permitted as legacy inventory
+# (e.g. secp256k1 ECDH for the pre-sunset legacy path).
 PP264956_REQUIRED_ALGOS = {
     "ML-DSA-87",
     "ML-KEM-1024",
@@ -87,9 +89,16 @@ def validate(path):
     missing_required = PP264956_REQUIRED_ALGOS - algos_seen
     if missing_required:
         errors.append(f"{path}: PP-26-4956 missing required CNSA 2.0 algorithms: {sorted(missing_required)}")
-    forbidden_found = PP264956_FORBIDDEN & algos_seen
+    # secp256k1/ECDSA are forbidden as active PQ assets, but a component
+    # explicitly tagged cbom:legacy=true is permitted as legacy inventory.
+    forbidden_found = set()
+    for i, comp in enumerate(cbom.get("components", [])):
+        props = {prop.get("name"): prop.get("value") for prop in comp.get("properties", [])}
+        algo = props.get("cbom:algorithm")
+        if algo in PP264956_FORBIDDEN and props.get("cbom:legacy") != "true":
+            forbidden_found.add(algo)
     if forbidden_found:
-        errors.append(f"{path}: PP-26-4956 forbidden classical algorithms present: {sorted(forbidden_found)}")
+        errors.append(f"{path}: PP-26-4956 forbidden classical algorithms present (untagged as legacy): {sorted(forbidden_found)}")
 
     # 6. Section 2.2 asset enumeration: every component should declare section
     for i, comp in enumerate(cbom.get("components", [])):

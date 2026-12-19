@@ -17,6 +17,7 @@ Usage:
 import json
 import os
 import sys
+import hashlib
 from datetime import date, timezone
 
 
@@ -230,7 +231,7 @@ CORE_INVENTORY = [
           "P0-Blocking", "libraries/fc/include/fc/crypto/mldsa.hpp",
           SIZE_MLDSA_87),
     _algo("ML-DSA-65", "FIPS 204",
-          "digital signature (non-CNSA cost tier, opt-in)", CORE_BACKEND, "SKIP",
+          "digital signature (reserved / not implemented, tag 1)", CORE_BACKEND, "RESERVED",
           "P1", "libraries/fc/include/fc/crypto/mldsa.hpp", SIZE_MLDSA_65),
     _algo("SLH-DSA-128s", "FIPS 205",
           "signature agility slot / release signing (registry-only)", CORE_BACKEND, "SKIP",
@@ -287,7 +288,7 @@ JS_INVENTORY = [
           "digital signature (CNSA 2.0 primary)", JS_BACKEND_PQ, "PASS",
           "P0-Blocking", "lib/ecc/src/pq.js", SIZE_MLDSA_87),
     _algo("ML-DSA-65", "FIPS 204",
-          "digital signature (non-CNSA cost tier, opt-in)", JS_BACKEND_PQ, "SKIP",
+          "digital signature (reserved / not implemented, tag 1)", JS_BACKEND_PQ, "RESERVED",
           "P1", "lib/ecc/src/pq.js", SIZE_MLDSA_65),
     _algo("SLH-DSA-128s", "FIPS 205",
           "signature agility slot / release signing (registry-only)", JS_BACKEND_PQ, "SKIP",
@@ -313,9 +314,6 @@ JS_INVENTORY = [
     _algo("LMS", "SP 800-208",
           "release / firmware signing (stateful, HSM-backed)", "not implemented (registry-only)", "SKIP",
           "P0-Parallel", "lib/ecc/src/pq.js", {}),
-    _algo("FIPS 203/204", "NIST FIPS 203 / 204",
-          "algorithm standard references (ML-KEM / ML-DSA)", "spec document", "PASS",
-          "P0-Blocking", "BitShares_PQC_Build_Specification.md", {}),
 ]
 
 # python-bitshares: pyca/cryptography 51 (AWS-LC-based FIPS 203/204),
@@ -521,7 +519,24 @@ SNDL_ADVISORY = (
 )
 
 
-def cyclonedx_component(algo, repo_name):
+def component_file_hash(repo_path, file_path):
+    """SHA-256 hex digest of the file referenced by a CBOM inventory entry,
+    resolved relative to the repo root. Returns None if the file is absent
+    (e.g. spec documents or registry-only entries with no on-disk file) or
+    if no repo_path is supplied (pipeline-level CBOM)."""
+    if not repo_path or not file_path:
+        return None
+    full = os.path.join(repo_path, file_path)
+    if not os.path.isfile(full):
+        return None
+    h = hashlib.sha256()
+    with open(full, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def cyclonedx_component(algo, repo_name, repo_path=None):
     """Build a CycloneDX component object for a PQ algorithm inventory entry."""
     props = [
         {"name": "cbom:crypto-asset", "value": "true"},
@@ -552,14 +567,25 @@ def cyclonedx_component(algo, repo_name):
              "value": str(algo["default_memory_kib"])}
         )
 
+    # Real version: per-entry version field, falling back to the backend
+    # string (which usually carries a version such as "OpenSSL 3.5.10").
+    version = algo.get("version", algo.get("backend", "1.0.0"))
+
+    # Real artifact identity: SHA-256 of the referenced component file,
+    # resolved against the repo root (file may be absent for spec docs).
+    file_hash = component_file_hash(repo_path, algo["file"])
+    hashes = []
+    if file_hash:
+        hashes = [{"alg": "SHA-256", "content": file_hash}]
+
     return {
         "type": "library",
         "name": algo["name"],
-        "version": "1.0.0",
+        "version": version,
         "description": (
             algo["spec"] + " " + algo["role"]
         ),
-        "hashes": [],
+        "hashes": hashes,
         "licenses": [{"expression": "MIT"}],
         "properties": props,
     }
@@ -572,7 +598,7 @@ def generate_cbom(repo_path, repo_name):
     if inventory is None:
         raise SystemExit("No CBOM inventory defined for repo: %s" % repo_name)
 
-    components = [cyclonedx_component(a, repo_name) for a in inventory]
+    components = [cyclonedx_component(a, repo_name, repo_path) for a in inventory]
 
     meta = REPO_META.get(repo_name, {})
     build_info = REPO_BUILDINFO.get(repo_name, {})
