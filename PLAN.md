@@ -195,7 +195,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | | G8-JS-SDK | ready to claim (regen needs G1 digest/key-id alignment) |
 | | G9-PY-SDK | ready to claim (digest/key-id needs G1) |
 | | G10-DOCS-BSIP | CLAIMED by ses_d742c38aaffeM2Zt26vpIq6uWS — AD-9-081,091,098,099,117,154 |
-| | G11-TOOLING | CLAIMED by ses_d744084c7ffefI5MoOCu540YsZ |
+| | G11-TOOLING | COMPLETE — BF-01, BF-06, BF-08, SC-02, SC-03 resolved |
 | | G12-SUPPLY | now UNBLOCKED (G0-FC landed) — CLAIMED by ses_d74492d77ffegTGXPDfS863KjI (CBOM/SBOM, disjoint from G1's protocol files) |
 | Blocked (external) | G13-REPLAY | blocked — needs a real mainnet block log |
 
