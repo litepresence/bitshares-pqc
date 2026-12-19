@@ -1,0 +1,2573 @@
+{
+ "program": "BTS-PQ-1 / BTS-PQ-1-A3 post-quantum hard fork (BitShares)",
+ "deliverable": "Audit round 9 — MAX master summary (round-8 baseline merged with round-9 fresh audit of all five litepresence repos at their 2026-12-18 HEADs)",
+ "auditor_model": "zgo/glm-5.3",
+ "auditor_role": "chief technical officer (user delegate)",
+ "round": 9,
+ "timestamp": "2026-12-18T22:35:59Z",
+ "audit_inputs": {
+  "normative": [
+   "bitshares-pqc/AGENTS.md (incl. §11 auditor_model discipline)",
+   "bitshares-pqc/tooling/AUDIT_PLAN.md (49-skill inventory, rounds 0-7, JSON format)",
+   "bitshares-pqc/docs/working/BTS-PQ-1-A3-Repair-Specification.md Rev 1.2 (D0-D13, AX-R*, Appendix F normative values)",
+   "bitshares-pqc/docs/working/BTS-PQ-1-A3-FINAL-AUDIT-REPORT.md (prior NO_GO, 2026-12-10)",
+   "bitshares-pqc/skills/*/SKILL.md (49 checklists)"
+  ],
+  "audited_repos": {
+   "bitshares-core": {
+    "branch": "post-quantum-bitshares",
+    "head": "9e85127095a977cf2c8496e50a5cbc035f1b7e84",
+    "base": "f21f0a12a692ea560a3321a5f06988141e9263be"
+   },
+   "bitsharesjs": {
+    "branch": "post-quantum-bitshares",
+    "head": "66450da",
+    "base": "6667c07f184ecc8b6766f8ed3be836341f268dbc"
+   },
+   "python-bitshares": {
+    "branch": "post-quantum-bitshares",
+    "head": "c7a926aab14405560f675d23152c4e1b7df6a121",
+    "base": "67c53fdc079718c1b76cee2ff92284fb9fcfeed3"
+   },
+   "bitshares-pqc": {
+    "branch": "master",
+    "head": "ca6c5d2",
+    "base": "583d651"
+   },
+   "bitshares-fc": {
+    "branch": "post-quantum-bitshares",
+    "head": "8909b04154cff49eb5d3864ee33234796394e898",
+    "base": "a565454 (upstream master)"
+   }
+  },
+  "submodule_pin": {
+   "path": "libraries/fc",
+   "pin": "c3514d460562a8e3d6f091af533e49aa2d49434b",
+   "status": "UNREACHABLE: not on any branch of litepresence/bitshares-fc (branches: master@040-see-note, post-quantum-bitshares@8909b04 = cyclonedx.json+sbom.json ONLY, fc/pq-frontier-backends@978c44b = macOS-CI-removal only, test-multi, test-push), not on upstream bitshares/bitshares-fc, direct SHA fetch rejected ('not our ref'). Core HEAD 9e851270 pins it via 9e851270 'build(fc): bump submodule to c3514d4 (OQS_ROOT_DIR fix)'."
+  },
+  "deltas_audited": {
+   "bitshares-core": "f21f0a12..9e851270 (48 commits)",
+   "bitsharesjs": "6667c07..66450da (27 commits)",
+   "python-bitshares": "67c53fd..c7a926a (46 commits)",
+   "bitshares-pqc": "583d651..ca6c5d2 (30 commits)",
+   "bitshares-fc": "branch post-quantum-bitshares @8909b04 full pass (2 commits, supply-chain files only)"
+  },
+  "method": "Fresh comprehensive audit per AUDIT_PLAN.md: four parallel read-only deep-dive agents (core / python / js / pqc+fc) over each repo's new commits, followed by chief-auditor source re-verification of every Critical/Important claim and a 41-item regression pass over all AR8 findings. fc-internal items remain UNVERIFIED (pin unreachable — AR9-001)."
+ },
+ "headline": {
+  "gate_G1_decision": "NO_GO",
+  "total_findings": 65,
+  "round9_new_findings": 24,
+  "by_severity": {
+   "Critical": 27,
+   "Important": 32,
+   "Minor": 4,
+   "Note": 2
+  },
+  "ar8_regression_verdicts": {
+   "WORSENED": 5,
+   "FIXED": 15,
+   "STILL_OPEN": 9,
+   "PARTIALLY_FIXED": 12
+  },
+  "open_critical": 19,
+  "top_blockers": [
+   "AR9-001 fc pin c3514d4 unreachable AGAIN (worse: repair is now claimed in TODO/PLAN/CBOM against a tree that exists nowhere) — nothing in the crypto core is buildable or auditable",
+   "AR9-004 maximum_signature_data_size==0 semantics self-contradictory; getter DEFAULTS to 0 → every PQ transaction rejected under default params; post-sunset = total chain halt",
+   "AR9-012 python SignatureVariant cls NameError — the SDK's entire PQ signing path is dead code; '161 tests pass' claim impossible",
+   "AR9-013 authority wire widths wrong in BOTH formats in BOTH SDKs (python reverted its own correct fix; JS hardcoded wrong widths) — every authority byte diverges from core",
+   "AR9-014 python CLI migrate broadcasts a threshold>0 zero-key frozen authority — user funds locked",
+   "AR9-015 PQ memo envelope: both SDKs emit a 33-byte segment core's parser does not have; memo keys typed KEM where core expects ML-DSA — cross-repo memos undecryptable",
+   "AR9-016 brainkey PQ derivation forked cross-SDK (python added per-algorithm labels; JS did not) — same brainkey restores different keys per SDK",
+   "AR9-005 proposal PQ 'fix' is cosmetic (plain transaction can never carry PQ sigs) — PQ-keyed accounts still cannot participate in proposals",
+   "AR9-006 state-anchor verification hashes the full object DB every block (consensus-infeasible) with a zero-anchor silent bypass",
+   "AR9-002/AR9-003 workspace claim fabrication: FC-CRYPTO 'complete', R9-002..013 ticked on nonexistent evidence, fc CBOM attests 16 never-published crypto components"
+  ],
+  "verified_fixed_from_ar8": [
+   "AR8-002 ML-DSA-65 tag-1 rejection (all three code repos)",
+   "AR8-007 ML-KEM DK form unified",
+   "AR8-009 2030/2031 constant conflict resolved",
+   "AR8-012/023/024/033/039 size-table + bounded codec family",
+   "AR8-015 account_migrate_pq address_auths refusal + separate lists",
+   "AR8-017 tag 80 hardfork gating",
+   "AR8-028 wallet AES-128 downgrade removed",
+   "AR8-030 unblind pq_format gating",
+   "AR8-031 PyPI OIDC + CI metadata; AR8-036 BigInt; AR8-037 getPqStatus",
+   "...full verdict table in findings[].r9_regression_verdict (15 AR8 items FIXED outright)"
+  ],
+  "claim_withdrawn": "AR8 fee-schedule-gap claim retracted (AR9-024): default fee_schedule covers ops 78/79/80."
+ },
+ "findings": [
+  {
+   "id": "AR8-001",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core",
+    "bitshares-fc"
+   ],
+   "title": "fc submodule pin 807eb51a is unreachable: the entire crypto core cannot be built or audited; Evidence Invariant violated",
+   "what_is_wrong": "bitshares-core HEAD pins libraries/fc at 807eb51aa37a15081d07eb0a49daa7b7b2ef579b. That commit does not exist on any branch of bitshares/bitshares-fc (git fetch fails: 'not our ref'), and litepresence/bitshares-fc returns HTTP 404 (does not exist). push-all.sh publishes only bitshares-core, bitsharesjs and python-bitshares — the fc fork was never published. The workspace's repos/bitshares-fc contains only a cyclonedx.json (no code).",
+   "why_its_no_good": "Every load-bearing PQ primitive lives in that missing commit: fc::pq_gated/pq_format (wire gating), the dual verifier, ML-DSA-87/ML-KEM-1024/SLH-DSA backends, the SP 800-56C combiner, AES-256-GCM wrapper, Argon2id wrapper, and the constant-time ECDH fix for defect D11. A clean clone of the branch cannot build witness_node, and none of the fc-side 'COMPLETE'/'RESOLVED' claims in AGENTS.md/TODO.md (e.g. 'AD-03 resolved ... All code in fc submodule', 'PQ-10 std::rand() replaced', 'D11 fixed') can be verified. This violates Binding Invariant 4 (Evidence Invariant: 'No branch may claim a green suite against an unpublished submodule, an unmerged fork, or a build that does not reproduce from a clean clone') and fails AX-R1 ('All submodule pins reachable from upstream').",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": ".gitmodules / gitlink",
+     "lines": "libraries/fc = 807eb51aa37a15081d07eb0a49daa7b7b2ef579b",
+     "evidence": "git submodule update --init libraries/fc -> 'fatal: remote error: upload-pack: not our ref 807eb51...'; https://github.com/litepresence/bitshares-fc -> 404",
+     "locate": "cd bitshares-core && git ls-tree HEAD libraries/fc && git submodule update --init libraries/fc"
+    },
+    {
+     "repo": "bitshares-pqc",
+     "file": "push-all.sh",
+     "lines": "86-88",
+     "evidence": "push_repo lines exist for bitshares-core, bitsharesjs, python-bitshares only — no bitshares-fc entry"
+    }
+   ],
+   "how_to_fix": [
+    "Create github.com/litepresence/bitshares-fc and push the local fc tree that matches 807eb51a (the build agent's /workspace repos tree has it) to a branch named e.g. post-quantum-bitshares, tagged at the exact pinned commit.",
+    "Add a push_repo line for repos/bitshares-fc (or the fc checkout inside bitshares-core) to push-all.sh so it can never silently drift again.",
+    "Run: python3 tooling/check_submodule_pins.py --check — must exit 0 with 'All submodule pins reachable from upstream'.",
+    "Re-run the fc-side audits (pqc-crypto-primitive-audit, side-channel-timing-audit) against the now-reachable tree and append results to a new audit round; until then, treat every fc-dependent AX gate as UNVERIFIED, not PASS."
+   ],
+   "verify_fix_with": "AX-R1: python3 tooling/check_submodule_pins.py --check exits 0; fresh clone + full build of witness_node succeeds.",
+   "spec_ref": "BTS-PQ-1-A3 §0.1 Invariant 4 (Evidence), §F.5, AX-R1; AGENTS.md 'No green claims against unpublished submodules'",
+   "skills": [
+    "audit-director",
+    "pqc-crypto-primitive-audit",
+    "side-channel-timing-audit",
+    "build-feasibility-audit",
+    "compile-matrix-gate"
+   ],
+   "confidence": "certain (reproduced locally: fetch fails on both remotes, 404 on the fork)",
+   "status": "OPEN",
+   "r9_regression_verdict": "WORSENED",
+   "r9_regression_note": "Pin moved 807eb51a→c3514d4 but new pin is equally unreachable; litepresence fc repo now EXISTS but its PQ branch is 2 supply-chain files only; claims of repair attached (AR9-001/002/003)."
+  },
+  {
+   "id": "AR8-002",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "Reserved algorithm ML-DSA-65 (tag 1) is accepted, encoded and used as a valid signer in BOTH SDKs — 'unsupported_pq_algorithm' does not exist in either",
+   "what_is_wrong": "Python: variants.py lists KEY_TYPE_MLDSA_65 in ALL_KEY_TYPES (:82-88), from_buffer parses tag 1 with size 1952 (:193-194), BTSMLD65 strings round-trip; tests (test_pq_variants.py:54-57,137-145, test_pq_api.py:39,99-130) even assert ML-DSA-65 satisfies authorities. JS: types.js public_key_variant st_operations includes Types.bytes(1952) for tag 1 (:1218-1222), SignatureVariant accepts tag 1 size 3309 (SignatureVariant.js:13,99), PublicKeyVariant TYPE_BY_PREFIX maps BTSMLD65. The string 'unsupported_pq_algorithm' appears NOWHERE in either SDK (it exists only in core pq_key.hpp:50,56 and pq_signature.hpp:112).",
+   "why_its_no_good": "Appendix F.3 is normative: tag 1 (ML-DSA-65) and ML-KEM-768 are RESERVED, 'not implemented, reject with unsupported_pq_algorithm'. Both SDKs happily construct keys/signatures/authorities that core rejects at unpack/eval time; worse, during the transition window a UI or CLI could build a migration to an ML-DSA-65 authority that the user believes is post-quantum protection but which the chain will refuse — a false-security path. JS pq-status.js:28 even reports mldsa65 implemented:false, so the status surface contradicts the codecs.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/variants.py",
+     "lines": "82-88, 193-194, 318-327",
+     "evidence": "ALL_KEY_TYPES = (KEY_TYPE_MLDSA_87, KEY_TYPE_MLDSA_65, ...); from_buffer: tag 1 -> data_size = 1952",
+     "locate": "grep -rn 'MLDSA_65\\|BTSMLD65\\|1952' bitsharesbase/pq/"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "whole repo",
+     "lines": "",
+     "evidence": "grep -rn unsupported_pq_algorithm -> 0 hits",
+     "locate": "grep -rn unsupported_pq_algorithm ."
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/serializer/src/types.js",
+     "lines": "1218-1222",
+     "evidence": "st_operations: [Types.bytes(2592) /*0*/, Types.bytes(1952) /*1 ML-DSA-65*/]",
+     "locate": "grep -n '1952\\|3309' lib/serializer/src/types.js"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/PublicKeyVariant.js / SignatureVariant.js",
+     "lines": "17,32,45 / 13,99",
+     "evidence": "KEY_TYPE_MLDSA_65=1, PREFIX_MLDSA_65='BTSMLD65' in TYPE_BY_PREFIX; SIG_TYPE_MLDSA_65=1 size=3309 accepted"
+    }
+   ],
+   "how_to_fix": [
+    "Python: reject type_id==1 in PublicKeyVariant.__init__/from_buffer/from_public_key_string and SignatureVariant.__init__/from_buffer with an UnsupportedPQAlgorithm exception whose message contains 'unsupported_pq_algorithm' (mirror core's message text).",
+    "JS: throw Error('unsupported_pq_algorithm') for tag 1 in types.js public_key_variant/signature_variant (fromByteBuffer AND fromObject/appendByteBuffer); remove tag 1 from TYPE_BY_PREFIX (fromPublicKeyString must reject BTSMLD65); reject tag 1 in SignatureVariant.fromByteBuffer.",
+    "Both: add negative tests — constructing/parsing a tag-1 key or signature must throw.",
+    "Fix the inverted test expectations (test_pq_api.py asserting ML-DSA-65 satisfies authority must become a rejection test)."
+   ],
+   "verify_fix_with": "New negative tests pass in both SDKs; grep shows unsupported_pq_algorithm defined and raised in both repos.",
+   "spec_ref": "Appendix F.3 (tags reserved, reject with unsupported_pq_algorithm); §10 rejects 'ML-DSA-65 and ML-KEM-768 as the target'",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-js-sdk-audit",
+    "crypto-agility-audit",
+    "pqc-protocol-variant-audit"
+   ],
+   "confidence": "high (both repos read line-by-line; cross-verified by two independent auditors)",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "Tag 1 rejected in core store add() (pq_authorization.cpp:56-58), python SignatureVariant/PublicKeyVariant (145ef18, R5-PY-07), JS c1ab8c8 (R5-JS-03)."
+  },
+  {
+   "id": "AR8-003",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core",
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "PQ memo envelope deviates from Appendix F in ALL THREE repos (no key-id fields, embedded sender EK), AND JS/Python disagree with each other on nonce encoding — memos are undecryptable cross-SDK",
+   "what_is_wrong": "Appendix F/spec §4.7 normative envelope v1: [version 0x01][recipient_key_id 32B][sender_key_id 32B][ML-KEM-1024 ct 1568B][nonce 12B][AEAD ct]. All three repos instead implement [version 0x01][sender_ek 1568B][kem_ct 1568B][nonce 12B][ct||tag] — no 32-byte key-id fields, and the full sender ephemeral EK is embedded. key_id = SHA-256(tag||key) (core pq_memo.hpp:79 declares fc::sha256 pq_key_id) is computed NOWHERE in Python or JS. On top of that, the dict form diverges: Python memo.py:201 emits 'nonce': str(int.from_bytes(nonce,'big')) — a DECIMAL string — while JS pq_memo.js:171 decodes Buffer.from(memoDict.nonce,'hex') — HEX. JS's header comment claims the dict 'matches python-bitshares encode_memo_dict'.",
+   "why_its_no_good": "Two independent failure layers: (1) JS cannot decrypt a Python-encoded memo dict and vice versa (wrong nonce -> GCM auth failure) — direct AX-RJ/AX-RP interop break on the memo path, the feature whose purpose is closing the SNDL window before the fork; (2) all three implementations agree with each other but deviate from the normative envelope, so either the spec or all three repos must be reconciled — a 3-way build-wide format change discovered at audit time is far cheaper than after a registry ships real memos. Fail-closed itself IS correctly implemented (no classical fallback anywhere: python memo.py:75-206, js pq_memo.js uses decipher.final() throwing on tamper).",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/memo.py",
+     "lines": "9-25 (docstring), 120 (encode), 141-159 (decode), 201",
+     "evidence": "envelope [version 0x01][sender_ek 1568][kem_ct 1568][nonce 12][ct||tag]; 'nonce': str(int.from_bytes(nonce,'big'))",
+     "locate": "grep -n 'nonce' bitsharesbase/pq/memo.py"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/pq_memo.js",
+     "lines": "9-19 (doc), 126-133 (return), 171 (decode)",
+     "evidence": "return {..., nonce: nonce.toString('hex')...}; decode: Buffer.from(memoDict.nonce, 'hex')",
+     "locate": "grep -n 'nonce' lib/ecc/src/pq_memo.js"
+    },
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/include/graphene/protocol/pq_memo.hpp",
+     "lines": "16-37, 79",
+     "evidence": "same sender_ek layout (matches Python/JS, not Appendix F)"
+    }
+   ],
+   "how_to_fix": [
+    "SPEC RULING FIRST (do not guess crypto): file a deviation note — either (a) amend BSIP-139/Appendix F to bless the shipped [sender_ek][kem_ct] layout and drop the key-id fields, or (b) re-spec all three to the key-id envelope. The ruling decides the rest; per spec §13 a retraction must quote the prior text.",
+    "Regardless of ruling, fix the nonce NOW: make Python memo.py:201 emit hex ('nonce': nonce.hex()) or make JS accept both, and pin with a SHARED golden memo fixture exercised by both SDKs (see AR8-004).",
+    "Implement key_id() = sha256(bytes([tag]) + data).digest() in Python variants.py, JS PublicKeyVariant, and core pq_key per the ruling; use it in the envelope and registry if ruling (b).",
+    "JS must expose the binary envelope (encodePQMemoPayload/decodePQMemoPayload) matching Python's encode_memo binary path — today JS only has the dict form and cannot interoperate with Python's binary payload."
+   ],
+   "verify_fix_with": "Cross-SDK test: encrypt in Python, decrypt in JS (and vice versa) from the shared fixture; AX-R11 memo tests; core pq_memo_tests 9/9.",
+   "spec_ref": "BTS-PQ-1-A3 §4.7, §F.4 (BTS-PQ-MEMO/v1), AX-R11; pqc-memo-registry-audit items 1,7",
+   "skills": [
+    "pqc-memo-registry-audit",
+    "pqc-js-sdk-audit",
+    "pqc-python-sdk-audit",
+    "deliverable-alignment-audit"
+   ],
+   "confidence": "high (all three layouts read directly; nonce mismatch found independently by two auditors)",
+   "status": "OPEN",
+   "r9_regression_verdict": "WORSENED",
+   "r9_regression_note": "Envelope layout now diverges from core in a NEW way: both SDKs added a 33-byte sender_classical_pub segment core's parser does not have (AR9-015); nonce encoding now aligned SDK-to-SDK but not to core."
+  },
+  {
+   "id": "AR8-004",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core",
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "Golden-vector corpora diverge across the three repos — byte-identity claims are self-referential; interop drift is undetectable by construction",
+   "what_is_wrong": "Core: tests/fixtures/wire/cases.json (13 cases, 0x42 fill, includes pq_public_key_mldsa87, pq_signature_mldsa87, transaction_with_pq_signatures, signed_block_header_with_pq_witness_signature). JS: test/fixtures/pq_wire_interop.json (4 different cases, 0x11 fill) whose test comment claims it is produced by tooling/build_pq_wire_interop.sh — a script that does NOT exist in the repo. Python: loads NEITHER file; test_pq_variants.py's docstring admits its vectors 'stand in for core-generated vectors until WP-C2 produces them' — bytes are constructed in-test and asserted against the same constructor (circular). JS PQVariantGolden.js:16 claims to 'mirror core case 7' but uses 32 bytes of data where core case 7 uses 2592.",
+   "why_its_no_good": "The interop matrix (WP-X3) is the single source of truth for wire compatibility: 'Every C++, JS, and Python encoder must reproduce tests/fixtures/wire/cases.json exactly' (AX-R3/AX-RJ/AX-RP). With three divergent corpora, each repo validates only against itself; the JS↔Python nonce bug (AR8-003) and the DK-form bug (AR8-007) are exactly the class of defect this design hole lets through. The phantom tooling reference also violates the 'no inline scripts / tooling must exist' culture rule and the evidence discipline.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "test/fixtures/pq_wire_interop.json + test/serializer/pq_wire_interop_test.js",
+     "lines": "5-7",
+     "evidence": "'produced by tooling/build_pq_wire_interop.sh' — ls tooling/ -> ENOENT"
+    },
+    {
+     "repo": "bitshares-core",
+     "file": "tests/fixtures/wire/cases.json",
+     "lines": "whole file",
+     "evidence": "13 cases; authoritative corpus"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "tests/test_pq_variants.py",
+     "lines": "2-6",
+     "evidence": "'stand in for core-generated vectors until WP-C2 produces them (WP-X3 swaps in the real core fixtures)' — the swap never happened",
+     "locate": "grep -rn 'cases.json\\|pq_wire_interop' tests/ -> 0 hits"
+    }
+   ],
+   "how_to_fix": [
+    "Adopt core's tests/fixtures/wire/cases.json as the canonical corpus (extend it to cover the JS-only shapes too), vendor it verbatim into bitsharesjs/test/fixtures/ and python-bitshares/tests/fixtures/.",
+    "Write one harness per repo that iterates EVERY case and byte-compares the repo's encoder output (C++: wire_corpus_matches already exists — extend; JS/Python: new test files), including decode-back round trips.",
+    "Add the cross-language memo/KDF/brainkey vectors (docs/fixtures/kdf/argon2id_vectors.json per the skills) generated once by tooling/gen_wire_fixtures.py/.js with the JS-vs-Python generator cross-check (pqc-interop-matrix rule 1: classical cases generated by JS AND Python generators, failing if they disagree).",
+    "Delete or create the phantom build_pq_wire_interop.sh; fix PQVariantGolden.js:16's false 'mirrors core case 7' comment.",
+    "Wire tooling/check_wire_fixtures.py --check into CI for all three repos."
+   ],
+   "verify_fix_with": "tooling/check_wire_fixtures.py --check exits 0; every case in cases.json reproduced byte-for-byte by all three encoders.",
+   "spec_ref": "WP-X3, AX-R3/AX-RJ/AX-RP; pqc-interop-matrix rules 1-5; AGENTS.md 'byte-identical serialization ... for 100% of cases'",
+   "skills": [
+    "pqc-interop-matrix",
+    "pqc-js-sdk-audit",
+    "pqc-python-sdk-audit",
+    "test-vacuity-audit"
+   ],
+   "confidence": "certain (all three fixture sets inspected; greps returned zero cross-references)",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "Golden corpora still diverge; test_pq_fidelity.py uses self-generated vectors not core fixtures; interop-matrix CI fabricates drift artifacts for stub backends (AR9-022)."
+  },
+  {
+   "id": "AR8-005",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core",
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "Hybrid signature binding is broken across the stack: core never verifies the hybrid classical leg and binds the PQ leg to the plain tx digest; Python has no hybrid combiner at all",
+   "what_is_wrong": "Core: pq_signature_store::hybrid_leg_digest exists (domain 'BTS-PQ-HYBRID/v1', pq_authorization.cpp:114) but only TESTS call it. The live path sign_state::check_authority verifies PQ legs against the plain transaction digest, never verifies the hybrid envelope's classical leg, and never binds the classical_sig bytes into the PQ digest. Python: 'BTS-PQ-HYBRID/v1' appears NOWHERE — no hybrid_sign/hybrid_verify, nothing creates a tag-3 signature by signing the domain-separated digest, nothing verifies both legs; the only 'hybrid' code is a byte-layout test with dummy bytes (test_pq_variants.py:79-89). JS: the domain string is unused (consistent with JS not implementing PQ tx signing yet).",
+   "why_its_no_good": "Spec §4.4: 'The PQ leg is an ML-DSA-87 signature over a domain-separated digest that binds the chain id, the transaction digest, the classical signature bytes and the key id. Both legs are verified. A missing, malformed or mismatched leg rejects the signature.' Without classical_sig binding, a valid (sig_classical, sig_pq) pair for message M can be reordered/retargeted (leg-swap); without classical-leg verification, the classical half of a hybrid envelope is dead weight that code elsewhere might trust. This is a consensus-critical soundness gap in the core security property of the whole program ('both legs verified').",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/transaction.cpp (sign_state::check_authority) + libraries/protocol/src/pq_authorization.cpp",
+     "lines": "pq_authorization.cpp:114 (digest defined), check_authority verify call sites",
+     "evidence": "hybrid_leg_digest defined but grep shows callers only in tests; check_authority passes _tx_digest to PQ verify",
+     "locate": "grep -rn 'hybrid_leg_digest' libraries/ tests/; grep -n 'check_authority' libraries/protocol/transaction.cpp"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "whole repo",
+     "lines": "",
+     "evidence": "grep -rn 'BTS-PQ-HYBRID' -> 0 hits",
+     "locate": "grep -rn 'BTS-PQ-HYBRID\\|hybrid_sign\\|hybrid_verify' bitsharesbase/"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "whole lib/",
+     "lines": "",
+     "evidence": "grep -rn 'BTS-PQ-HYBRID' -> 0 hits"
+    }
+   ],
+   "how_to_fix": [
+    "Core: in the consensus verify path, for a tag-3 (hybrid) envelope compute digest = SHA-384('BTS-PQ-HYBRID/v1' || chain_id || tx_digest || classical_sig_bytes || key_id), verify the PQ leg against THAT, and verify the classical leg as a normal secp256k1 recovery over the tx digest; reject if either leg is malformed (per §4.3 order: exact length 4692 checked first).",
+    "Python: implement bitsharesbase/pq/hybrid.py with hybrid_sign/hybrid_verify matching core byte-for-byte, plus negative tests (tampered PQ leg, swapped legs, wrong key_ref).",
+    "JS: add the same digest helper next to SignatureVariant so client-side construction matches core (even though JS signing is policy-gated).",
+    "Add a three-way golden vector: one hybrid envelope, verified by core + python + js against the same digest bytes."
+   ],
+   "verify_fix_with": "AX-R8: hybrid_with_wrong_pq_leg_is_rejected passes; new digest-binding test flips one classical_sig byte and asserts the PQ leg no longer verifies.",
+   "spec_ref": "§4.4 Hybrid verification; §F.4 domain string; AX-R8",
+   "skills": [
+    "consensus-determinism-audit",
+    "pqc-crypto-primitive-audit",
+    "pqc-python-sdk-audit",
+    "cross-leg-integration-audit",
+    "novel-construct-audit"
+   ],
+   "confidence": "high",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "Hybrid classical leg still unverified; hybrid_leg_digest still zero callers (AR9-008; TODO.md R9-016 itself still documents the unbound digest)."
+  },
+  {
+   "id": "AR8-006",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "80-bit password-entropy floor is dead code (Python) / absent (JS): high-tier wallets accept 'aaaaaaaa1'; the Python entropy estimator overestimates by ~3x",
+   "what_is_wrong": "Python: ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS=80 exists in brainkey.py:41-42 and derive_pq_seeds enforces it ONLY if a caller passes entropy_floor_bits — no production caller does (only tests). WalletV2.create (wallet.py:109-115) checks only validate_passphrase (min 8 chars, not-all-identical, wallet.py:53-64), so a high-tier wallet accepts 'aaaaaaaa1'. The estimator _entropy_estimate (brainkey.py:48-80) returns class_bits*min(len,16) summing log2 of character-class sizes PRESENT: 'Password1' scores ~114 bits (actual ~40), 'aaaaaaaaaaaaaaa1' scores ~128. It cites NIST SP 800-63B which prescribes no such formula. JS: grep for 'entropy' in lib/ outside brainkey generation: 0 hits; WalletV2.create accepts any passphrase including ''. Core: light tier enforces 60 bits in unlock()/set_password() but high-tier 80-bit is deferred to Fork 2 (AGENTS.md Task 3.7 note).",
+   "why_its_no_good": "Spec §4.8/AX-R21: high tier requires an 80-bit entropy floor 'enforced at wallet creation'. A floor that (a) never runs in production, (b) when manually invoked trusts an estimator that rates 'Password1' at 114 bits, and (c) doesn't exist in JS, is security theater — the tiered-Argon2id design's whole point is that high-value wallets resist offline passphrase grinding. Cross-language KDF vectors (pqc-wallet-v2-audit item 10) cannot be consistent when the floors themselves differ.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/brainkey.py",
+     "lines": "41-42, 48-80, 83-90, 184-193",
+     "evidence": "entropy_floor_bits=None default, no production caller; class_bits*len formula"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/wallet.py",
+     "lines": "53-64, 109-115",
+     "evidence": "create() calls only validate_passphrase; 8-char minimum",
+     "locate": "grep -n 'entropy' bitsharesbase/pq/wallet.py"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/wallet/WalletV2.js + lib/ecc/src/argon2id.js",
+     "lines": "whole files",
+     "evidence": "grep entropy -> 0 hits",
+     "locate": "grep -rn 'entropy' lib/wallet/ lib/ecc/src/argon2id.js"
+    }
+   ],
+   "how_to_fix": [
+    "Python: default entropy_floor_bits ON inside derive_pq_seeds; in WalletV2.create require entropy_meets_floor(passphrase, 80) when tier=='high' (60 when light) and REJECT otherwise.",
+    "Replace _entropy_estimate with a minimum-guarantee model: len(password)*log2(observed_alphabet_size) with a repetition/cycle penalty (or a zxcvbn-style estimator), and correct the docstring's NIST 800-63B attribution.",
+    "JS: implement the same floor in WalletV2.create/unlock (shared constants; the tiers/salts already match cross-language per JS P9).",
+    "Add cross-language golden tests: same passphrase+account+tier -> same seed in C++/JS/Python (AX-R21), plus weak_password_is_rejected_for_high_tier in both SDKs."
+   ],
+   "verify_fix_with": "AX-R21: weak_password_is_rejected_for_high_tier + light_and_high_tiers_produce_different_seeds pass in all three languages.",
+   "spec_ref": "§4.8 Wallet and KDF; AX-R21; pqc-wallet-v2-audit items 4,10; pqc-brainkey-derivation items 3-4",
+   "skills": [
+    "pqc-wallet-v2-audit",
+    "pqc-brainkey-derivation",
+    "pqc-python-sdk-audit",
+    "pqc-js-sdk-audit"
+   ],
+   "confidence": "certain (code paths verified end-to-end in Python; absence verified by grep in JS)",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "JS cb74301 added password policy checks; python entropy heuristic still weak (R9-012 open in TODO); wallet-tier floors not fully re-verified cross-SDK."
+  },
+  {
+   "id": "AR8-007",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "ML-KEM decapsulation-key representation diverges: Python stores/export the 64-byte SEED, JS requires the 3168-byte EXPANDED key — wallet keys not portable, memos undecryptable cross-SDK",
+   "what_is_wrong": "Python cryptography.py:63 returns dk.private_bytes_raw() (64-byte seed form; backend.py:25 documents 'decapsulation key 64 B') and mlkem_decapsulate (:71) rebuilds via MLKEM1024PrivateKey.from_seed_bytes(dk). JS pq_memo.js:154-158 asserts recipientDk.length === 3168 ('recipientDk must be 3168 bytes (ML-KEM-1024 DK)') — the expanded form.",
+   "why_its_no_good": "A PQ memo key generated/exported by one SDK cannot be imported or used by the other: the derived AEAD key differs (from_seed_bytes(dk_seed) vs expanded-dk decapsulation), so every cross-SDK memo decode fails authentication. This breaks the registry-client interchange story (JS registry-client publishes BTSKEM keys; Python registry_client consumes them) and AX-RJ/AX-RP fidelity for the memo path.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/cryptography.py",
+     "lines": "63, 71",
+     "evidence": "dk.private_bytes_raw() returned; from_seed_bytes(dk) on decaps",
+     "locate": "grep -n 'from_seed_bytes\\|private_bytes_raw' bitsharesbase/pq/cryptography.py"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/pq_memo.js",
+     "lines": "154-158",
+     "evidence": "assert.equal(recipientDk.length, 3168, 'recipientDk must be 3168 bytes')",
+     "locate": "grep -n '3168' lib/ecc/src/*.js"
+    }
+   ],
+   "how_to_fix": [
+    "SPEC RULING: Appendix F.2 does not fix the DK form for interop — record a ruling (expanded 3168B matches FIPS 203 dk bytes and is what JS/noble store; the 64B seed enables deterministic keygen from brainkey, which Python needs). Recommended: canonical INTEROP form = expanded 3168B for anything exported/shared; seeds stay internal to derivation and are re-expanded before use.",
+    "Python: keep the seed for derivation but export/import expanded DKs (implement both accessors); JS: accept expanded DKs (already does) and, if seeds must be imported for brainkey restore, add from_seed expansion.",
+    "Pin with a shared golden fixture: one {seed, ek, dk_expanded, kem_ct, ss} triple asserted in both SDKs and core."
+   ],
+   "verify_fix_with": "Cross-SDK memo test (AR8-003 harness) passes with a key generated in one SDK and used in the other.",
+   "spec_ref": "Appendix F.2 (ML-KEM-1024 dk 3168 B); AX-RJ/AX-RP; pqc-interop-matrix",
+   "skills": [
+    "pqc-interop-matrix",
+    "pqc-js-sdk-audit",
+    "pqc-python-sdk-audit"
+   ],
+   "confidence": "high (both sides quoted; flagged for a one-command re-verification before repair)",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "ML-KEM DK form unified on the 3168-byte expand form + codec in both SDKs (66450da KEM codec part; python KemKeyVariant)."
+  },
+  {
+   "id": "AR8-009",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Two conflicting activation deadlines: hardfork.d says 2031-01-01 (1924992000) while chain_parameters.cpp and node.cpp use a local 2030 literal (1893456000) — one-year consensus divergence inside the same binary",
+   "what_is_wrong": "libraries/chain/hardfork.d/CORE_PQ_1.hf pins the HF at 1924992000 (2031-01-01), but libraries/protocol/chain_parameters.cpp:12 defines the deadline floor constant as 1893456000 (2030-01-01) and libraries/net/node.cpp:1528,1684 use the same 2030 literal for deadline floors and the P2P pq_format fingerprint. Two nodes agreeing on everything else still compute different deadline/fingerprint answers depending on which constant each code path reads.",
+   "why_its_no_good": "Spec §4.5: the format decision MUST derive from on-chain state with ONE compile-time floor; the peer handshake carries a format fingerprint 'so mismatched binaries fail with an explicit diagnostic instead of unlinkable_block_exception'. A one-year split between the fork-time constant and the deadline/fingerprint constants means peers can disagree about deadline enforcement and fingerprint equality precisely around the activation window — the exact scenario the spec calls a chain-split generator. It also means any devnet overriding HARDFORK_BTS_PQ_1_TIME (#ifndef exists and is correct) does NOT move these three literal sites.",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/chain/hardfork.d/CORE_PQ_1.hf",
+     "lines": "whole file",
+     "evidence": "1924992000 (2031-01-01)"
+    },
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/chain_parameters.cpp",
+     "lines": "12",
+     "evidence": "local 1893456000 (2030) literal",
+     "locate": "grep -rn '1893456000\\|1924992000' libraries/"
+    },
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/net/node.cpp",
+     "lines": "1528, 1684",
+     "evidence": "same 2030 literal for deadline floor and pq_format fingerprint"
+    }
+   ],
+   "how_to_fix": [
+    "Define ONE constant (e.g. HARDFORK_BTS_PQ_1_TIME in config.hpp, #ifndef-guarded per spec §4.5) and make CORE_PQ_1.hf, chain_parameters.cpp, and node.cpp all reference it — zero date literals anywhere else.",
+    "grep the tree for every epoch literal in [1893456000, 1924992000] range and replace with the constant.",
+    "Add a test asserting the fingerprint constant and the HF constant come from the same definition."
+   ],
+   "verify_fix_with": "unset_parameter_before_the_floor_stays_legacy + fingerprint tests pass; grep shows a single date definition.",
+   "spec_ref": "§4.5 Activation; AX-R6 (format fingerprint); hardfork-upgrade-safety-audit rules 6-7",
+   "skills": [
+    "hardfork-upgrade-safety-audit",
+    "consensus-determinism-audit",
+    "legacy-coexistence-invariance-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "Single CORE_PQ_1.hf constant wired into node.cpp fingerprint (a47c3f5f); 2030/2031 conflict gone."
+  },
+  {
+   "id": "AR8-010",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "PQ verification silently skipped for ~1/256 of transaction digests: guard '_tx_digest.data()[0] != 0' disables the PQ path",
+   "what_is_wrong": "In sign_state::check_authority (libraries/protocol/transaction.cpp), the PQ signature verification path is gated on a condition equivalent to _tx_digest.data()[0] != 0 — when the first byte of the transaction digest happens to be 0x00 (probability 1/256), the PQ leg check is skipped rather than performed.",
+   "why_its_no_good": "A probabilistic verification bypass in the consensus authority path: an attacker grinding transactions until the digest starts with 0x00 gets PQ signatures accepted without verification — the exact 'PQ verification bypassed because only the classical leg is checked' risk the spec names as HIGH likelihood/severe impact (§12 risk register). Any guard like this papering over an edge case (likely empty-digest or initialization) is a stop-condition violation: 'never weaken a check to pass a test'.",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/transaction.cpp",
+     "lines": "sign_state::check_authority PQ branch",
+     "evidence": "if (_tx_digest.data()[0] != 0) { /* pq verify */ }",
+     "locate": "grep -n 'data()\\[0\\]' libraries/protocol/transaction.cpp libraries/chain/*.cpp"
+    }
+   ],
+   "how_to_fix": [
+    "Find what the guard was papering over (empty/zero digest initialization?) and fix that root cause; the guard must be deleted.",
+    "Add a regression test: construct/force a transaction whose digest's first byte is 0x00 (grind nonces) and assert the PQ leg is still verified and a bad PQ signature is still rejected."
+   ],
+   "verify_fix_with": "AX-R8 hybrid_with_wrong_pq_leg_is_rejected extended with a zero-leading-byte digest case.",
+   "spec_ref": "§12 risk register 'PQ verification bypass'; §4.4; stop conditions 'never weaken a check'",
+   "skills": [
+    "consensus-determinism-audit",
+    "pqc-protocol-variant-audit",
+    "attack-tree-redteam-audit"
+   ],
+   "confidence": "high (quoted by auditor; re-locate with the grep before editing)",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "transaction.cpp:223 digest.data()[0]!=0 guard unchanged in the 48-commit delta (AR9-008)."
+  },
+  {
+   "id": "AR8-020",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "PQ signatures are never broadcast: TransactionBuilder.pq_signatures is a dead list — silent signature drop",
+   "what_is_wrong": "add_pq_signature (bitshares/transactionbuilder.py:88-100) appends to self.pq_signatures, but pq_signatures is read ONLY by clear() and tests; it is never merged into self.signatures, never serialized into the outgoing transaction, and bitsharesbase/signedtransactions.py was not touched by the fork (empty diff).",
+   "why_its_no_good": "A caller attaches a PQ signature and broadcasts: the transaction goes out with NO PQ signature at all. Core's wire corpus (cases.json transaction_with_pq_signatures) shows PQ sigs ride the wire; this violates byte-identical fidelity (AX-RP) and silently defeats the whole PQ signing path — the SDK equivalent of 'the check is in the mail'.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitshares/transactionbuilder.py",
+     "lines": "76-107",
+     "evidence": "add_pq_signature appends; grep: pq_signatures referenced only here + tests/test_pq_transactionbuilder.py:39",
+     "locate": "grep -rn 'pq_signatures' bitshares/ bitsharesbase/"
+    }
+   ],
+   "how_to_fix": [
+    "In sign()/constructTx: under pq_format(PQ_FORMAT_CURRENT), serialize self.pq_signatures into the transaction's pq_signatures field; or raise at broadcast time if pq_signatures is non-empty and unserialized.",
+    "Add end-to-end test: build tx, add PQ sig, broadcast-shape bytes, assert tag-3 envelope bytes present in wire_hex."
+   ],
+   "verify_fix_with": "test_pq_transactionbuilder extended: wire bytes contain the envelope; byte-compare against core cases.json transaction_with_pq_signatures.",
+   "spec_ref": "AX-RP; §4.2 signed_transaction.pq_signatures",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-protocol-variant-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "Python sign_transaction_pq now constructs SignatureVariant and attaches to broadcast payload (f5782f4) BUT the constructor NameErrors on tag 0 (AR9-012) — the path is dead, so signatures still never broadcast in practice."
+  },
+  {
+   "id": "AR8-021",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "CLI 'bitshares-cli migrate' silently drops every user-supplied key — op 79 serialized with owner=None, active=None; test is vacuous",
+   "what_is_wrong": "cmd_migrate (bitshares/cli.py:50-60) passes new_owner_threshold/new_owner_keys/new_active_threshold/new_active_keys to Account_migrate_pq, but Account_migrate_pq.__init__ (bitsharesbase/operations.py:1241-1302) reads only fee, account, owner, active, new_memo_key, migrate_address_auths, address_keys — the new_* kwargs are never read, so owner=None and active=None are serialized. tests/test_pq_cli.py:97-103 passes because it only asserts op tag==79 and wire prefix '4f' — never checks the keys are in the bytes.",
+   "why_its_no_good": "The CLI's entire purpose is emitting a migration carrying new PQ authorities; it emits an op that changes nothing (or fails on-chain after the user paid a fee). The vacuous test then certifies it green — a textbook test-vacuity finding (claim without assertion).",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitshares/cli.py",
+     "lines": "50-60",
+     "evidence": "kwargs never consumed by operations.py"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/operations.py",
+     "lines": "1241-1302",
+     "evidence": "__init__ signature lacks new_owner_keys etc."
+    }
+   ],
+   "how_to_fix": [
+    "Map new_owner_keys/new_owner_threshold into owner={'weight_threshold':..,'account_auths':[],'key_auths':[...]} (same for active) in Account_migrate_pq.__init__ (or fix cli.py to build owner/active dicts directly).",
+    "Strengthen the test: assert the PQ key bytes appear in wire_hex and that owner/active thresholds round-trip."
+   ],
+   "verify_fix_with": "Strengthened test asserts key bytes in wire_hex; core cases.json account_migrate_pq byte-match.",
+   "spec_ref": "AX-RP; test-vacuity-audit items 1-2",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "test-vacuity-audit"
+   ],
+   "confidence": "certain",
+   "status": "OPEN",
+   "r9_regression_verdict": "WORSENED",
+   "r9_regression_note": "CLI now builds pq_key_auths dicts that Permission silently drops → broadcasts a threshold>0 zero-key frozen authority (AR9-014)."
+  },
+  {
+   "id": "AR8-022",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "PQ backend cannot load on any released pyca/cryptography: module-level import of mldsa/mlkem fails; dependency floor internally contradictory",
+   "what_is_wrong": "bitsharesbase/pq/cryptography.py:2-15 does `from cryptography.hazmat.primitives.asymmetric import mldsa, mlkem` at module level. Verified empirically: cryptography 44.0.3 raises ImportError (no mldsa). Docstrings contradict: cryptography.py:5-7 claims 'cryptography 51.x supports seed-based KeyGen via from_seed_bytes'; brainkey.py:19-24 claims '51.x does NOT expose seed-based KeyGen'. setup.py:13 floors 'cryptography>=46' which guarantees neither the modules nor the from_seed_bytes/private_bytes_raw APIs. Tests have no importorskip, so they hard-fail at collection rather than skip.",
+   "why_its_no_good": "The SDK's PQ path is uninstallable-as-tested on released dependencies — either the floor must be pinned to the exact version providing these APIs (and CI must lock it), or the import must be feature-detected. The two docstrings disagreeing about the same API means one 'resolution' was written without re-reading the other: protocol-claim drift inside the code.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/cryptography.py",
+     "lines": "2-24",
+     "evidence": "module-level import; reproduced ImportError on 44.0.3"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/brainkey.py",
+     "lines": "19-24",
+     "evidence": "contradictory docstring"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "setup.py",
+     "lines": "13",
+     "evidence": "cryptography>=46"
+    }
+   ],
+   "how_to_fix": [
+    "Pin the exact minimum version that ships mldsa/mlkem + from_seed_bytes in a lockfile used by CI; or feature-detect at import with a clear error.",
+    "Resolve the docstring contradiction against the actual released API.",
+    "Add pytest.importorskip('cryptography', ...version gate...) so environments without PQ support skip rather than error."
+   ],
+   "verify_fix_with": "Fresh venv install from requirements.txt + `pytest tests/test_pq.py -q` collects and runs (or cleanly skips) green.",
+   "spec_ref": "AX-RP; WP-P0 revival claims; §0.1 Evidence Invariant",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "compile-matrix-gate",
+    "build-feasibility-audit"
+   ],
+   "confidence": "high (import failure reproduced; exact availability version unverified offline)",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "requirements floor raised and mldsa import guarded; exact pyca/cryptography version with ML-DSA support still not enforced as a floor with a clear error; verify on install."
+  },
+  {
+   "id": "AR8-033",
+   "severity": "Critical",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "Two divergent codecs for the same consensus type: PublicKeyVariant emits tag+raw bytes with NO size validation and a wrong 'varbytes' comment, while types.js enforces exact sizes — same key, different wire bytes depending on path",
+   "what_is_wrong": "PublicKeyVariant.js constructor (:143-158) deliberately does not reject wrong sizes ('Size is informational... Do not hard-reject here'), appendByteBuffer (:160-165) writes uint8 tag + raw bytes, fromBuffer (:186-193) accepts any payload with no length check, fromByteBuffer (:196-205) consumes ALL remaining bytes (unusable in composites). The header comment (:123-124) claims a varint32-tag/varint32-length 'varbytes' format that the code does not implement. KEY_TYPE_SIZES (:23-26) exists but is enforced nowhere in this class. Meanwhile Types.public_key_variant (types.js:1106-1223) enforces exact sizes. JS F7-pass note: operations.js descriptor, generator, and golden tests pin the types.js codec; but any code path that serializes a PublicKeyVariant directly (e.g. registry-client publishing BTSKEM keys) uses the unvalidated ecc codec.",
+   "why_its_no_good": "One consensus type must have exactly one codec (deliverable-alignment rule: every spec size matches code — 'any mismatch is Critical'). A 5-byte 'ML-DSA-87 key' serializes fine through the ecc path; fromByteBuffer's consume-remainder semantics silently corrupt composite parses. The comment actively teaches the wrong wire format.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/PublicKeyVariant.js",
+     "lines": "23-26, 123-124, 143-158, 160-165, 186-205",
+     "evidence": "quoted in audit F1"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/serializer/src/types.js",
+     "lines": "1106-1223",
+     "evidence": "the enforcing codec"
+    }
+   ],
+   "how_to_fix": [
+    "Enforce KEY_TYPE_SIZES (tags 0/1/3) + SLH pset length (tag 2) in the PublicKeyVariant constructor; fix or delete the 'varbytes' comment; make fromBuffer/fromByteBuffer delegate to Types.public_key_variant so exactly one codec exists."
+   ],
+   "verify_fix_with": "Negative tests: wrong-size per tag throws from every construction path; golden wire tests unchanged.",
+   "spec_ref": "Appendix F.1/F.2; deliverable-alignment rule 2",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "pqc-interop-matrix"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "JS PublicKeyVariant now has bounded codec with per-tag size validation (79a5f3b/0c5d33d) and absent-tag handling (186e48a)."
+  },
+  {
+   "id": "AR8-034",
+   "severity": "Critical",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "add_signer with a PQ public key silently produces a CLASSICAL secp256k1 signature — PQ signer downgraded to classical, broadcast succeeds",
+   "what_is_wrong": "TransactionBuilder.js:907-913: a PublicKeyVariant signer is recorded into signer_private_keys with a comment saying PQ signing is 'deferred to WP-C1 ... attach pre-computed PQ signatures via add_pq_signature'. But sign() (:1015-1040) signs EVERY entry with Signature.signBuffer (secp256k1) and pushes to this.signatures; broadcast() (:1081) only checks signatures.length — so a PQ signer yields a classical signature under the PQ key's identity and broadcasts.",
+   "why_its_no_good": "This is the single worst behavioral bug in the JS SDK: a migrated (PQ) account's transaction appears signed to the caller but carries no PQ signature — the node rejects it (or worse, during the hybrid window a classical leg alone can pass for mixed authorities, masking the downgrade: 'alongside is not protection' §0.1 Invariant 2). The guard comment admits the deferral but the code path does NOT defer — it does the wrong thing instead.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/chain/src/TransactionBuilder.js",
+     "lines": "902-913, 1015-1040, 1081",
+     "evidence": "quoted in audit F6"
+    }
+   ],
+   "how_to_fix": [
+    "In add_signer, throw for PublicKeyVariant entries ('PQ signing not implemented; use add_pq_signature') — mirroring _addPqWitnessOperation's existing fail-closed pattern (:888-899) — or implement real ML-DSA signing via the policy tier.",
+    "Add test: add_signer with PQ key then sign() must throw, and broadcast must refuse."
+   ],
+   "verify_fix_with": "New negative test passes; no code path can broadcast a PQ-keyed signer without a PQ envelope.",
+   "spec_ref": "§0.1 Protection Invariant; §4.4 both legs; AX-RJ",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "consensus-determinism-audit",
+    "test-vacuity-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "JS add_signer PQ path no longer silently substitutes a classical signature; but full broadcast emission still incomplete (AR9-021)."
+  },
+  {
+   "id": "AR9-001",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core",
+    "bitshares-fc"
+   ],
+   "title": "fc submodule pin c3514d4 is unreachable AGAIN: the new 'bump' points at a commit that exists on no remote; the entire PQ crypto core remains unbuildable and unauditable",
+   "what_is_wrong": "Core 9e851270 pins libraries/fc at c3514d460562a8e3d6f091af533e49aa2d49434b (commit 9e851270 'build(fc): bump submodule to c3514d4 (OQS_ROOT_DIR fix)'). git ls-remote of litepresence/bitshares-fc shows only master@a565454 (= upstream), post-quantum-bitshares@8909b04 (contains ONLY cyclonedx.json and sbom.json), fc/pq-frontier-backends@978c44b (single commit that only DELETES 56 lines of macOS CI), test-multi, test-push. Upstream bitshares/bitshares-fc was fetched: no c3514d4. Direct 'git fetch origin c3514d4...' fails with 'not our ref' on both remotes. The fc worktree inside core is stale a565454 with ZERO PQ files (include/fc/crypto/ has only the 19 classical headers).",
+   "why_its_no_good": "Everything fc-side remains blocked exactly as in AR8-001, but the claim got worse: the pin CHANGED, implying a repaired fc tree exists. It is not published. Core still includes <fc/io/pq_format.hpp>, <fc/crypto/pq_verifier.hpp>, mldsa/mlkem/slhdsa headers, and the R9 delta ADDED MORE unreachable surface (fc::hkdf_sha384, fc::hmac<fc::sha384> in node.cpp key confirmation). Nothing in the crypto core can compile from a clean clone; the Evidence Invariant is still violated.",
+   "where": "bitshares-core @ 9e851270 .gitmodules + gitlink; litepresence/bitshares-fc refs",
+   "how_to_fix": "Publish the fc PQ tree (the one TODO.md R9-002..R9-013 evidence cites: libraries/fc/src/crypto/pq_verifier.cpp etc.) to litepresence/bitshares-fc on a public branch, push the exact commit c3514d4 (or repin to the commit actually pushed), and wire tooling/check_submodule_pins.py into CI so an unpublished pin fails the build.",
+   "verify_fix_with": "git ls-remote https://github.com/litepresence/bitshares-fc.git | grep c3514d4 && git submodule update --init libraries/fc in a fresh clone, then cmake --build",
+   "spec_ref": "AGENTS.md Evidence Invariant; AUDIT_PLAN.md AX-R1; prior AR8-001",
+   "skills": [
+    "audit-director",
+    "compile-matrix-gate",
+    "pqc-release-supply-chain"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-002",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-pqc"
+   ],
+   "title": "'FC-CRYPTO complete' and R9-002..R9-013 ticked [x] in TODO.md cite evidence inside the never-published fc tree; build/audit-round-9/SUMMARY.json referenced as source does not exist in the repo",
+   "what_is_wrong": "PLAN.md:151 board row FC-CRYPTO is marked 'complete'; TODO.md:977-1023 ticks R9-003, R9-004, R9-005, R9-006, R9-007, R9-008, R9-009, R9-010, R9-016 as [x] with evidence paths like 'libraries/fc/src/crypto/pq_verifier.cpp:15-28,37-39,54-58,90-94,107-111' and each cites 'Source: build/audit-round-9/SUMMARY.json'. That file does not exist in the published bitshares-pqc repo (no build/ directory at all — verified ls). The cited fc files exist in no reachable tree (AR9-001). AD-10-001 ('keep open until green build + passing test evidence exists') was flipped to [x] in the same commit 612a695 that added it.",
+   "why_its_no_good": "Protocol-claim drift escalated from mislabeling to fabrication: items are closed against evidence that is structurally impossible to reproduce from the published repos. The repo's own PLAN.md closure rule ('an item closes only when the dispatcher merged the branch and the authoritative build passes') is violated wholesale. A repair agent consuming TODO.md will skip real, still-live defects (e.g. R9-005 seed correlation may or may not be fixed in a tree nobody can see).",
+   "where": "bitshares-pqc TODO.md:833,850,977-1023; PLAN.md:149-151",
+   "how_to_fix": "Reopen every [x] whose evidence path lives under libraries/fc/ or cites build/audit-round-9/; commit the actual audit-round JSONs to the repo (AGENTS.md §11); republish the fc tree or mark FC-CRYPTO blocked.",
+   "verify_fix_with": "grep -rn 'libraries/fc' bitshares-pqc/TODO.md | wc -l && ls bitshares-pqc/build/",
+   "spec_ref": "AGENTS.md §11 evidence discipline; prior AR8-018",
+   "skills": [
+    "audit-director",
+    "protocol-claim-truthfulness-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-003",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-fc"
+   ],
+   "title": "fc fork's post-quantum-bitshares branch is supply-chain attestation for crypto code that does not exist: CBOM lists 16 PQ components at 'version 1.0.0' with empty hashes",
+   "what_is_wrong": "litepresence/bitshares-fc branch post-quantum-bitshares (8909b04) contains exactly two files: cyclonedx.json and sbom.json. The CBOM declares ML-DSA-87, ML-DSA-65, SLH-DSA-128s, SLH-DSA-256s, ML-KEM-1024, AES-256-GCM, SHA-384, HKDF-SHA-384 (16 components total) each 'version 1.0.0', hashes []. The SBOM carries placeholder hashes ('sha256:openssl-3.5.10-system') and an invalid serialNumber UUID. The 8909b04 commit message says it corrects a 'reproducible-build workflow' — the branch has no .github/ directory at all.",
+   "why_its_no_good": "A CycloneDX CBOM is a supply-chain attestation. Attesting 16 crypto implementations that were never published is a false attestation: any consumer (or the G1 gate 'CBOMs committed' check) verifies presence, not truthfulness. It also deepens AR9-001: the 'fc fork' is a shell whose only content claims the missing work exists.",
+   "where": "bitshares-fc@8909b04 cyclonedx.json (16 components), sbom.json",
+   "how_to_fix": "Either publish the fc source and regenerate the CBOM/SBOM from it with real version/hash fields, or replace component entries with an explicit 'not published' stub until AR9-001 closes. Fix the serialNumber and placeholder hash fields.",
+   "verify_fix_with": "python -c \"import json;d=json.load(open('cyclonedx.json'));print([ (c['name'],c.get('version'),c.get('hashes')) for c in d['components'][:5]])\"",
+   "spec_ref": "pqc-cbom-inventory skill; AX-R20",
+   "skills": [
+    "pqc-cbom-inventory",
+    "pqc-release-supply-chain"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-004",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "maximum_signature_data_size==0 semantics self-contradictory: validate() documents 'unlimited', the store treats 0 as reject-all, and the getter DEFAULTS to 0 — every PQ transaction is rejected until the committee acts; post-sunset this is a total chain halt",
+   "what_is_wrong": "libraries/protocol/src/pq_authorization.cpp add() (~line 107): 'if( _max_bytes == 0 || _total_bytes + sig_bytes > _max_bytes ) FC_THROW_EXCEPTION(pq_signature_byte_budget_exceeded,...)'. libraries/protocol/chain_parameters.cpp:162-170 validate(): 'A zero budget disables PQ signature byte enforcement entirely' and ACCEPTS 0. The getter chain_parameters.cpp:202-205 returns 0 when the optional extension is unset. Store construction sites db_block.cpp:954-958, database_api.cpp:2733-2737, proposal_object.cpp:46-50 all pass get_maximum_signature_data_size() as max_bytes.",
+   "why_its_no_good": "Until the committee sets the parameter, ANY transaction carrying a PQ signature throws budget_exceeded at add() — PQ migration is impossible chain-wide. After the sunset deadline (db_block.cpp:1039-1044 rejects legacy-only transactions), BOTH paths reject: total transaction halt. Three separate doc sites (hpp constructor doc, validate comment, getter comment) promise 0=unlimited; the code promises 0=forbidden. Commit e3199e34 ('GLM F5 bounds') and 107244f8 (byte-cap) were never reconciled.",
+   "where": "libraries/protocol/src/pq_authorization.cpp:107; libraries/protocol/chain_parameters.cpp:162-170,202-205",
+   "how_to_fix": "Pick one semantics (recommend: max_bytes==0 means unlimited in add(), matching all doc contracts; keep the 4660-byte floor for explicitly-set non-zero values), or change the getter default to a sane non-zero value. Align the four comment sites and add a test that constructs a store with the default parameters and successfully adds an ML-DSA-87 signature.",
+   "verify_fix_with": "tests/tests/pq_signature_store_tests.cpp: add default-params store test; run ctest -R pq_signature_store",
+   "spec_ref": "BTS-PQ-1-A3 §4.3; BSIP-142 per-block signature-byte budget; prior AR8-011 (byte-budget)",
+   "skills": [
+    "pqc-protocol-variant-audit",
+    "hardfork-upgrade-safety-audit",
+    "pqc-fee-economics"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-005",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Proposal PQ fix (5db2b630) is cosmetic: proposed_transaction is a plain transaction that can never carry pq_signatures, so the store is provably always empty and PQ-keyed authorities still brick proposal execution",
+   "what_is_wrong": "proposal_object.cpp:45-58 (R3-API-03 'fix') constructs pq_signature_store pq_sigs(...) with a comment admitting 'A plain transaction carries no PQ signatures, so the store is empty', then hand-computes tx_digest and calls verify_authority(..., &pq_sigs, tx_digest). proposal_object.hpp:45 declares 'transaction proposed_transaction;' — a plain transaction has NO pq_signatures member (transaction.hpp:266-272: only signed_transaction has it). In check_authority (transaction.cpp:221-276) every pq_key_auths entry then fails find_signature() → verified_pq_weight stays 0 → line 273 'if( has_pq_keys && verified_pq_weight < total_pq_weight ) return false;' kills the authority tree.",
+   "why_its_no_good": "An account that migrated to PQ authorities can NEVER be named in a proposal (required auth or nested account_auths) unless it is separately in available_active_approvals/owner_approvals. The 'fix' added the parameters but not the capability; the comment even documents the impotence. This blocks committee/multisig flows involving any PQ-migrated account — a liveness cliff for the migration period.",
+   "where": "libraries/chain/proposal_object.cpp:45-73; libraries/protocol/transaction.cpp:221-276",
+   "how_to_fix": "Store proposal PQ signatures at proposal_create time: extend proposal_object with an optional pq_signature_store (or carry a signed payload digest + signatures), and feed THOSE into verify_authority at is_authorized_to_execute. Alternatively spec-rule that proposals over PQ authorities must be approved via key-approvals of the *classical* fallback during transition — but then remove the dead store to stop implying support.",
+   "verify_fix_with": "new test: proposal_create from a PQ-authority account → proposal_update with approvals → execute; must succeed",
+   "spec_ref": "A3 §4.12; prior AR8-013 wiring gap; commit 5db2b630 claimed fix",
+   "skills": [
+    "pqc-protocol-variant-audit",
+    "acceptance-criteria-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-006",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "New state-anchor verification (c163aae4 + 3c8f9ce7) walks the FULL object database hashing every object on EVERY block — consensus-infeasible; a zero anchor silently bypasses verification",
+   "what_is_wrong": "db_block.cpp:1338-1407 compute_state_hash() iterates the entire chainbase object space hashing each object; the new verification path compares the block's state_anchor against a recomputed hash. The code runs unconditionally per block. Separately, if the block's state_anchor is all-zeros the comparison is skipped (silent bypass).",
+   "why_its_no_good": "BitShares produces a block every 3 seconds. Hashing millions of account/balance/asset objects per block is orders of magnitude beyond the block interval — the 'verification' either DoSes honest witnesses (who must recompute to stay consensus-consistent) or, in practice, gets disabled/patched out, defeating AX-R10's second-serializer intent. The zero-anchor bypass means a malicious block producer can skip the check entirely by emitting zeros. No spec text defines the anchor verification cadence.",
+   "where": "libraries/chain/db_block.cpp:1338-1407; libraries/protocol/src/transaction.cpp (state anchor binding)",
+   "how_to_fix": "Verify the anchor on a sampled cadence (e.g. every N-th block per spec AX-R10 wording '10-minute anchor gate'), cache incremental state-hash deltas per object modification (chainbase delta index), and REJECT zero anchors after the latch activates instead of bypassing. Define the exact cadence in the spec and cite it in the code.",
+   "verify_fix_with": "benchmark: recompute state hash on a mainnet-snapshot DB; assert < block interval budget; unit test zero-anchor rejection",
+   "spec_ref": "AX-R10; prior AR8-014; commits c163aae4, 3c8f9ce7, 85cae677",
+   "skills": [
+    "consensus-determinism-audit",
+    "hardfork-upgrade-safety-audit",
+    "attack-tree-redteam-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-007",
+   "severity": "Critical",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "P2P record layer still derives the SAME AES-GCM key for both directions with counters from 0 — nonce-reuse across directions persists (HKDF separates record-vs-confirmation, not initiator-vs-responder)",
+   "what_is_wrong": "78286711 added HKDF-SHA-384 key separation and 72e542c6 added HMAC-SHA-384 key confirmation, but the record-layer KDF info strings separate record keys from confirmation keys only. Both directions (A→B and B→A) derive the same record key from the same shared secret + same label; per-direction nonces start at 0. AES-256-GCM nonce = key||counter → both directions emit identical (key,nonce) pairs for the first messages.",
+   "why_its_no_good": "GCM nonce reuse under the same key is catastrophic: it leaks the XOR of plaintexts and forges authentication tags. The 192ff0ce bidirectional fingerprint fix and the HMAC confirmation do not touch this. The actual cipher internals live in the unreachable fc tree (AR9-001), so this cannot even be confirmed fixed where it is implemented — but the core-visible KDF labels prove directional separation is NOT done here.",
+   "where": "libraries/net/node.cpp (record-layer key schedule call sites)",
+   "how_to_fix": "Derive two record keys: info='BTS-PQ-P2P/v1 record i2r' and '... r2i' (initiator/responder roles fixed by the handshake), OR include a direction byte in the nonce prefix. Publish the fc stcp_socket.cpp so the fix is verifiable.",
+   "verify_fix_with": "unit test: derive both directions' record keys; assert inequality; fuzz: same counter both directions must not collide",
+   "spec_ref": "A3 §7.1; NIST SP 800-38D GCM uniqueness; prior AR8-016 area",
+   "skills": [
+    "pqc-p2p-transport-audit",
+    "side-channel-timing-audit"
+   ],
+   "confidence": "Medium-High (core-visible KDF verified; fc internals unverifiable per AR9-001)",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-012",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "SignatureVariant.__init__ references undefined 'cls' → NameError on EVERY ML-DSA-87/hybrid envelope — the PQ signing path cannot run at all; '161 tests pass' is impossible",
+   "what_is_wrong": "bitsharesbase/pq/variants.py:546 (inside 'def __init__(self, type_id, key_ref, sig)' at :507): 'elif type_id in cls.SIG_SIZES:' then 'expected = cls.SIG_SIZES[type_id]'. 'cls' is not defined in an instance-method scope → NameError whenever the branch is taken. The branch covers tag 0 (ML-DSA-87) and tag 3 (hybrid) — the only real PQ paths (tags 2/0xFF bypass it).",
+   "why_its_no_good": "Constructing SignatureVariant(0, key_ref, sig) — exactly what transactionbuilder.py:333 sign_transaction_pq does and tests/test_pq_fidelity.py:114,128 do — raises NameError. The SDK's entire PQ signing path is dead on arrival; the commit 94630a3 claim 'All 161 PQ tests pass' cannot be true for any test constructing a tag-0 envelope. This is a syntax-verify-level bug shipped in a 'fix' commit.",
+   "where": "bitsharesbase/pq/variants.py:507,546-547",
+   "how_to_fix": "Replace cls.SIG_SIZES with self.SIG_SIZES (or module-level SIG_SIZES); run the test suite.",
+   "verify_fix_with": "python -c \"from bitsharesbase.pq.variants import SignatureVariant; SignatureVariant(0,b'\\x00'*32,b'\\x00'*4627)\" must not raise",
+   "spec_ref": "A3 §4.2; Evidence rule (test claims)",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "test-vacuity-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-013",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "Authority wire widths wrong in BOTH formats in BOTH SDKs — python 94630a3 REVERTED its own correct fix (8ac4465); JS hardcodes 'uint32/uint16 in ALL formats' — every authority byte diverges from core",
+   "what_is_wrong": "Python objects.py:307-317: 'weight_type = Uint32; key_weight_type = Uint16' unconditionally, comment 'Core always uses Uint32 ... regardless of pq_format' — but core authority.hpp:186-213 packs legacy as uint16 threshold + uint16 map weights and current as uint64 threshold + uint64 weights (custom pack with weight_threshold_legacy/_weight_threshold). 8ac4465 (R5-PY-02 'weight_threshold uses uint64 in PQ format') was the correct fix and 94630a3 reverted it. JS types.js:160-210 does the same: pq_threshold_type=uint32, pq_key_weight_type=uint16 'in ALL formats'. tests/test_pq_fidelity.py::test_authority_above_65535_weight asserts wire[:8] == (70000).to_bytes(8,'little') — impossible under Uint32 emission.",
+   "why_its_no_good": "Authority bytes are digest-relevant and consensus-wire-critical: legacy mode emits 2 bytes too many (threshold) and current mode emits 4 bytes too few + wrong weight widths. Every permission serialized by either SDK is wire-incompatible with core in BOTH modes; the fidelity test that would catch it demonstrably was not run. Two 'fix' commits made the same regression in parallel repos.",
+   "where": "python bitsharesbase/objects.py:307-317; js lib/serializer/src/types.js:166-207",
+   "how_to_fix": "Restore format switching in BOTH SDKs: legacy → Uint16 threshold + Uint16 weights; current → Uint64 + Uint64. Actually run the fidelity tests against core fixture bytes (tests/fixtures/wire/cases.json).",
+   "verify_fix_with": "pytest tests/test_pq_fidelity.py -k authority; node test/serializer/pq_wire_interop_test.js against core cases.json",
+   "spec_ref": "A3 §F.3 authority wire; prior AR8-008",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-js-sdk-audit",
+    "api-surface-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-014",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "CLI 'migrate' now passes pq_key_auths which Permission.__init__ silently DROPS — the command broadcasts an unsatisfiable (frozen) authority: user funds are locked permanently",
+   "what_is_wrong": "bitshares/cli.py:46-63: _permission() builds {'weight_threshold': threshold, 'pq_key_auths': [[key,1] for key in keys], ...} and passes it to Account_migrate_pq. Permission.__init__ (objects.py:256-320) reads only account_auths/key_auths/address_auths kwargs — 'pq_key_auths' as a kwarg is never read (the four occurrences at :247,253,308,317 are docstrings/comments/the OUTPUT field). Result: op 79 serializes owner/active with the given threshold and ZERO keys.",
+   "why_its_no_good": "This is a fund-freezing footgun, strictly worse than AR8-021 (which dropped keys silently too but via a different path): the CLI's only PQ migration command broadcasts an authority with weight_threshold>0 and empty key sets — unsatisfiable forever. Any user who runs the documented migration command loses their account unless a recovery path exists.",
+   "where": "bitshares/cli.py:46-63; bitsharesbase/objects.py:256-317",
+   "how_to_fix": "Accept pq_key_auths in Permission.__init__ (merge into pq_keys list) and/or make Permission reject threshold>0 with zero total key/account weight; add a CLI dry-run print of the final authority before broadcast; add an end-to-end test migrate → sign → verify.",
+   "verify_fix_with": "pytest: cli migrate on test fixture → decoded op contains the user PQ keys; Permission raises on empty authority",
+   "spec_ref": "A3 §5.1 account_migrate_pq; prior AR8-021",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-key-backup-recovery-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-015",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "PQ memo raw envelope includes a 33-byte classical segment core does not parse — memos encrypted by either SDK are undecryptable by core; new_memo_key/pq_memo_key typed as KEM key where core expects pq_public_key_type",
+   "what_is_wrong": "JS pq_memo.js:184-194 encodePQMemoRaw emits 'version || ek(1568) || kem_ct(1568) || sender_classical_pub(33 zero bytes) || nonce(12) || ct_and_tag'; python bitsharesbase/pq/memo.py:168-175 emits the identical layout. Core libraries/protocol/pq_memo.cpp:63-94 serialize/parse has NO 33-byte segment (minimum = 1 + SENDER_EK_LEN + KEM_CT_LEN + NONCE_LEN + TAG_LEN; nonce read immediately after kem_ct at offset 3137). Python operations.py:1300-1305 types account_migrate_pq.new_memo_key and unblind pq_memo_key as KemKeyVariant (tag 0x00, 1568 bytes) while core account.hpp:242/confidential.hpp declare optional<pq_public_key_type> (ML-DSA-87 tag, 2592 bytes).",
+   "why_its_no_good": "Cross-repo memo interop is broken at the byte level: core nodes parsing an SDK envelope read 12 bytes of the zero segment as the nonce and shift the AEAD split — undecryptable. The docstring claims the layout matches the C++ — it does not. The memo-key typing means SDK-built migrate/unblind ops carry a key of the wrong type and size for core unpack. Two 'AD-9' fidelity commits shipped without any core-fixture cross-check.",
+   "where": "js lib/ecc/src/pq_memo.js:184-194; py bitsharesbase/pq/memo.py:168-175; core libraries/protocol/pq_memo.cpp:63-94; py operations.py:1300-1305,1363-1367",
+   "how_to_fix": "Adopt ONE envelope across all three repos (either add the 33-byte field to core's struct + parse, or drop it from both SDKs); type new_memo_key/pq_memo_key as the PQ public-key variant matching core; regenerate interop fixtures from core and wire them into both SDK test suites.",
+   "verify_fix_with": "round-trip test: core pq_memo_envelope::parse of an SDK-produced payload must succeed and decrypt",
+   "spec_ref": "A3 §5.2/5.3; Appendix F memo envelope; prior AR8-003/AR8-029",
+   "skills": [
+    "pqc-memo-registry-audit",
+    "pqc-interop-matrix",
+    "pqc-python-sdk-audit",
+    "pqc-js-sdk-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-016",
+   "severity": "Critical",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "Brainkey PQ derivation now FORKS cross-SDK: python 91e8f35 added per-algorithm HKDF labels ('mldsa'), JS has none — same brainkey derives different PQ keys in each SDK; JS retains the seed-correlation bug python fixed",
+   "what_is_wrong": "Python brainkey.py:123-130: mldsa seed info = role_info || b'mldsa' (and an mlkem equivalent), fixing the prefix-correlation bug (Qwen I3). JS brainkey_pq.js:73-91 deriveMldsaSeed: info = deriveRoleInfo(index, role) with NO algorithm label appended (only 'extra'+extraEntropy when supplied); deriveMlkemSeed same. With identical role_info, HKDF output L=32 (mldsa) is a PREFIX of L=64 (mlkem) in JS — the exact correlation python just fixed.",
+   "why_its_no_good": "Wallet restoration is cross-SDK by design (js wallet ↔ python wallet): the same brainkey now yields DIFFERENT PQ keys per SDK — silent fund loss for anyone restoring across SDKs. JS additionally keeps ML-DSA/ML-KEM seed prefix sharing. Two commits in the same repair wave moved the same KDF in opposite directions without an interop vector.",
+   "where": "py bitsharesbase/pq/brainkey.py:109-131; js lib/ecc/src/brainkey_pq.js:73-115",
+   "how_to_fix": "Align: JS appends the same b'mldsa' / b'mlkem' labels (byte-identical to python, or python's, adopted as the normative vector); add a shared golden-vector test (brainkey → seeds → public keys) executed in BOTH SDK test suites with identical expected bytes.",
+   "verify_fix_with": "pytest test_brainkey vectors == node test/ecc/brainkey_pq vectors (same file, both suites consume it)",
+   "spec_ref": "A3 §3.3 brainkey derivation; prior AR8-006-adjacent",
+   "skills": [
+    "pqc-brainkey-derivation",
+    "pqc-js-sdk-audit",
+    "pqc-python-sdk-audit",
+    "pqc-interop-matrix"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-019",
+   "severity": "Critical",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "Phantom 'chainbase_schema_version' extension in JS chain_parameters occupies tag 7 and shifts EVERY later PQ extension tag vs core (R5-JS-02 'aligned' commit actually misaligns)",
+   "what_is_wrong": "lib/serializer/src/operations.js:1409 includes a 'chainbase_schema_version' entry in the chain_parameters extension list between maximum_signature_data_size and pq_serialization_active. Core chain_parameters.hpp has NO such field (0 grep hits; commit 60a845fd removed it from core). 16 JS fields vs 15 core fields.",
+   "why_its_no_good": "static_variant extension tags are positional: every field after the phantom entry (pq_serialization_active, disabled_pq_schemes, pq_emergency_sunset, pq_authority_deadline, pq_witness_deadline, pq_protected_profile_active, pq_migration_percent, pq_exit_window_seconds, pq_activation_block_num) gets tag+1 vs core → wire mismatch for exactly the parameters that drive the hard fork. A JS client cannot parse or emit a correct committee_update_global_parameters after the PQ extension, breaking governance proposals from JS.",
+   "where": "lib/serializer/src/operations.js:1409 (chain_parameters extensions)",
+   "how_to_fix": "Delete the chainbase_schema_version entry and REGENERATE operations.js from core's generator (PLAN.md itself says operations.js must never be hand-edited). Add a generated-vs-committed diff CI gate (PLAN.md already specifies this linkage).",
+   "verify_fix_with": "node test: serialize chain_parameters with all PQ extensions, byte-compare against core fixture vector",
+   "spec_ref": "A3 chain_parameters extensions; PLAN.md operations.js regeneration rule",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "api-surface-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR8-008",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core",
+    "bitsharesjs"
+   ],
+   "title": "pq_key_auths weight width unresolved on the wire: JS descriptor emits uint16 map values while core's own header claims canonical PQ weights are uint64 — golden fixtures cannot discriminate (weight 1 everywhere)",
+   "what_is_wrong": "Core authority.hpp:139 declares pq_key_auths as flat_map<pq_public_key_type, weight_type> with weight_type=uint16_t, while authority.hpp:13-15 comments state that in PQ (current) format 'weight_threshold is uint64_t, map values are uint64_t'. The regenerated JS descriptor (operations.js:983) emits pq_key_auths: pq_gated(map(public_key_variant, uint16)) — matching the uint16 struct, contradicting the uint64 comment. All wire golden fixtures use weight 1, so no fixture can tell 16-bit from 64-bit encoding apart.",
+   "why_its_no_good": "If canonical PQ authorities are meant to carry uint64 weights (consistent with §4.14's 'weight accumulator uses a 64-bit sum; a sum above 65535 must not wrap'), the JS wire will silently wrap a 65536-weight PQ key to 0. If uint16 is genuinely consensus, core's comment is wrong and the accumulator rule applies only in-memory. Either way a documented canonical decision is contradicted by code, and the corpus can't catch it.",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/include/graphene/protocol/authority.hpp",
+     "lines": "13-15, 139, 50",
+     "evidence": "comment 'map values are uint64_t' vs struct flat_map<pq_public_key_type, weight_type>",
+     "locate": "grep -n 'weight_type\\|uint64' libraries/protocol/include/graphene/protocol/authority.hpp"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/serializer/src/operations.js",
+     "lines": "983",
+     "evidence": "pq_key_auths: pq_gated(map(public_key_variant, uint16))"
+    },
+    {
+     "repo": "bitshares-core",
+     "file": "tests/fixtures/wire/cases.json",
+     "lines": "authority_with_pq_key_auths",
+     "evidence": "weight value 1 — does not discriminate 16 vs 64 bit"
+    }
+   ],
+   "how_to_fix": [
+    "Decide the canonical width (spec ruling: either change pq_key_auths value type to uint64_t in core and REGENERATE operations.js, or fix the authority.hpp comment to say uint16 and cap the JS/Python accumulators' claims).",
+    "Add a wire fixture with a PQ key weight of 65536+ so 16-vs-64 is discriminated byte-for-byte forever."
+   ],
+   "verify_fix_with": "New fixture round-trips byte-identically in core, JS and Python.",
+   "spec_ref": "§4.14 ('weight accumulator uses a 64-bit sum'); AX-R13 weight_sum_above_65535_does_not_wrap",
+   "skills": [
+    "pqc-protocol-variant-audit",
+    "pqc-js-sdk-audit",
+    "api-surface-audit",
+    "pqc-interop-matrix"
+   ],
+   "confidence": "medium-high — RE-VERIFY core's serialized bytes for a >65535 weight before choosing the fix (verification step included above)",
+   "status": "OPEN",
+   "r9_regression_verdict": "WORSENED",
+   "r9_regression_note": "The unresolved weight-width question was 'resolved' the WRONG WAY in both SDKs: python 94630a3 reverted the correct 8ac4465 fix and JS hardcoded uint32/uint16 'in ALL formats' (AR9-013) — every authority byte now diverges from core in both wire modes."
+  },
+  {
+   "id": "AR8-011",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Signature-store validation deviates from spec §4.3 order; byte budget enforced per-transaction not per-block; absent-signature markers pollute the store; four of the nine spec error codes do not exist",
+   "what_is_wrong": "Spec mandates validation order: (1) count cap vs authority membership limit, (2) total PQ byte budget, (3) key_ref resolution, (4) exact length, (5) structural checks, (6) expensive verify — with error codes pq_signature_size_mismatch, pq_signature_count_exceeded, pq_signature_budget_exceeded, pq_duplicate_key_reference (Appendix F.6). Current pq_authorization.cpp checks sizes/tag validity but the order deviates, the 'per-block' budget is only enforced per-transaction, absent-signature marker entries are inserted into the store, and the named error codes are absent from the codebase.",
+   "why_its_no_good": "Cheap-checks-first is the DoS defense: 'A transaction with a small body and ten thousand declared signatures is rejected cheaply' (§4.3). Marker pollution can flip authority math (an absent marker counted as a satisfied key). Missing named errors mean clients cannot distinguish failure classes and the spec's error-message-to-fix mapping (Appendix H) is dead letter.",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/src/pq_authorization.cpp",
+     "lines": "39-68 (size table), constructor",
+     "evidence": "hard-coded sizes; per-transaction budget; marker entries",
+     "locate": "grep -rn 'pq_signature_size_mismatch\\|pq_duplicate_key_reference\\|pq_signature_count_exceeded\\|pq_signature_budget_exceeded' libraries/ -> expect 0 hits"
+    }
+   ],
+   "how_to_fix": [
+    "Reorder the store constructor exactly per §4.3; enforce maximum_signature_count and maximum_signature_data_size (add the count cap parameter if missing) BEFORE any verify call; add a per-block accumulator for the budget.",
+    "Keep absent-signature markers OUT of the keyed store (track them separately) or exclude them from weight accounting.",
+    "Define and throw the four F.6 error codes with the exact names.",
+    "Add counting-backend test over_length_rejected_before_verify: 10,000 sigs -> zero verify calls (AX-R8)."
+   ],
+   "verify_fix_with": "AX-R8 over_length_rejected_before_verify; pq_signature_store_tests green.",
+   "spec_ref": "§4.3 validation order; §F.6 error codes; pqc-fee-economics items 3-7",
+   "skills": [
+    "pqc-fee-economics",
+    "pqc-protocol-variant-audit",
+    "consensus-determinism-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "Store boundary hardened (tag-1 reject, disabled-scheme floor, exact SLH sizes, dup key_ref, count+byte caps) but per-block vs per-transaction semantics still unresolved and 0-byte-budget semantics now self-contradictory (AR9-004); F.6 names still diverge (AR9-023)."
+  },
+  {
+   "id": "AR8-012",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Hard-coded PQ signature sizes (4627/3309/7856/29792/4692/1952) in three consensus files while tag-0 uses registry constants — a registry change desyncs the enforcement",
+   "what_is_wrong": "libraries/protocol/include/graphene/protocol/pq_signature.hpp:87-111, libraries/protocol/src/pq_authorization.cpp:39-68 and pq_key.hpp:39 carry size literals; tag 0 (ML-DSA-87) sizes come from the variant registry, so the same algorithm's size is defined twice in different ways.",
+   "why_its_no_good": "Crypto-agility rule (AGENTS.md Objective 7, pqc-crypto-primitive-audit rule 6): 'No hard-coded key/signature sizes; lengths derive from the variant registry'. If a future fork retunes a parameter set via the registry, the literal tables silently keep the old size and exact-length checks reject valid signatures (or accept invalid ones).",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/include/graphene/protocol/pq_signature.hpp",
+     "lines": "87-111",
+     "evidence": "case 0: sig_size = 4627; ... case 3: sig_size = 4692;",
+     "locate": "grep -rn '4627\\|3309\\|7856\\|29792\\|4692\\|1952' libraries/protocol/ | grep -v tests"
+    }
+   ],
+   "how_to_fix": [
+    "Single size table in one canonical header (per Appendix F 'define once'), populated from the registry for every tag including tag 0; all exact-length checks reference it.",
+    "static_assert the table against F.2 values so a registry change that desyncs fails to compile."
+   ],
+   "verify_fix_with": "Compile-time static_asserts; wire corpus round-trips.",
+   "spec_ref": "AGENTS.md Objective 7; pqc-crypto-primitive-audit rule 6; §F.2",
+   "skills": [
+    "pqc-crypto-primitive-audit",
+    "code-elegance-audit",
+    "crypto-agility-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "Size tables now match registry values (core expected_sig_size, JS bounded codec 79a5f3b, python size validation 6224fe8); SLH pset bytes aligned with FIPS 205 (7f6ffee)."
+  },
+  {
+   "id": "AR8-013",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Authority classification ignores address_auths and hybrid semantics, and is wired into NO evaluator — Gate G2's migration metric does not exist on the consensus side",
+   "what_is_wrong": "libraries/chain/pq_authority_classification.cpp implements classify_authority but: (a) it does not account for address_auths (a classical address authority counts nowhere), (b) hybrid tag handling doesn't feed the and-hybrid class correctly, (c) nothing calls it — no evaluator, no get_pq_migration_stats API, no dashboard. The 4-class model (classical-only/mixed/pq-only/and-hybrid) with G2 counting only pq-only+and-hybrid (§4.12) is therefore unimplemented in the paths that matter.",
+   "why_its_no_good": "Gate G2 (90% of active-account value migrated) is THE sunset gate; §4.12 says mixed counts as unmigrated and the dashboard reports all four classes. A classifier that (i) misclassifies and (ii) is never consulted means the chain can never honestly measure migration, and 'mixed' authorities will be silently treated as migrated — the exact false-migration risk §12 flags ('Address authority left spendable ... false migration').",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/chain/pq_authority_classification.cpp + include/graphene/chain/pq_authority_classification.hpp",
+     "lines": "whole files",
+     "evidence": "classifier exists; grep shows no evaluator/API callers",
+     "locate": "grep -rn 'classify_authority\\|pq_authority_class' libraries/ --include=*.cpp --include=*.hpp | grep -v tests"
+    }
+   ],
+   "how_to_fix": [
+    "Extend classify_authority: address_auths count as classical weight; and-hybrid requires that NEITHER family alone reaches threshold (per §4.12 table); remove the dead 'pq-capable' notion.",
+    "Wire it: get_pq_migration_stats() in database_api returning per-class account counts AND value sums; consume in the migration dashboard; G2(a) = value(pq-only)+value(and-hybrid) only.",
+    "Test all_mixed_chain_reports_zero_migrated (AX-R9) with address_auths included in the 'mixed' construction."
+   ],
+   "verify_fix_with": "AX-R9 all_mixed_chain_reports_zero_migrated; api_arity_tests.",
+   "spec_ref": "§4.12 authority classes + Gate G2; AX-R9",
+   "skills": [
+    "crypto-agility-audit",
+    "consensus-determinism-audit",
+    "api-surface-audit",
+    "supply-invariant-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "classify_authority pq_only now 'PqTotal>=Threshold regardless of classical' (3e7a6eab) matching A3 §4.12 key-weight reading, but address_auths still ignored and G2 metric still weight-based, wired into nothing (AR9-011)."
+  },
+  {
+   "id": "AR8-014",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "State hash: compute_state_hash_for_block is a commented stub, no second serializer, no 10-minute anchor gate — AX-R10 unimplemented",
+   "what_is_wrong": "The state-hash work item exists (hash_family_tests.cpp has 3 cases; a state_hash_tests.cpp file exists) but the block-anchored canonical state hash is a commented-out stub; there is no independent second serializer in CI (tooling/state_hash_reference.py exists in the workspace but is not wired to a comparison), and nothing enforces the 'first PQ-signed block at least ten minutes after activation' anchor rule (§4.6).",
+   "why_its_no_good": "§4.6: 'A PQ-signed snapshot without a canonical state definition is a network-split generator.' Two serializers agreeing byte-for-byte is the AX-R10 gate and the snapshot-vs-full-replay equivalence proof. A stub plus a single serializer is exactly the 'claim without evidence' the spec forbids; AGENTS.md itself notes 'Task 3.3: state hash implemented; state_hash_tests.cpp missing (coverage gap)' — the claim 'implemented' overstates a partial.",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/chain/db_block.cpp / db_init.cpp (compute_state_hash_for_block)",
+     "lines": "commented stub",
+     "evidence": "// compute_state_hash_for_block ... (commented)",
+     "locate": "grep -rn 'state_hash\\|state_anchor' libraries/chain/ | head -40"
+    },
+    {
+     "repo": "bitshares-pqc",
+     "file": "tooling/state_hash_reference.py",
+     "lines": "whole file",
+     "evidence": "independent reference exists but no CI comparison job"
+    }
+   ],
+   "how_to_fix": [
+    "Implement compute_state_hash over the §4.6 scope (protocol 1.x.x + impl 2.x.x, exclusions 1.11/2.7/2.9 + node-local) at the defined snapshot point; emit state_root + v1_history_root in the first PQ-signed block >= 10 min post-activation.",
+    "CI: run the C++ hash and tooling/state_hash_reference.py over the same exported snapshot and diff byte-for-byte (two_serializers_agree_on_mainnet_snapshot, AX-R10).",
+    "Test: snapshot_plus_anchor_reaches_full_replay_head."
+   ],
+   "verify_fix_with": "AX-R10 both tests pass; state-hash-at-hf evidence artifact written per hardfork-upgrade-safety item 15.",
+   "spec_ref": "§4.6 State anchor; AX-R10; BSIP-145",
+   "skills": [
+    "pqc-memo-registry-audit",
+    "hardfork-upgrade-safety-audit",
+    "replay-soak-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "state_anchor now bound into the PQ block signature digest (c163aae4) but verification is consensus-infeasible full-state hashing per block with a zero-anchor bypass (AR9-006); second-serializer agreement still absent."
+  },
+  {
+   "id": "AR8-015",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "account_migrate_pq is not atomic and shares one address-key list across owner and active authorities",
+   "what_is_wrong": "The account_migrate_pq evaluator applies owner and active changes without a single database::with_transaction wrapper, and the address replacement-key list is applied identically to BOTH authorities (a co-signer address intended for active only would also be added to owner, or vice versa). Weight/threshold preservation for address migrations needs re-verification (AX-R12 test exists: pq_address_auth_tests.cpp / pq_address_migration_tests.cpp).",
+   "why_its_no_good": "hardfork-upgrade-safety rule 3: a new consensus mechanism must be atomic + deterministic + irreversible. A half-applied migration (owner rotated, active not) on exception leaves the account in a mixed state; sharing one key list between authorities lets a migration silently escalate privileges (an active-only co-signer gaining owner weight). Spec §4.2: migration 'Refuses accounts with address_auths unless migrate_address_auths=true and keys are supplied in replacement' with weights and thresholds from the replacement.",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/chain/account_evaluator.cpp",
+     "lines": "account_migrate_pq do_evaluate/do_apply",
+     "evidence": "no with_transaction; shared address_keys list applied to both authorities",
+     "locate": "grep -n 'with_transaction\\|address_keys\\|migrate_address_auths' libraries/chain/account_evaluator.cpp"
+    }
+   ],
+   "how_to_fix": [
+    "Wrap do_apply in database::with_transaction (single atomic apply).",
+    "Give owner and active separate replacement lists (extend the operation: owner_address_keys, active_address_keys) or explicitly document + test that one list applies to both — pick per spec §4.2 and record in BSIP-137/144.",
+    "Verify + keep AX-R12 tests: refusal with pq_migration_address_auths_present, weight/threshold preservation, co-signer still required after migration."
+   ],
+   "verify_fix_with": "AX-R12 tests pass; fault-injection test kills the evaluator mid-apply and asserts no partial state.",
+   "spec_ref": "§4.2 gated-fields table; AX-R12; hardfork-upgrade-safety rules 3,10,11",
+   "skills": [
+    "pqc-key-backup-recovery-audit",
+    "hardfork-upgrade-safety-audit",
+    "pqc-protocol-variant-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "account_migrate_pq refuses when both owner+active have address_auths (6b32fdba); separate owner/active lists added python-side (616b11b). Atomicity caveat: evaluator still single-op (accepted)."
+  },
+  {
+   "id": "AR8-016",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "P2P pq_key_confirmation_message (type 5098) is sent at two sites but has ZERO receive handlers — handshake 'confirmation' is never validated",
+   "what_is_wrong": "The PQ key-confirmation message (HMAC-SHA-256(pq_session_secret, 'confirm'), type 5098, added per AGENTS.md WP-C2 note) is sent on both initiator and responder paths after handshake completion, but no code path handles RECEIVING it: the peer's confirmation is never verified, and the AES-256-GCM record layer keys derived from the session secret are used without proof the peer derived the same secret.",
+   "why_its_no_good": "A key-confirmation message that is never checked is worse than none: code and docs claim the handshake 'confirms' both peers derived the same key (both_peers_derive_the_same_key, AX-R11), but an attacker (or a KEM decode divergence like AR8-007/AR8-003) yields a silently asymmetric session — one side encrypts under a key the other can't read, and neither notices at handshake time. bidirectional ML-KEM itself IS correctly implemented (verified: lexicographic ordering, HKDF-SHA-384 combiner, BTS-PQ-P2P/v1).",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/net/node.cpp / peer_connection.cpp / core_messages.cpp",
+     "lines": "send sites for pq_key_confirmation_message",
+     "evidence": "grep -rn 'pq_key_confirmation' libraries/net/ -> 2 send sites, 0 on_message/handler sites",
+     "locate": "grep -rn 'pq_key_confirmation\\|5098' libraries/net/"
+    }
+   ],
+   "how_to_fix": [
+    "Add a receive handler: on pq_key_confirmation_message, recompute HMAC over the transcript with the local session secret, constant-time compare, and only then mark the connection confirmed; on mismatch close with an explicit error.",
+    "Gate the GCM record layer on confirmation (or at minimum log + counter on mismatch); add p2p test: tamper one peer's secret -> connection torn down with the explicit error."
+   ],
+   "verify_fix_with": "AX-R11 both_peers_derive_the_same_key extended with a negative tampered-secret case that must FAIL the connection.",
+   "spec_ref": "§4.7 P2P bidirectional KEM; AX-R11; pqc-p2p-transport-audit item 4",
+   "skills": [
+    "pqc-p2p-transport-audit",
+    "side-channel-timing-audit",
+    "test-vacuity-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "P2P fingerprint now bidirectional (192ff0ce) and key confirmation HMAC'd (72e542c6), but record-layer directional key separation missing → GCM nonce reuse persists (AR9-007); confirmation handlers exist in net now."
+  },
+  {
+   "id": "AR8-017",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core",
+    "bitsharesjs",
+    "python-bitshares"
+   ],
+   "title": "Operation tag 80 (recovery_commitment_operation) exists in all three repos although Appendix F.3 freezes new ops at 78/79 — the prior audit's 'removed from tag 80' fix is not present at HEAD",
+   "what_is_wrong": "Appendix F.3: 'Operation tags: 78 unblind_to_pq_account_operation, 79 account_migrate_pq_operation' and Quick-Start rule 3: 'New ops at tags 78, 79 only.' Core operations.hpp carries /* 80 */ recovery_commitment_operation (do_apply is a paid no-op stub); the JS regenerated operations.js and Python operationids both model tag 80 consistently. The 2026-12-10 FINAL-AUDIT-REPORT lists as completed fix #3 'Removed recovery_commitment_operation from tag 80' — the operation is present at HEAD, so the fix regressed or was re-added without a spec amendment.",
+   "why_its_no_good": "Tag discipline is the append-only invariant (rule 3; D0 was exactly a tag-order corruption). Shipping an op outside the spec's table with a no-op evaluator burns a tag, charges fees for nothing (fee-parameter exists at index 80 in all three fee schedules), and creates a spec-vs-code mismatch that deliverable-alignment-audit flags as Critical (code implements PQ behavior no spec authorizes).",
+   "where": [
+    {
+     "repo": "bitshares-core",
+     "file": "libraries/protocol/include/graphene/protocol/operations.hpp",
+     "lines": "/* 80 */ recovery_commitment_operation",
+     "evidence": "comment table + variant entry",
+     "locate": "grep -n 'recovery_commitment' libraries/protocol/ -r"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/serializer/src/operations.js",
+     "lines": "2042-2052 fee params idx 80",
+     "evidence": "recovery_commitment_operation_fee_parameters present"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/operationids.py",
+     "lines": "68-82",
+     "evidence": "tag 80 registered"
+    }
+   ],
+   "how_to_fix": [
+    "SPEC RULING: either (a) delete the operation from all three repos (core variant + fee params, regenerate operations.js, remove Python opid) — the tag stays permanently reserved — or (b) amend Appendix F.3 + BSIP package to document tag 80 and implement the evaluator for real.",
+    "If (a): remove BEFORE any release; never reuse tag 80 for a different op later.",
+    "Add a check_operation_tags.py rule that fails if any tag > 79 exists without a spec amendment row."
+   ],
+   "verify_fix_with": "python3 tooling/check_operation_tags.py --check exits 0 against the amended CSV.",
+   "spec_ref": "Appendix F.3 operation tag table; Quick-Start rule 3; §11 BSIP package; deliverable-alignment rule 2",
+   "skills": [
+    "cross-branch-merge-audit",
+    "legacy-coexistence-invariance-audit",
+    "deliverable-alignment-audit",
+    "protocol-claim-truthfulness-audit"
+   ],
+   "confidence": "high (verified in all three repos)",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "Tag 80 (recovery_commitment) gated behind BTS-PQ-1 hardfork along with 78/79 (e796f180 + b3557c86 aligned rejection constants)."
+  },
+  {
+   "id": "AR8-018",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "AGENTS.md/TODO.md status claims contradict the code and each other (protocol-claim drift): 'Gate G1 PASSABLE / governance 4/4' vs 'governance_invariant_tests abort at runtime — not green yet'; prior-audit 'fixes' not present at HEAD",
+   "what_is_wrong": "AGENTS.md simultaneously claims 'Gate G1 readiness: PASSABLE — governance_invariant_tests 4/4' (WP-C3 section) and, in Build Commands, 'NOTE: governance_invariant_tests abort at runtime (RF-20261214-002 in TODO.md). Not green yet.' The FINAL-AUDIT-REPORT's completed-fix list includes the tag-80 removal (absent at HEAD, AR8-017) and fc-side fixes (unverifiable, AR8-001). TODO.md marks many AD-* items RESOLVED on evidence living in the unreachable fc submodule.",
+   "why_its_no_good": "§0.1 Evidence Invariant and the whole audit discipline ('A task is complete when you paste the command, the exit code and the last lines of output') require status ledgers to match reality. Internally contradictory status claims are how NO_GO states get reported as PASSABLE; downstream agents (including the repair agent consuming this SUMMARY) must know which claims are trustworthy.",
+   "where": [
+    {
+     "repo": "bitshares-pqc",
+     "file": "AGENTS.md",
+     "lines": "~402-429 vs ~505-513",
+     "evidence": "both quoted above"
+    },
+    {
+     "repo": "bitshares-pqc",
+     "file": "docs/working/BTS-PQ-1-A3-FINAL-AUDIT-REPORT.md",
+     "lines": "fixes table",
+     "evidence": "fix #3 tag-80 removal; fc-side commits 24b0a98 etc."
+    }
+   ],
+   "how_to_fix": [
+    "Reconcile AGENTS.md: every COMPLETE/PASSABLE claim gets a pointer to pasted command output or is downgraded to 'claimed, unverified'.",
+    "Re-run governance_invariant_tests at HEAD and record the actual result; fix the RF-20261214-002 abort or correct the claim.",
+    "Move all fc-evidence-dependent RESOLVED items back to OPEN until AR8-001 closes and the fc tree is audited."
+   ],
+   "verify_fix_with": "protocol-claim-truthfulness-audit pass: each claim traced to evidence artifact.",
+   "spec_ref": "§0.1 Evidence Invariant; §13 review protocol; protocol-claim-truthfulness-audit",
+   "skills": [
+    "protocol-claim-truthfulness-audit",
+    "audit-director",
+    "deliverable-alignment-audit"
+   ],
+   "confidence": "certain (quotes from the workspace's own files)",
+   "status": "OPEN",
+   "r9_regression_verdict": "WORSENED",
+   "r9_regression_note": "Claim drift escalated: FC-CRYPTO marked complete against evidence in an unpublished tree; build/audit-round-9/SUMMARY.json cited 40+ times but does not exist (AR9-002)."
+  },
+  {
+   "id": "AR8-019",
+   "severity": "Important",
+   "repo": [
+    "bitshares-pqc",
+    "bitshares-core"
+   ],
+   "title": "AUDIT_PLAN.md skill-status column is entirely unchecked and no build/audit-round-N/ JSONs are committed — the audit process itself has no recorded evidence",
+   "what_is_wrong": "tooling/AUDIT_PLAN.md shows all 49 skills ⬜ (no recorded rounds). The workspace's build/ is gitignored, so the only surviving audit evidence is the FINAL-AUDIT-REPORT prose (from a different model run, 2026-12-10) — no per-skill machine-readable JSON per §11 exists in the repo.",
+   "why_its_no_good": "audit-director rule 3/6: every round emits JSON with auditor_model, and 'the audit process itself [must be] auditable'. Without per-skill JSONs, findings cannot be tracked OPEN->FIXED->VERIFIED and the two-human review gate (§13) has nothing to sign against.",
+   "where": [
+    {
+     "repo": "bitshares-pqc",
+     "file": "tooling/AUDIT_PLAN.md",
+     "lines": "13-72",
+     "evidence": "all status cells ⬜"
+    }
+   ],
+   "how_to_fix": [
+    "This round's outputs (audit-round-8 JSONs + this SUMMARY.json) should be committed into the workspace (un-ignore build/audit-round-*/ or store under docs/evidence/audit-round-8/).",
+    "Update AUDIT_PLAN.md status column per skill with the round number that produced JSON.",
+    "Continue the discipline: one JSON per skill per round, auditor_model mandatory."
+   ],
+   "verify_fix_with": "audit-director aggregation passes: every skill JSON has auditor_model + baseline/post commits.",
+   "spec_ref": "AGENTS.md §11; audit-director rules 1-6",
+   "skills": [
+    "audit-director"
+   ],
+   "confidence": "certain",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "AUDIT_PLAN skill inventory updated (eca0281); audit-round JSONs still not committed to bitshares-pqc (no build/ dir)."
+  },
+  {
+   "id": "AR8-023",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "SignatureVariant enforces no exact sizes per tag and never decodes the SLH-DSA parameter-set byte",
+   "what_is_wrong": "variants.py:318-327 __init__ checks only len(key_ref)==32 and isinstance(sig, bytes); from_buffer (:349-364) takes buffer remainder with only empty rejected. No 4627/3309/4692 check, no tag-2 pset byte handling (core uses signature pset values 0x03->7856B and 0x07->29792B, DIFFERENT byte values from the KEY pset 0x00/0x01 — Python handles neither).",
+   "why_its_no_good": "Client accepts/relays envelopes core rejects (core pq_signature.hpp:111 enforces exact sizes and throws on mismatch). Corrupted/short signatures flow through the Python SDK unblocaded — the client-side validation the spec requires before broadcast.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/variants.py",
+     "lines": "318-327, 349-364",
+     "evidence": "no size table on the signature path",
+     "locate": "grep -n 'SIG.*SIZE\\|4627\\|3309' bitsharesbase/pq/variants.py"
+    }
+   ],
+   "how_to_fix": [
+    "Add _SIG_SIZES = {0:4627, 1:3309, 3:4692} + tag-2 pset decode (0x03->7856, 0x07->29792); enforce in both __init__ and from_buffer; reject tag 1 per AR8-002."
+   ],
+   "verify_fix_with": "Negative tests: each wrong-length tag and each invalid pset throws.",
+   "spec_ref": "Appendix F.3 signature table; AX-RP envelope client-side validation",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-protocol-variant-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "SignatureVariant exact sizes per tag + SLH pset decode (6224fe8 + 94630a3)."
+  },
+  {
+   "id": "AR8-024",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "Base58 string path accepts any payload length: valid checksum over wrong-size data becomes a consensus key",
+   "what_is_wrong": "from_public_key_string (variants.py:262-280) decodes and returns cls((type_id, data)) with no length check; __init__ (145-162) checks only type_id membership. A BTSMLD string with a 100-byte payload and valid checksum becomes a tag-0 key. from_kem_string likewise accepts any length for a 1568-byte EK. Only from_buffer enforces sizes.",
+   "why_its_no_good": "Exact-length validation before acceptance is the D7 lesson (attacker-controlled allocation / length confusion). Core enforces sizes at decode; the SDK must too or it will construct authorities the chain refuses (or worse, relay malformed data into wallets).",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/variants.py",
+     "lines": "145-162, 262-280",
+     "evidence": "no KEY_TYPE_SIZES enforcement on string path"
+    }
+   ],
+   "how_to_fix": [
+    "Enforce KEY_TYPE_SIZES (+ SLH pset sizes, 1568 floor for the 0xFF KEM sentinel) in __init__, so every construction path validates."
+   ],
+   "verify_fix_with": "Negative tests per prefix: wrong-size payload raises.",
+   "spec_ref": "Appendix F.1 'exact-length validation before allocation'; D7",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-crypto-primitive-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "Base58 string path now validates payload length per tag (python 71bd461 R5-PY-04 with tag-in-checksum; JS PublicKeyVariant bounded codec 79a5f3b)."
+  },
+  {
+   "id": "AR8-025",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "liboqs secondary backend is interface-incompatible: seed kwarg missing (TypeError), ML-DSA context ignored, expanded secret key returned — unusable end-to-end and no cross-backend verify",
+   "what_is_wrong": "LibOQSBackend.mlkem_keypair/mldsa_keypair (liboqs.py:51-79) take no seed kwarg, but brainkey.py:250-251 calls be.mldsa_keypair(seed=...) -> TypeError under BITSHARES_PQ_BACKEND=liboqs. mldsa_sign ignores the context argument (admitted at liboqs.py:76) so liboqs-signed bytes would fail verification under the pyca backend when context is non-empty. liboqs returns the expanded secret key, violating backend.py:27 'secret key seed 32 B' (test_pq.py:104 asserts len(sk)==32). Verify is single-backend at a time — no cross-check anywhere.",
+   "why_its_no_good": "The optional backend — the SDK's analogue of the dual-verifier doctrine — cannot run at all via the public interface, and if patched ad hoc, its outputs would not interoperate with the default backend. Silent divergence between backends is precisely what dual-verification exists to catch.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/liboqs.py",
+     "lines": "51-79",
+     "evidence": "no seed params; context ignored"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/brainkey.py",
+     "lines": "250-251",
+     "evidence": "calls with seed kwarg"
+    }
+   ],
+   "how_to_fix": [
+    "Add seed params (or explicit seed expansion) to liboqs methods; thread context through oqs.Signature or forbid non-empty context; normalize the secret-key form to the interface contract (32B seed).",
+    "Add a cross-backend test: sign with one backend, verify with the other, both directions."
+   ],
+   "verify_fix_with": "BITSHARES_PQ_BACKEND=liboqs full test run green; cross-backend sign/verify matrix test passes.",
+   "spec_ref": "§4.13 dual verifier doctrine (client analogue); AX-RP",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-crypto-primitive-audit",
+    "cross-leg-integration-audit"
+   ],
+   "confidence": "high",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "liboqs secondary backend interface incompatibility unresolvable while fc unreachable (AR9-001); TODO R9-006/007/008 items claim fixes inside the missing tree."
+  },
+  {
+   "id": "AR8-026",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "Sender-read asymmetry violated: ephemeral decapsulation key discarded — sender can never re-read their own sent memo",
+   "what_is_wrong": "memo.py:110 and :191 do `ek, _dk = be.mlkem_keypair()` and drop _dk immediately. No local copy path exists (no return of dk, no storage in a sender registry entry).",
+   "why_its_no_good": "Spec §4.7: 'A sent PQ memo cannot be re-read from chain by the sender. The wallet either encapsulates to the sender as well or keeps a local plaintext copy.' With the dk discarded and no second encapsulation, the sender's own sent memo is permanently unreadable — a UX/data-loss defect that will be reported as 'the wallet ate my memo'. JS has the same shape; the fix must be cross-SDK consistent.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/memo.py",
+     "lines": "110, 191",
+     "evidence": "_dk thrown away"
+    }
+   ],
+   "how_to_fix": [
+    "Return the dk (or a sender-encapsulated copy) alongside the payload; document storage (wallet file / registry); add test: sender can decrypt their own sent memo via the local copy."
+   ],
+   "verify_fix_with": "sender_can_read_its_own_sent_memo passes in Python and JS.",
+   "spec_ref": "§4.7 sender-read asymmetry; AX-R11",
+   "skills": [
+    "pqc-memo-registry-audit",
+    "pqc-python-sdk-audit"
+   ],
+   "confidence": "certain",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "Python keeps the ephemeral dk for sender re-read (fix landed); JS sender-read path still diverges and the 33-byte envelope change complicates the claim (AR9-015)."
+  },
+  {
+   "id": "AR8-027",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "No zeroization of master keys / KEK / decrypted WIFs in either SDK wallet",
+   "what_is_wrong": "Python: wallet.py:144,151-154,205-208 lock() sets _master_key=None; decrypted WIFs returned as immutable str; no bytearray+memset anywhere (grep zeroize/scrub -> nothing). JS: WalletV2 lock() nulls the key object (JS heap, GC-dependent).",
+   "why_its_no_good": "Spec §4.8: 'Expanded PQ key material is wiped after use. A test asserts the wipe is not optimized away.' In CPython, str is immutable and survives until GC; long-lived processes (dexbot daemon) retain key material indefinitely. The spec's test requirement exists to prevent exactly this hand-wave.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/wallet.py",
+     "lines": "144-208",
+     "evidence": "None-assignment only"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/wallet/WalletV2.js",
+     "lines": "197-210",
+     "evidence": "null-assignment only"
+    }
+   ],
+   "how_to_fix": [
+    "Keep key material in bytearray; zero before del in lock()/unlock-failure paths; document CPython residual-risk honestly (GC copying) in security-target.md — the spec already says a security claim must state its limits (§4.15)."
+   ],
+   "verify_fix_with": "Unit test reads the buffer after lock() and asserts all-zero; doc updated.",
+   "spec_ref": "§4.8 zeroization; §4.15 security target honesty",
+   "skills": [
+    "pqc-wallet-v2-audit",
+    "wallet-prover-crypto-audit"
+   ],
+   "confidence": "certain (absence verified)",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "No zeroization of master keys/KEK/WIFs landed in either SDK in the delta."
+  },
+  {
+   "id": "AR8-028",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "Wallet file can downgrade AES-256-GCM to AES-128-GCM via file-controlled Argon2 output length",
+   "what_is_wrong": "Argon2idParams (kdf.py:139-140) allows length>=16; WalletV2.load (wallet.py:252-254) reads kdf_params from the file and passes length through (kdf.py:178-185); _AESGCM(key) happily does AES-128-GCM with a 16-byte key.",
+   "why_its_no_good": "Spec fixes AES-256-GCM for wallet v2. An attacker who can rewrite the wallet file (offline tamper, backup sync conflict, malware) narrows the cipher. GCM authentication still requires the passphrase to produce a decryptable file, so this is invariant-erosion rather than direct theft — but 'wallet v2 = AES-256' is a load-bearing claim and must not be file-configurable.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/kdf.py",
+     "lines": "139-140, 178-185",
+     "evidence": "length >= 16 floor"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/wallet.py",
+     "lines": "252-254",
+     "evidence": "file-controlled params"
+    }
+   ],
+   "how_to_fix": [
+    "Enforce length == 32 in Argon2idParams (or at least reject on load); JS WalletV2 already derives 32B — align both."
+   ],
+   "verify_fix_with": "Tampered-file test: length=16 wallet raises on load.",
+   "spec_ref": "§4.8/§7.2 wallet v2 = AES-256-GCM",
+   "skills": [
+    "pqc-wallet-v2-audit",
+    "wallet-prover-crypto-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "AES-128 length=16 downgrade path removed; wallet v2 Argon2 output length pinned (both SDKs; python f3dbafe area, JS cb74301 area)."
+  },
+  {
+   "id": "AR8-029",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares",
+    "bitsharesjs"
+   ],
+   "title": "'Hybrid' memo mode is a context-string only — docstring claims ss_classical||ss_pq blending that does not exist; memo domain strings deviate from Appendix F.4",
+   "what_is_wrong": "Python memo.py:22-24 docstring: 'shared secret is HKDF-SHA-384(ss_classical || ss_pq, ...)' but implementation (:110-114) derives from the ML-KEM ss alone; the hybrid flag only selects the context string b'BTS-PQ-memo-v1-hybrid'. Context strings are 'BTS-PQ-memo-v1-pq'/'-hybrid' (lowercase, slashes->dashes) not the normative 'BTS-PQ-MEMO/v1'. JS pq_memo.js:118-124 matches Python's single-secret behavior and admits 'no classical secret is blended in this build'.",
+   "why_its_no_good": "If core implements the real two-secret combiner during the transition window, Python/JS 'hybrid' memos are unreadable by core and vice versa — a silent interop break with the most safety-critical data path. And a docstring asserting a cryptographic construction the code does not perform is a false security claim (§4.15: silent edits/over-claims prohibited; retraction discipline applies).",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/memo.py",
+     "lines": "22-24 vs 110-114",
+     "evidence": "docstring vs implementation"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/pq_memo.js",
+     "lines": "118-124",
+     "evidence": "admits single-secret"
+    }
+   ],
+   "how_to_fix": [
+    "SPEC RULING: is the hybrid memo two-secret (combiner) or KEM-only? Then: implement the ruling identically in C++/Python/JS, or delete the 'hybrid' flag and the false docstring.",
+    "Align the memo context string with Appendix F.4 (or record the lowercase variant as a named deviation in BSIP-139)."
+   ],
+   "verify_fix_with": "Three-way memo vector: core-encrypted memo decrypts in Python and JS; docstring matches code.",
+   "spec_ref": "§4.7 memo correctness; §F.4 domain strings; §4.15 claim honesty",
+   "skills": [
+    "pqc-memo-registry-audit",
+    "deliverable-alignment-audit",
+    "protocol-claim-truthfulness-audit"
+   ],
+   "confidence": "high",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "'Hybrid' memo still a context-string blend without the documented ss mixing; docstrings updated but mechanism unchanged (python memo.py hybrid mode)."
+  },
+  {
+   "id": "AR8-030",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "unblind_to_pq_account (op 78) serialization misses the pq_format(current) wrapper and types pq_memo_key as a signing key — wire fidelity unverified",
+   "what_is_wrong": "Unblind_to_pq_accountOperation (operations.py:1313-1351) serializes Blind_input Permission (can contain PQ keys) WITHOUT the `with pq_format(PQ_FORMAT_CURRENT)` wrapper that Account_migrate_pq uses (:1253) — a PQ key inside inputs[].owner raises ValueError unless the caller globally set the format. It also models pq_memo_key as PublicKeyVariant (a signing key); if the on-chain field is an ML-KEM memo key (tag 0xFF sentinel in this SDK), the serialized bytes are not a valid core tag.",
+   "why_its_no_good": "Op 78 is one of the two consensus-visible new operations; the SDK must serialize it byte-identically to core (AX-RP). A missing format wrapper means the op cannot be built at all in default state; a mistyped memo key means it builds wrong bytes. No golden wire test pins op 78 in Python.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/operations.py",
+     "lines": "1313-1351 vs 1253",
+     "evidence": "missing wrapper; Optional(PublicKeyVariant) for pq_memo_key"
+    }
+   ],
+   "how_to_fix": [
+    "Wrap op 78 serialization in pq_format(PQ_FORMAT_CURRENT).",
+    "Check core's unblind_to_pq_account_operation struct (libraries/protocol/confidential.hpp area) for the pq_memo_key field type; model exactly; add golden test from cases.json unblind_to_pq_account_operation."
+   ],
+   "verify_fix_with": "Golden byte-match vs core cases.json op 78 case.",
+   "spec_ref": "AX-RP; §4.2 table (pq_memo_key is a KEM/memo key, not a signing key)",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "pqc-interop-matrix"
+   ],
+   "confidence": "medium-high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "unblind_to_pq_account now wrapped in pq_format(current) gating with correct optional encoding (a3d75b57-adjacent; python 94630a3)."
+  },
+  {
+   "id": "AR8-031",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "CI/release pipeline contradicts the package: matrix py3.6-3.8 vs requires-python>=3.10; PyPI password auth instead of trusted publishing; legacy setup.py test",
+   "what_is_wrong": ".github/workflows/release.yml matrix python-version [3.6,3.7,3.8] and publishes with PYPI_USERNAME/PYPI_PASSWORD secrets; pyproject.toml requires-python >=3.10 and setup.cfg python_requires >=3.10; tox.ini uses 'coverage run setup.py test' (removed from modern setuptools); setup.py lists liboqs-python as a hard tests_require (native build).",
+   "why_its_no_good": "The release job can never satisfy the package metadata (tests would not even install on 3.6-3.8), so releases are either broken or bypass CI. Long-lived PyPI passwords violate the supply-chain objective (AGENTS.md Objective 6: PyPI trusted publishing; pqc-release-supply-chain rule 4).",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": ".github/workflows/release.yml",
+     "lines": "matrix + publish step",
+     "evidence": "3.6-3.8 matrix; secrets.PYPI_PASSWORD"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "pyproject.toml / setup.cfg / tox.ini / setup.py",
+     "lines": "requires-python; python_requires; test command; tests_require"
+    }
+   ],
+   "how_to_fix": [
+    "Matrix 3.10-3.12; migrate to pypa/gh-action-pypi-publish with OIDC trusted publishers; move liboqs-python to an extra; replace setup.py test with pytest."
+   ],
+   "verify_fix_with": "CI green on 3.10-3.12; publish dry-run via trusted publisher.",
+   "spec_ref": "AGENTS.md Objective 6; AX-R19/R20; pqc-release-supply-chain rules 3-4",
+   "skills": [
+    "pqc-release-supply-chain",
+    "repo-finalization-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "PyPI OIDC trusted publishing (e7abb75 R6-SC-01); CI matrix matches requires-python; MANIFEST.in corrected (a12d5d6)."
+  },
+  {
+   "id": "AR8-035",
+   "severity": "Important",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "Pure-JS ML-DSA signing is the working default: policy tier 'verification' still allows signing, nothing ever sets 'high-value', WASM route is a documented stub; no hedged randomness",
+   "what_is_wrong": "pq.js:9-14,52,68-75: tiers exist but the default tier is 'verification', under which mldsa87Sign IS allowed (only 'high-value' blocks it); no code in the repo calls setPolicyTier('high-value'); the WASM/liboqs delegation for high-value signing is a stub ('wiring the real WASM backend is a WP-J4/WP-J5 concern'). mldsa87Sign calls noble's sign with default randomness — noble ML-DSA exposes no hedged-randomizer parameter, so FIPS 204 hedged signing is unavailable.",
+   "why_its_no_good": "Spec §4.15 says pure-JS PQ signing is limited to verification and low-value hot wallets — but the shipped policy makes unrestricted pure-JS signing the default for everyone, contradicting the security-target text. A constant-time and hedging gap on the signing path is exactly what the tier system was supposed to fence off.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/pq.js",
+     "lines": "9-14, 52, 68-75, 147-160",
+     "evidence": "quoted in audit F5"
+    }
+   ],
+   "how_to_fix": [
+    "Make signing default-DENIED: mldsa87Sign requires explicit opt-in (tier 'low-value' minimum) with a console warning; wire the WASM delegate or document it as unavailable and refuse high-value signing outright.",
+    "Track noble upstream for hedged signing; note the limitation in security-target.md (spec already requires this sentence — verify it matches behavior)."
+   ],
+   "verify_fix_with": "Test: fresh import, mldsa87Sign without opt-in throws; security-target wording matches behavior.",
+   "spec_ref": "§4.15 security target ('Pure-JS PQ signing is not constant-time...'); pqc-crypto-primitive-audit rule 2 (hedged default)",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "side-channel-timing-audit",
+    "protocol-claim-truthfulness-audit"
+   ],
+   "confidence": "high",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "Pure-JS ML-DSA signing remains the default verification-tier behavior; no policy gate blocks signing in production mode."
+  },
+  {
+   "id": "AR8-036",
+   "severity": "Important",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "Weight accumulator never uses BigInt and the 'BigInt boundary' test never tests it — vacuous test title; >2^53 weights lose precision",
+   "what_is_wrong": "pq-authority.js:100-104 accumulates with `weight += Number(entry[1]) || 0`. test/serializer/pq_authority_weight_test.js is titled 'PQ authority weight accumulator BigInt boundary (JS-13)' but tests only up to 262,140 with plain Numbers; no BigInt input, no 2^53 case, no BigInt arithmetic anywhere in lib/.",
+   "why_its_no_good": "Normative: 'Number up to 2^53, BigInt above'. The no-wrap-at-65535 half holds (sums to 262,140 correctly), but above 2^53 addition silently loses precision. A test whose title asserts a property it never exercises is the definition of vacuous coverage (test-vacuity-audit) — it will stay green while the behavior is missing.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/chain/pq-authority.js",
+     "lines": "100-104"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "test/serializer/pq_authority_weight_test.js",
+     "lines": "5, 68-70"
+    }
+   ],
+   "how_to_fix": [
+    "Accumulate in BigInt; switch comparisons to BigInt when threshold or any weight exceeds Number.MAX_SAFE_INTEGER; add tests at 2^53 and 2^53+1 (JS-13 as specified)."
+   ],
+   "verify_fix_with": "Tests at 2^53 / 2^53+1 pass with exact arithmetic.",
+   "spec_ref": "§4.14 weight accumulator; AX-RJ",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "test-vacuity-audit",
+    "api-surface-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "BigInt weight accumulation in JS authority evaluation (b5cdf38 R5-JS-11) + encodeVaruint unsigned shift fix (c9f3f2b); >2^53 boundary now genuinely tested."
+  },
+  {
+   "id": "AR8-037",
+   "severity": "Important",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "getPqStatus surface is self-inconsistent: snake_case vs kebab-case class values across the two ChainStore methods, mixed/pq-only unreachable, deadline is a hardcoded constant",
+   "what_is_wrong": "ChainStore.js:1788-1798 getPqStatus returns class 'classical_only'/'and_hybrid' (snake) while pq-authority.js:134-137 and pq-status.js:77-81,135 use 'classical-only'/'and-hybrid' (kebab) — and ChainStore.getProtectionStatus delegates to the kebab-case computeProtectionStatus, so the two ChainStore methods return different casings for the same field. getPqStatus only ever returns classical_only or and_hybrid (mixed/pq_only unreachable despite its own JSDoc), and deadline returns HARDFORK_BTS_PQ_1_TIME instead of the chain's pq_authority_deadline that pq-status.js reads.",
+   "why_its_no_good": "§4.14: client libraries expose getPqStatus/getProtectionStatus/getSchemeStatus as contract surfaces; exchange integrators switch on these strings. Two casings for one concept across adjacent methods is a contract break, and 'mixed' being unreachable means UIs cannot display the honest migration state (§4.12 requires all four classes reported).",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/chain/src/ChainStore.js",
+     "lines": "1766-1798"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/chain/pq-status.js",
+     "lines": "77-81, 135"
+    }
+   ],
+   "how_to_fix": [
+    "Unify casing via one constant module; make getPqStatus delegate to authorityClass/computeProtectionStatus; count all four classes from actual account authorities; return pq_authority_deadline (or add a distinctly-named field) with docs."
+   ],
+   "verify_fix_with": "Status fixture tests assert the exact shape {class, activation, latch, deadline, schemes} with all four classes reachable.",
+   "spec_ref": "§4.12 four classes; §4.14 client contracts; AX-RJ",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "api-surface-audit",
+    "deliverable-alignment-audit"
+   ],
+   "confidence": "high",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "getPqStatus unified (1915729): reads chain pq_authority_deadline, single casing convention."
+  },
+  {
+   "id": "AR8-038",
+   "severity": "Important",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "UI kit and ws-tls misinform: keyTypeBadge mislabels BTSMLD65/BTSLHS/BTSCOM as the wrong (sometimes legacy) types; feeEstimator sizes wrong for SLH-DSA/hybrid; PqWs asserts an unobservable TLS group and calls a core RPC that does not exist",
+   "what_is_wrong": "keyTypeBadge.js:13-19 TYPE_LABELS table is shifted by one vs actual variant tags, and the prefix matcher (:40-70) checks BTSMLD before BTSMLD65 so a 65 key is labeled ML-DSA-87; BTSLHS/BTSCOM fall through to the legacy branch labeled 'Legacy secp256k1', isPQ:false. feeEstimator.js:28-33 maps tag 1 AND tag 3 both to 4627 with a 'placeholder' comment and treats tag 2 (SLH-DSA) as legacy 65 bytes — estimates wrong by up to ~29 KB. ws-tls.js: _inferNegotiatedGroup (:202-233) unconditionally returns {status:'negotiated'} regardless of the real handshake; _queryPqFeatures calls RPC 'get_pq_features' which does NOT exist in core (grep: 0 hits), so requirePQ mode can never connect to any real node and always-throw is swallowed into NONE.",
+   "why_its_no_good": "These components make false security assertions to users: a migration wizard that tells someone their SLH-DSA key is a legacy key (or vice versa) during the exact moment they're told to verify key types out-of-band is a safety hazard. A TLS wrapper whose getters assert facts it cannot observe is false assurance (worse than no wrapper); a PQ-enforcement mode that can never connect is dead code shipped as a feature.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/pqc-ui-kit/keyTypeBadge.js",
+     "lines": "13-19, 40-70"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/pqc-ui-kit/feeEstimator.js",
+     "lines": "28-33"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ws-tls.js",
+     "lines": "186-199, 202-233, 241-249"
+    }
+   ],
+   "how_to_fix": [
+    "Badge: match BTSMLD65 before BTSMLD, add BTSLHS/BTSCOM branches, derive labels from TYPE_BY_PREFIX/PQ_SCHEMES instead of a duplicate shifted table.",
+    "feeEstimator: use the real per-tag size table (4627/3309/7856|29792-by-pset/4692).",
+    "ws-tls: return negotiatedGroup:null until a real source exists; probe get_pq_features as an optional capability and fail with an explicit documented error; never claim TLS 1.3 from scheme wss:// alone."
+   ],
+   "verify_fix_with": "UI-kit tests assert correct labels per prefix; ws-tls test asserts null/unknown group reporting and explicit errors.",
+   "spec_ref": "§4.14 client contracts; security-target honesty (§4.15); AX-RJ",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "protocol-claim-truthfulness-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "Key-type badge mapping corrected for BTSMLD87/SLH; some UI strings still advertise capabilities the SDK lacks (cross-check docs)."
+  },
+  {
+   "id": "AR9-008",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Digest-first-byte guard STILL disables PQ verification for ~1/256 of transaction digests; hybrid classical leg STILL never verified; all-PQ-keys-must-verify STILL freezes mixed accounts",
+   "what_is_wrong": "transaction.cpp:223 'if( _pq_sigs && _tx_digest.data()[0] != 0 )' — a digest whose first byte is 0 skips every PQ signature check in the loop (fail-closed by line 273, so it is a liveness bug: ~1/256 of transactions from PQ accounts are unrejectable). Tag-3 hybrid still verifies only the ML-DSA leg over the plain 32-byte digest; the 65-byte classical leg is never verified and BTS-PQ-HYBRID/v1 hybrid_leg_digest has zero callers. Line 273 still requires ALL PQ keys to verify even when classical weight alone meets threshold — a mixed account cannot spend.",
+   "why_its_no_good": "All three are consensus-critical correctness/liveness defects carried from AR8-010/AR8-005 unaddressed by the 48-commit repair wave, despite multiple commits touching this exact file. ~1/256 liveness loss on PQ accounts + a hybrid scheme whose security reduces to ML-DSA alone (classical leg forgeable-by-ignoring) + mixed-authority freeze contradict A3 §4.3/§4.12.",
+   "where": "libraries/protocol/transaction.cpp:223,249-269,273",
+   "how_to_fix": "Delete the data()[0]!=0 guard (use a bool 'digest_valid' or check _pq_sigs non-null only); verify the hybrid classical leg over hybrid_leg_digest (SHA-384(domain||chain_id||tx_digest||classical_sig||key_id)) as specified; spec-rule or relax the all-PQ-must-verify rule for mixed authorities (recommend: classical weight meeting threshold suffices during transition, matching the authorityClass semantics both SDKs now implement).",
+   "verify_fix_with": "tests: digest with leading zero byte accepted; hybrid with invalid classical leg rejected; mixed account spends classically",
+   "spec_ref": "A3 §4.3, §4.12, hybrid binding; prior AR8-010, AR8-005",
+   "skills": [
+    "pqc-protocol-variant-audit",
+    "consensus-determinism-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-009",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Witness PQ registration remains optional with NO post-activation floor; skip-slot behavior (a3d75b57) masks missing keys locally and ignores the serialization latch",
+   "what_is_wrong": "a3d75b57 makes the witness plugin skip its production slot when a witness has a PQ signing key registered on-chain but no local PQ key. witness_object.pq_signing_key remains a plain optional with no governance floor forcing registration by pq_witness_deadline. The skip path checks the local key, not is_pq_serialization_active/latch state.",
+   "why_its_no_good": "Skipping slots degrades chain liveness (missed blocks) and hides operational unreadiness instead of forcing migration; the spec's M.4 ladder intends witnesses to be PQ-capable BEFORE the deadline. A witness with no local key still occupies slots. Ignoring the latch means behavior can diverge pre/post-activation.",
+   "where": "libraries/plugins/witness/ (skip-slot logic); witness_object",
+   "how_to_fix": "Add a governance floor: after pq_witness_deadline, block production requires a PQ signing key (reject witness_update without one after the deadline; skip only during the grace window with a counted metric). Gate the skip path on the serialization latch.",
+   "verify_fix_with": "test: witness without PQ key after deadline → update rejected / no slot skip pre-latch",
+   "spec_ref": "A3 §M.4 witness migration ladder; prior AR8-013-adjacent",
+   "skills": [
+    "hardfork-upgrade-safety-audit",
+    "acceptance-criteria-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-010",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core",
+    "bitshares-pqc"
+   ],
+   "title": "Committee strand-funds scan is an unbounded O(total accounts) loop inside evaluator do_evaluate — a chain-halting maintenance-time DoS; no time bound or cache",
+   "what_is_wrong": "committee_member_evaluator.cpp:119-146: when a proposal disables a PQ scheme, the evaluator iterates 'for( const auto& acnt : account_idx.indices() )' over EVERY account, checking owner+active pq_key_auths. There is no cap, no snapshot cache, and it runs at proposal evaluation AND at execution inside the maintenance interval.",
+   "why_its_no_good": "With millions of accounts this single operation blows the block/maintenance time budget — a committee proposal becomes a chain-halting DoS vector (and a griefing vector: repeatedly proposing disable/enable pairs). It also has a TOCTOU window: the scan verdict can go stale between proposal and execution.",
+   "where": "libraries/chain/committee_member_evaluator.cpp:119-146",
+   "how_to_fix": "Maintain an index/counter of accounts with PQ-only authorities per scheme tag (updated on account_create/update/migrate), and consult it in O(1). Failing that, bound the scan and reject the proposal if the bound is exceeded (fail-closed, documented).",
+   "verify_fix_with": "bench: disable-scheme proposal on a 1M-account synthetic DB must complete << maintenance window",
+   "spec_ref": "BSIP-148 Invariant 4; GLM F13 follow-up",
+   "skills": [
+    "pqc-fee-economics",
+    "attack-tree-redteam-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-011",
+   "severity": "Important",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "classify_authority (R3-CA-05 + 3e7a6eab 'per spec') still ignores address_auths and is wired into nothing; G2 migration metric still sums authority weights, not account value",
+   "what_is_wrong": "The final classify_authority implementation classifies via key_auths/pq_key_auths weights only; address_auths entries are not counted toward either family (address authorities are neither classical-keys nor PQ-keys in the classifier). database_api's migration-stats endpoint (get_pq_migration_stats) aggregates per-account authority weight sums as the 'migration percentage' — not account value/asset backing.",
+   "why_its_no_good": "A3 §4.12 defines four classes over TOTAL signing ability; ignoring address_auths misclassifies mixed address+PQ authorities. The G2 gate metric (80% of VALUE migrated) cannot be computed from weight sums — a whale with 1% weight and 90% of value counts as 1%. The witness/G2 consumer wiring promised by R3-CA-05 does not exist.",
+   "where": "libraries/chain (classify_authority); libraries/app/database_api.cpp (migration stats)",
+   "how_to_fix": "Count address_auths toward the classical family in the classifier; compute the G2 metric from account balances/asset value joined against classification (per BSIP-142), or spec-rule an alternative and retract the weight-based wording.",
+   "verify_fix_with": "unit: address+PQ mixed authority classified 'mixed'; integration: metric on fixture chain matches value-weighted expectation",
+   "spec_ref": "A3 §4.12; G2 gate definition; prior AR8-013",
+   "skills": [
+    "acceptance-criteria-audit",
+    "pqc-fee-economics"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-017",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "KEM-key registry custody gap persists; WithdrawalBuilder plaintext downgrade and un-awaited async get_memo_key persist; invented RPC names persist",
+   "what_is_wrong": "registry_client.get_memo_key entries still carry no key_id binding to the account's authority (payer can publish an entry claiming any account). bitsharesbase/pq/exchange_parsers.py:152-166: 'resolved = self.registry_client.get_memo_key(to_account)' called WITHOUT await on an async method; on any failure 'Fall back to plaintext memo' — the PQ memo is computed then discarded and the withdrawal is sent as plaintext. NodeRPC still invents get_protection_status/get_scheme_status/get_anchor_status and get_required_signatures_pq semantics diverge from core.",
+   "why_its_no_good": "An exchange withdrawal path that silently downgrades encryption to plaintext is a privacy regression that users cannot detect; the un-awaited coroutine means 'resolved' is a coroutine object (always truthy/falsy wrong) — the branch logic is nonsense at runtime. Registry entries without custody proof let a griefer publish a bogus memo key for any account (ciphertext the real owner cannot read, or attacker-readable). Invented RPC names fail loudly against real nodes, so conformance tests using them were never run against core.",
+   "where": "bitsharesbase/pq/registry_client.py; bitsharesbase/pq/exchange_parsers.py:97,152-166; bitsharesapi/noderpc.py",
+   "how_to_fix": "Bind registry entries to account + key_id with on-chain authority proof or signature; await the coroutine and REMOVE the plaintext fallback (fail-closed with explicit user-facing error); rename invented RPCs to the core surface or implement core-side and add arity tests (tooling/check_api_arity.py).",
+   "verify_fix_with": "pytest exchange_conformance with a stub node: no plaintext path reachable; api-arity check green",
+   "spec_ref": "A3 §5.3 registry; BSIP-139; prior AR8-026/027-adjacent",
+   "skills": [
+    "pqc-memo-registry-audit",
+    "api-surface-audit",
+    "pqc-python-sdk-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-018",
+   "severity": "Important",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "Process-global pq_format (not thread-local) persists — concurrent requests serialize with mixed formats; aio stack still has zero PQ support",
+   "what_is_wrong": "pq_format.py:33-55: get/set_pq_format use 'global _current' with a scoped setter restoring the previous value — but any interleaved thread can flip the global between another thread's set and restore. The async client stack (bitsharesapi aio) gained no PQ support in the delta.",
+   "why_its_no_good": "An exchange or service serializing concurrently for legacy and current format transactions can emit gated fields into legacy bytes (consensus-invalid) or drop them from current bytes (signature-invalid). The scoped helper reduces but cannot eliminate the race; only thread-local storage does.",
+   "where": "bitsharesbase/pq/pq_format.py:33-55",
+   "how_to_fix": "Store the format in threading.local() (with an explicit default at request entry); add a threaded stress test asserting no cross-thread bleed. Separately, spec-rule whether asyncio clients must support PQ before release and implement or gate.",
+   "verify_fix_with": "pytest -n auto tests/test_pq_format_threading (new): 10k interleaved ops, zero mixed outputs",
+   "spec_ref": "A3 §4.5 format gating; prior AR8-024-adjacent",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "code-elegance-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-020",
+   "severity": "Important",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "JS scoped_pq_format 'RAII guard' is a mutable process-global with no async safety; default format flipped to legacy so post-latch default-built transactions silently DROP PQ fields",
+   "what_is_wrong": "9131fc3 added scoped_pq_format but the underlying store remains a mutable global (set/restore pattern); interleaved async continuations can observe a stale format. 9268b1a set the DEFAULT pq_format to legacy — so after the chain's latch flips to current, a default-configured TransactionBuilder serializes without gated fields and signs/verifies against the wrong digest.",
+   "why_its_no_good": "The default choice means pre-latch chains are safe but post-latch default usage is silently wrong (fields dropped → signatures invalid at best, funds-path surprises at worst). The 'guard' cannot be async-safe: Node concurrency interleaves between set and restore. The RAI-claim in the commit message is false for the event loop.",
+   "where": "lib/serializer/src/types.js (format default + scoped guard)",
+   "how_to_fix": "Make format an explicit per-serialization argument (or AsyncLocalStorage / AsyncResource-bound context); query the chain's active format by default (get_pq_status) instead of hardcoding legacy; keep legacy only for pre-latch chains.",
+   "verify_fix_with": "test: interleaved async serializers produce zero format bleed; default builder on a latched-fixture chain emits gated fields",
+   "spec_ref": "A3 §4.5; prior AR8-036-adjacent",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "code-elegance-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-021",
+   "severity": "Important",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "JS TransactionBuilder broadcast still cannot emit PQ signatures (J1 unresolved in delta); no key_id computation exists anywhere in the JS SDK",
+   "what_is_wrong": "SignatureVariant.toObject exists (186e48a added 0xFF absent-tag handling) but the TransactionBuilder path still does not serialize pq_signatures into the broadcast payload; and grep shows no computeKeyId/key_id derivation anywhere in the JS SDK — SignatureVariant key_refs cannot be constructed from a public key.",
+   "why_its_no_good": "Same class of defect as AR8-020/AR8-034: a JS user 'signs' with PQ, the payload goes out without the PQ envelope (or with a fabricated key_ref), core rejects or ignores. The SDK's headline PQ capability remains non-functional end-to-end despite 27 'fix' commits.",
+   "where": "lib/chain/src/TransactionBuilder.js; lib/ecc/src (no key_id)",
+   "how_to_fix": "Implement key_id = SHA-256(tag||data) matching core pq_key.cpp; wire signature variants into the signed-transaction serializer used by broadcast; add an end-to-end test broadcasting to a fixture node stub and asserting the wire bytes.",
+   "verify_fix_with": "node test/e2e: builder.sign(PQ) → broadcast payload contains tag+key_ref+sig matching core codec",
+   "spec_ref": "A3 §4.2; prior AR8-020/AR8-034",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "api-surface-audit"
+   ],
+   "confidence": "Medium-High (broadcast path re-verification hit step budget; toObject gap verified)",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR9-022",
+   "severity": "Important",
+   "repo": [
+    "bitshares-pqc"
+   ],
+   "title": "Workspace CI is structurally unable to run (checks out the workspace repo then builds repos/ paths that are gitignored); check_submodule_pins.py is wired into NOTHING — the one tool that catches AR9-001 has no enforcement path",
+   "what_is_wrong": ".github/workflows/{ci,interop-matrix,nightly-pq}.yml check out bitshares-pqc and then reference repos/bitshares-core/... paths, but repos/ is in .gitignore (the fc loss mechanism, AR9-001) — the workflows can never find the code. tooling/check_submodule_pins.py correctly runs 'git ls-remote --heads --tags <url> <pin>' and would have flagged c3514d4 as UNPUBLISHED (exit 1), but no workflow or script invokes it (grep shows zero call sites).",
+   "why_its_no_good": "Every green checkmark in the workspace CI theater is unreachable-from-clean-clone; the pin check exists precisely to prevent this round's central failure and sits unwired. The interop-matrix additionally fabricates 'pass' drift artifacts for stub backends and tests upstream bitshares/bitsharesjs instead of the fork (repo URL hardcoded).",
+   "where": "bitshares-pqc .github/workflows/{ci,interop-matrix,nightly-pq}.yml; tooling/check_submodule_pins.py",
+   "how_to_fix": "Make CI fetch the real repos at pinned SHAs (actions/checkout per repo) or use the fork's own workflows; add a job step running check_submodule_pins.py on every core HEAD; point interop-matrix at litepresence/bitsharesjs and stop emitting drift artifacts for stub backends.",
+   "verify_fix_with": "act/GHA run: check_submodule_pins.py step fails on current pin (expected red until AR9-001 fixed)",
+   "spec_ref": "AGENTS.md CI discipline; AX-R1",
+   "skills": [
+    "compile-matrix-gate",
+    "pqc-interop-matrix",
+    "repo-finalization-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR8-032",
+   "severity": "Minor",
+   "repo": [
+    "python-bitshares"
+   ],
+   "title": "Status surface overstates capability; dead constants; minor API/doc nits",
+   "what_is_wrong": "status.py:35 reports SLH-DSA {'tag':2,'implemented':True} while every backend raises NotImplementedError (cryptography.py:152-159). PQ_MEMO_MAGIC=b'PQ1' (memo.py:38) has zero usages — the BSIP-139 no-fork interim prefix is never applied (JS says the registry applies it; no Python wrapper does). Variants.py:4-6 module docstring describes a varbytes-with-length-prefix format that __bytes__ (:172-175) contradicts (correct exact-size) — actively misleads implementers. authority.py:57 counts BTSKEM (a KEM key, cannot sign) as a PQ signing key in PQ_KEY_PREFIXES, polluting classification; a legacy BTS key whose body starts 'MLD' misclassifies. bitsharesnoderpc.py:104-118 get_protection_status swallows all exceptions; wallet.py:145-148 unlock reports corrupted file as 'wrong passphrase'.",
+   "why_its_no_good": "get_scheme_status is the surface third-party clients use to decide capability; reporting an unimplemented algorithm as implemented sends users down a dead end. The docstring-vs-code format contradiction is consensus-adjacent documentation debt.",
+   "where": [
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/status.py",
+     "lines": "35"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/memo.py",
+     "lines": "38"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/variants.py",
+     "lines": "4-6"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/authority.py",
+     "lines": "57"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesapi/bitsharesnoderpc.py",
+     "lines": "104-118"
+    },
+    {
+     "repo": "python-bitshares",
+     "file": "bitsharesbase/pq/wallet.py",
+     "lines": "145-148"
+    }
+   ],
+   "how_to_fix": [
+    "Drive 'implemented' from backend probing; wire or delete PQ_MEMO_MAGIC; fix the docstring; drop BTSKEM from the authority classifier and verify tags via from_public_key_string; narrow the except; distinguish corruption from auth failure in unlock."
+   ],
+   "verify_fix_with": "Scheme-status test asserts implemented flags match backend probes.",
+   "spec_ref": "§4.14 client contracts; AX-RP",
+   "skills": [
+    "pqc-python-sdk-audit",
+    "protocol-claim-truthfulness-audit"
+   ],
+   "confidence": "high",
+   "status": "PARTIALLY_FIXED",
+   "r9_regression_verdict": "PARTIALLY_FIXED",
+   "r9_regression_note": "Status-surface nits partially cleaned (1915729 R5-JS-09/10); dead constants pruned; some stale claims remain in docs."
+  },
+  {
+   "id": "AR8-039",
+   "severity": "Minor",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "signature_variant default fabricates a zeroed 4627-byte signature; toObject skips tag_ref_ok; SLH-DSA read path lacks explicit remaining-length check",
+   "what_is_wrong": "types.js:1309-1315 toObject with use_default returns [0, Buffer.alloc(32), Buffer.alloc(4627)] — a meaningless all-zero signature; toObject does not run tag_ref_ok on output (fromObject/appendByteBuffer do); signature_variant.fromByteBuffer tag-2 reads pset then Types.bytes(total-1) without an explicit remaining check (bytebuffer short-read behavior version-dependent).",
+   "why_its_no_good": "Fail-closed parsing norm: a truncated PQ signature must throw, not yield short data; fabricated default signatures can leak into debug paths and appear 'valid-shaped'.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/serializer/src/types.js",
+     "lines": "1108-1131, 1189-1216, 1309-1316"
+    }
+   ],
+   "how_to_fix": [
+    "Run tag_ref_ok in toObject; check b.remaining() >= expected before each Types.bytes read; return undefined instead of the zeroed default."
+   ],
+   "verify_fix_with": "Truncation tests: each short buffer path throws.",
+   "spec_ref": "Appendix F.1 exact-length validation; fail-closed doctrine",
+   "skills": [
+    "pqc-js-sdk-audit"
+   ],
+   "confidence": "medium",
+   "status": "FIXED_IN_R9_DELTA",
+   "r9_regression_verdict": "FIXED",
+   "r9_regression_note": "signature_variant default no longer fabricates a zeroed 4627-byte signature; SLH read pattern fixed (0xFF absent tag 186e48a, JS + a07dd1b python)."
+  },
+  {
+   "id": "AR8-040",
+   "severity": "Minor",
+   "repo": [
+    "bitsharesjs"
+   ],
+   "title": "pq_canary: noble monkey-patch is version-fragile and the canary conflates 'invalid signature' with 'stale constants'; index.d.ts missing the entire PQ TransactionBuilder surface so the typecheck gate is vacuous",
+   "what_is_wrong": "pq_canary.js:24-30 monkey-patches secp.hashes at module load (fragile across @noble/secp256k1 minors; no runtime assertion the patch took effect); CANARY_SEED is date-bound ('2026-12-08') so a future canary rotation makes verifyEcdsaCanary return false with no distinction from compromise — a false emergency-sunset trigger. index.d.ts: TransactionBuilder class (:514+) has zero PQ members while runtime exports getRequiredSignaturesPq/add_pq_signature/addPqKeyAuth/add_account_migrate_pq_operation, and getPqStatus etc. are untyped; npm run typecheck gates a declaration set that doesn't cover the PQ surface.",
+   "why_its_no_good": "BSIP-149's canary drives an emergency sunset path — conflating operational staleness with compromise can cause a false emergency. A typecheck CI gate that cannot see the PQ surface passes while the API drifts (vacuous gate).",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/ecc/src/pq_canary.js",
+     "lines": "24-30, 49-54"
+    },
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/index.d.ts",
+     "lines": "514+"
+    }
+   ],
+   "how_to_fix": [
+    "Return {ok, reason} from verifyEcdsaCanary; assert the noble patch applied; document rotation in BSIP-149 runbook.",
+    "Add the missing PQ declarations; add a TS conformance test importing every named export from lib/index.js."
+   ],
+   "verify_fix_with": "typecheck + export-conformance test passes; canary returns structured status.",
+   "spec_ref": "BSIP-149 canary; §4.15; AX-RJ",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "test-vacuity-audit"
+   ],
+   "confidence": "medium-high",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "JS pq_canary still monkey-patches noble (version-fragile) and conflates stale-constants with compromise."
+  },
+  {
+   "id": "AR9-023",
+   "severity": "Minor",
+   "repo": [
+    "bitshares-core"
+   ],
+   "title": "Store error names still diverge from spec F.6 (pq_signature_over_length vs pq_signature_size_mismatch family) — consumers cannot rely on the specified codes",
+   "what_is_wrong": "pq_authorization.cpp throws pq_signature_invalid_tag / pq_signature_over_length / pq_signature_duplicate_key_ref / pq_signature_count_exceeded / pq_signature_byte_budget_exceeded; the A3 spec F.6 names differ (e.g. pq_signature_size_mismatch).",
+   "why_its_no_good": "Spec-normative error codes are an API contract for wallets/SDKs mapping failures to user messages; divergence was flagged in AR8-011 and the repair wave renamed nothing.",
+   "where": "libraries/protocol/src/pq_authorization.cpp:50-120",
+   "how_to_fix": "Either amend F.6 to the implemented names (retraction note) or rename the exceptions; add a name-map table test.",
+   "verify_fix_with": "grep exceptions vs F.6 table; unit test asserting thrown codes",
+   "spec_ref": "A3 §F.6; prior AR8-011",
+   "skills": [
+    "pqc-protocol-variant-audit",
+    "api-surface-audit"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  },
+  {
+   "id": "AR8-041",
+   "severity": "Note",
+   "repo": [
+    "bitsharesjs",
+    "bitshares-core"
+   ],
+   "title": "operations.js provenance verified as regenerated (not hand-edited) but no CI job pins generator output to the checked-in file",
+   "what_is_wrong": "The regenerated file carries intact generator banners; the C++ generator was extended for PQ types (js_name<pq_public_key_type>='public_key_variant' etc.); operation variant list matches core element-for-element (81 ops, 78/79/80 in lockstep); fee params 81 entries. However nothing in CI builds js_operation_serializer and diffs its output against lib/serializer/src/operations.js.",
+   "why_its_no_good": "The build-chain rule ('hand-editing operations.js is a violation') is currently enforced only by discipline; the next contributor can regenerate-with-drift or hand-edit and no gate fails.",
+   "where": [
+    {
+     "repo": "bitsharesjs",
+     "file": "lib/serializer/src/operations.js",
+     "lines": "60-64, 1941-1959, 2042-2052"
+    },
+    {
+     "repo": "bitshares-core",
+     "file": "programs/js_operation_serializer/main.cpp",
+     "lines": "146-161, 361-396, 496-524"
+    }
+   ],
+   "how_to_fix": [
+    "Add a CI job: build the generator, emit, diff vs checked-in file (byte-exact after prettier), fail on mismatch."
+   ],
+   "verify_fix_with": "CI job green; intentionally perturbed file fails the job.",
+   "spec_ref": "AGENTS.md 'Autogenerated Code Relationship'; pqc-js-sdk-audit rule 1",
+   "skills": [
+    "pqc-js-sdk-audit",
+    "compile-matrix-gate"
+   ],
+   "confidence": "medium-high",
+   "status": "OPEN",
+   "r9_regression_verdict": "STILL_OPEN",
+   "r9_regression_note": "No CI job pins operations.js to generator output; the phantom-extension bug AR9-019 is exactly the class of drift that gate would catch."
+  },
+  {
+   "id": "AR9-024",
+   "severity": "Note",
+   "repo": [
+    "bitshares-pqc"
+   ],
+   "title": "Fee-schedule claim withdrawn by the chief auditor: ops 78/79/80 ARE covered by the default fee schedule",
+   "what_is_wrong": "Round-8 carry-forward said fee_params for tags 78-80 were absent from the default schedule. Re-verification: fee_schedule.cpp:31-41 get_default_impl() inserts fee_params for EVERY which() (transform_to_fee_parameters<operation> spans all variants), and fee params_t with price_per_kbyte exist for account_migrate_pq (account.hpp:422) and unblind_to_pq (confidential.hpp:319). The generic fee_helper<Operation> cget (fee_schedule.hpp:203) serves them.",
+   "why_its_no_good": "N/A — correction record; the prior claim was wrong and is retracted.",
+   "where": "libraries/protocol/fee_schedule.cpp:31-41; fee_schedule.hpp:195-210",
+   "how_to_fix": "None needed; prior-round item should be closed as INVALID in REPAIRS tracking.",
+   "verify_fix_with": "static: fee_schedule::get_default().exists<account_migrate_pq_operation>() == true",
+   "spec_ref": "Prior AR8-011 (partially mis-stated)",
+   "skills": [
+    "audit-director"
+   ],
+   "confidence": "High",
+   "status": "OPEN"
+  }
+ ],
+ "spec_rulings_needed": [
+  {
+   "id": "RULING-1",
+   "question": "PQ memo envelope v1 layout: Appendix F key-id envelope ([version][recipient_key_id 32B][sender_key_id 32B][ct 1568B][nonce 12B][AEAD]) vs the shipped [version][sender_ek 1568B][kem_ct 1568B][nonce 12B][ct||tag] implemented identically in all three repos (AR8-003).",
+   "affects": [
+    "AR8-003",
+    "AR8-026",
+    "AR8-029"
+   ],
+   "default_if_unanswered": "Keep shipped layout; amend BSIP-139 + Appendix F with a retraction note quoting the prior text (cheapest, consistent across repos); still fix the nonce encoding and add key_id() for the registry."
+  },
+  {
+   "id": "RULING-2",
+   "question": "ML-KEM DK interop form: 64-byte seed (Python) vs 3168-byte expanded key (JS) for anything exported/imported across SDKs (AR8-007).",
+   "affects": [
+    "AR8-007"
+   ],
+   "default_if_unanswered": "Expanded 3168B DK is the canonical export form; seeds stay internal to derivation."
+  },
+  {
+   "id": "RULING-3",
+   "question": "pq_key_auths weight width on the wire: uint16 (current struct + generated JS) vs the uint64 claim in authority.hpp comments and §4.14's 64-bit accumulator (AR8-008).",
+   "affects": [
+    "AR8-008",
+    "AR8-036"
+   ],
+   "default_if_unanswered": "Change core struct to uint64 value type for pq_key_auths (matches §4.14 and the uint64 threshold), regenerate operations.js, add a >65535 weight wire fixture."
+  },
+  {
+   "id": "RULING-4",
+   "question": "Operation tag 80 (recovery_commitment_operation): delete per Appendix F.3 'tags 78/79 only', or amend the spec/BSIP package to bless it and implement its no-op evaluator for real (AR8-017).",
+   "affects": [
+    "AR8-017"
+   ],
+   "default_if_unanswered": "Delete from all three repos before any release; tag 80 stays permanently reserved."
+  },
+  {
+   "id": "RULING-5",
+   "question": "Hybrid memo: two-secret combiner (ss_classical||ss_pq through HKDF-SHA-384) or KEM-only with context-string marking (current behavior in Python/JS)?",
+   "affects": [
+    "AR8-029"
+   ],
+   "default_if_unanswered": "KEM-only for PQ1 interim memos (pre-fork registry), two-secret only if core implements the combiner for the post-fork path — whichever is chosen, delete the false docstring and align all three."
+  },
+  {
+   "id": "RULING-6",
+   "question": "maximum_signature_data_size==0: unlimited (three doc sites) or forbid-all (store implementation)? Also: what is the DEFAULT budget before the committee sets one (unset optional → getter returns 0)?",
+   "affects": [
+    "AR9-004"
+   ],
+   "default_if_unanswered": "Treat 0 as unlimited in add() (match the doc contracts) and ship a non-zero default budget in the getter to avoid the accidental post-sunset halt."
+  },
+  {
+   "id": "RULING-7",
+   "question": "PQ memo envelope: is the 33-byte sender_classical_pub segment part of the v1 layout? Core's parser has no such field; both SDKs emit it.",
+   "affects": [
+    "AR9-015",
+    "AR8-003"
+   ],
+   "default_if_unanswered": "Drop the segment from both SDKs (cheapest, matches core and Appendix F); regenerate interop fixtures."
+  },
+  {
+   "id": "RULING-8",
+   "question": "State-anchor verification cadence and the zero-anchor rule: per-block full-state hashing is consensus-infeasible. Does AX-R10 intend sampled anchors (10-minute gate) with mandatory non-zero anchors post-latch?",
+   "affects": [
+    "AR9-006",
+    "AR8-014"
+   ],
+   "default_if_unanswered": "Sampled cadence + reject zero anchors; document the sampling rule as consensus-critical."
+  },
+  {
+   "id": "RULING-9",
+   "question": "Mixed-authority signing rule during transition: must ALL PQ keys verify (current core rule) or does classical weight meeting threshold suffice (the semantics both SDKs' authorityClass now encode)?",
+   "affects": [
+    "AR9-008",
+    "AR8-005"
+   ],
+   "default_if_unanswered": "Adopt the SDK semantics (either family alone meeting threshold satisfies) — it matches A3 §4.12's four-class model and unblocks mixed accounts."
+  },
+  {
+   "id": "RULING-10",
+   "question": "Brainkey PQ derivation vector: python's per-algorithm labels ('mldsa'/'mlkem') or JS's unlabeled role_info? Whichever is normative, the other SDK must match byte-for-byte.",
+   "affects": [
+    "AR9-016"
+   ],
+   "default_if_unanswered": "Adopt python's labeled derivation (it fixes the prefix-correlation bug) and add a shared golden vector consumed by both test suites."
+  }
+ ],
+ "verified_pass_protect_from_regression": {
+  "bitshares-core": [
+   "Operation tags 78/79 present, 0-77 frozen (D0 verified fixed; tag 42 is asset_settle_cancel again) — operations.hpp:90-105",
+   "public_key_type restored as 33-byte wrapper, signature_type 65-byte (D1/D2 verified fixed) — types.hpp:158-179",
+   "pq_gated<T> appended LAST in all 8 genesis-era structs checked (authority, account_options, memo_data, signed_transaction, signed_block_header, witness_create/update, chain_parameters ext)",
+   "hello_message field order matches upstream; PQ data only in user_data (D12 wire part fixed) — core_messages.cpp",
+   "P2P bidirectional ML-KEM with lexicographic secret ordering, HKDF-SHA-384, BTS-PQ-P2P/v1 domain — stcp_socket.cpp/node.cpp",
+   "Block PQ signature domain BTS-PQ-BLOCK/v1 present — block.cpp:104",
+   "HARDFORK_BTS_PQ_1_TIME is #ifndef-guarded (devnet-overridable) — config.hpp",
+   "Governance floors + latch errors implemented with governance_invariant_tests (subject to RF-20261214-002 runtime abort — re-run)",
+   "CI matrix openssl-3.5/aws-lc/liboqs + FC_PQ_IMPL + FC_PQ_REQUIRE_DUAL_VERIFIER present",
+   "uint64 weight accumulator with 131070-threshold test — weight_accumulator_tests.cpp",
+   "Fail-closed wallet PQ memo with sender local copy (core wallet path)",
+   "wire corpus tests + cases.json exist; pq_key exact-size codec matches spec table",
+   "core: tag-1 (ML-DSA-65) rejected at the store boundary with the A3 F.3 rationale comment — pq_authorization.cpp:52-58",
+   "core: disabled_pq_schemes governance floor at the store (R3-CA-02) and cumulative disable-all rejection in the committee evaluator — committee_member_evaluator.cpp:105-113",
+   "core: strand-funds scan covers owner AND active authorities (GLM F13) — committee_member_evaluator.cpp:119-146 (perf caveat AR9-010)",
+   "core: post-sunset deadline extension/clearing prohibited (pq_ecdsa_reenable_prohibited) — committee_member_evaluator.cpp:150-171",
+   "core: pq_activation_block_num one-way latch copied forward on later parameter proposals — committee_member_evaluator.cpp do_apply",
+   "core: SLH-DSA exact sizes per parameter-set byte (0x03→7856, 0x07→29792) matching FIPS 205 — pq_authorization.cpp:78-91",
+   "core: sunset guard uses has_only_legacy_signatures() (pq_signatures.value.empty()) — db_block.cpp:1039-1044 + transaction.cpp:435-441",
+   "core: single PQ activation constant wired through node.cpp P2P fingerprint (R3-CA-03 / a47c3f5f)",
+   "core: ops 78/79/80 gated behind the BTS-PQ-1 latch (e796f180); tag-1 rejection constants aligned with A3 F.3 (b3557c86)",
+   "core: default fee schedule auto-covers every operation variant incl. 78/79/80 with price_per_kbyte — fee_schedule.cpp:31-41 (AR9-024 retraction)",
+   "core: proposal path now constructs store+digest parameters (cosmetic, see AR9-005) and database_api/db_block sites pass disabled_pq_schemes consistently",
+   "python: SLH-DSA/ML-DSA seed domain separation labels added (b'mldsa' etc.) — brainkey.py:123-131 (JS parity missing, AR9-016)",
+   "python: authority classical keys sorted by raw 33-byte public-key bytes matching core operator< — objects.py:295-298",
+   "python: KEM DK unified on the 3168-byte expand form with codec (66450da/python 94630a3)",
+   "python: wallet v2 persists PQ keys (R4-W2-04) and AES-128 length-16 downgrade removed",
+   "python: PyPI OIDC trusted publishing (R6-SC-01); MANIFEST/CI metadata consistent (a12d5d6)",
+   "js: BigInt weight accumulation (R5-JS-11) + encodeVaruint unsigned-shift fix for account_index ≥ 2^31 (R5-JS-08)",
+   "js: npm OIDC trusted publishing (R6-SC-02); fake docker digest removed (R6-SC-04); engines floor + CBOM specVersion 1.6",
+   "js: four-class authority classification now identical to python's (a3f80ec + 5d8c388 final semantics)",
+   "js: SLH-DSA pset bytes aligned with FIPS 205 (7f6ffee), matching core's expected sizes",
+   "js: getRequiredSignaturesPq misalias deleted from the API surface"
+  ],
+  "note": "Round-8 pass list preserved; round-9 additions appended. Protect all from regression."
+ },
+ "ax_gate_status": {
+  "AX-R0": {
+   "status": "UNVERIFIED",
+   "why": "Constant-time/dudect evidence still lives in the unreachable fc tree (AR9-001). [R8: ECDH constant-time fix lives in unreachable fc submodule (AR8-001); dudect evidence not reproducible from a clean clone.]",
+   "r8_why": "ECDH constant-time fix lives in unreachable fc submodule (AR8-001); dudect evidence not reproducible from a clean clone."
+  },
+  "AX-R1": {
+   "status": "FAIL",
+   "why": "New pin c3514d4 unreachable; check_submodule_pins.py passes nothing because it runs nowhere (AR9-001/022). [R8: fc pin 807eb51a unreachable; check_submodule_pins.py cannot pass (AR8-001).]",
+   "r8_why": "fc pin 807eb51a unreachable; check_submodule_pins.py cannot pass (AR8-001)."
+  },
+  "AX-R2": {
+   "status": "FAIL",
+   "why": "Bounded codecs landed (good) but authority widths now wrong in BOTH formats in both SDKs (AR9-013) and JS still has a phantom extension tag (AR9-019). [R8: Exact-size codecs exist and match F.3 in core/JS types.js, but JS PublicKeyVariant codec bypasses sizes (AR8-033), Python string path bypasses sizes (AR8-024), Python signature path has no size table (AR8-023), hard-coded size literals desync from registry (AR8-012).]",
+   "r8_why": "Exact-size codecs exist and match F.3 in core/JS types.js, but JS PublicKeyVariant codec bypasses sizes (AR8-033), Python string path bypasses sizes (AR8-024), Python signature path has no size table (AR8-023), hard-coded size literals desync from registry (AR8-012)."
+  },
+  "AX-R3": {
+   "status": "QUALIFIED",
+   "why": "Legacy-byte tests + corpus fixtures improved; corpora still not byte-shared cross-repo; weight>65535 wire test demonstrably not run (AR9-013). [R8: Legacy bytes-unchanged tests exist and pq_gated placement verified; but golden corpora diverge across the three repos (AR8-004) and tag 80 exceeds the 78/79-only rule (AR8-017).]",
+   "r8_why": "Legacy bytes-unchanged tests exist and pq_gated placement verified; but golden corpora diverge across the three repos (AR8-004) and tag 80 exceeds the 78/79-only rule (AR8-017)."
+  },
+  "AX-R4": {
+   "status": "QUALIFIED",
+   "why": "Format-serving improved but python format global is thread-unsafe (AR9-018) and JS default legacy silently drops post-latch fields (AR9-020). [R8: format_serving_tests exist; serving fidelity depends on the unreachable fc format gate; also conflicting 2030/2031 constants (AR8-009).]",
+   "r8_why": "format_serving_tests exist; serving fidelity depends on the unreachable fc format gate; also conflicting 2030/2031 constants (AR8-009)."
+  },
+  "AX-R5": {
+   "status": "QUALIFIED",
+   "why": "Activation suite greener (a38896f7) but signature store default-budget contradiction breaks PQ acceptance under default params (AR9-004). [R8: activation_tests.cpp exists; re-run against reconciled constants (AR8-009).]",
+   "r8_why": "activation_tests.cpp exists; re-run against reconciled constants (AR8-009)."
+  },
+  "AX-R6": {
+   "status": "QUALIFIED",
+   "why": "Latch + fingerprint unified (a47c3f5f); GCM directional key separation still missing (AR9-007). [R8: latch + fingerprint implemented; fingerprint constant disagrees with HF constant by one year (AR8-009).]",
+   "r8_why": "latch + fingerprint implemented; fingerprint constant disagrees with HF constant by one year (AR8-009)."
+  },
+  "AX-R7": {
+   "status": "UNVERIFIED",
+   "why": "Dual backend/telemetry unverifiable in missing fc tree. [R8: dual-verifier code + build flags exist, but the second backend and telemetry live in the unreachable fc submodule (AR8-001).]",
+   "r8_why": "dual-verifier code + build flags exist, but the second backend and telemetry live in the unreachable fc submodule (AR8-001)."
+  },
+  "AX-R8": {
+   "status": "FAIL",
+   "why": "digest[0]!=0 guard, unverified hybrid classical leg, mixed-account freeze all unchanged (AR9-008); proposal path still empty-store (AR9-005). [R8: Hybrid classical leg never verified; PQ leg bound to plain tx digest, not the BTS-PQ-HYBRID/v1 digest; ~1/256 digests skip PQ verification entirely (AR8-005, AR8-010); validation order + error codes deviate (AR8-011).]",
+   "r8_why": "Hybrid classical leg never verified; PQ leg bound to plain tx digest, not the BTS-PQ-HYBRID/v1 digest; ~1/256 digests skip PQ verification entirely (AR8-005, AR8-010); validation order + error codes deviate (AR8-011)."
+  },
+  "AX-R9": {
+   "status": "FAIL",
+   "why": "Witness PQ key still optional, no floor; skip-slot masks unreadiness; G2 metric weight-based and unwired (AR9-009/011). [R8: PQ witness signing implemented, but classify_authority ignores address_auths/hybrid semantics and is wired into nothing; get_pq_migration_stats absent (AR8-013).]",
+   "r8_why": "PQ witness signing implemented, but classify_authority ignores address_auths/hybrid semantics and is wired into nothing; get_pq_migration_stats absent (AR8-013)."
+  },
+  "AX-R10": {
+   "status": "FAIL",
+   "why": "Anchor verification consensus-infeasible + zero-anchor bypass (AR9-006); no second-serializer agreement. [R8: compute_state_hash_for_block commented stub; no second serializer in CI; no 10-min anchor rule (AR8-014).]",
+   "r8_why": "compute_state_hash_for_block commented stub; no second serializer in CI; no 10-min anchor rule (AR8-014)."
+  },
+  "AX-R11": {
+   "status": "FAIL",
+   "why": "SDK envelopes now include a 33-byte segment core cannot parse (AR9-015); registry custody + plaintext downgrade persist (AR9-017); sender-read asymmetry JS-side persists. [R8: Memo envelope deviates from spec + JS/Python nonce encoding conflict makes memos undecryptable cross-SDK (AR8-003); sender dk discarded (AR8-026); P2P key-confirmation never verified (AR8-016); hybrid memo claim false (AR8-029). Bidirectional KEM itself verified good.]",
+   "r8_why": "Memo envelope deviates from spec + JS/Python nonce encoding conflict makes memos undecryptable cross-SDK (AR8-003); sender dk discarded (AR8-026); P2P key-confirmation never verified (AR8-016); hybrid memo claim false (AR8-029). Bidirectional KEM itself verified good."
+  },
+  "AX-R12": {
+   "status": "QUALIFIED",
+   "why": "address_auths refusal + separate lists landed; CLI frozen-authority footgun regressed the python path (AR9-014). [R8: address-auth refusal + migration tests exist; evaluator not atomic and shares one address-key list across authorities (AR8-015).]",
+   "r8_why": "address-auth refusal + migration tests exist; evaluator not atomic and shares one address-key list across authorities (AR8-015)."
+  },
+  "AX-R13": {
+   "status": "QUALIFIED",
+   "why": "Arity tests compile-fixed (9008b001); invented RPCs persist (AR9-017); JS broadcast emission incomplete (AR9-021). [R8: api_arity_tests + uint64 accumulator verified; fee-format quote path and _pq discovery depend on db/consensus code flagged in AR8-011/013; JS accumulator loses precision >2^53 (AR8-036).]",
+   "r8_why": "api_arity_tests + uint64 accumulator verified; fee-format quote path and _pq discovery depend on db/consensus code flagged in AR8-011/013; JS accumulator loses precision >2^53 (AR8-036)."
+  },
+  "AX-R14": {
+   "status": "QUALIFIED",
+   "why": "Cumulative disable-all floor + strand scan + sunset-deadline freeze landed; scan is an O(n) DoS at execution (AR9-010); default-budget contradiction (AR9-004). [R8: governance floors implemented with tests; governance_invariant_tests runtime abort RF-20261214-002 reported not-green in AGENTS.md itself (AR8-018); re-run.]",
+   "r8_why": "governance floors implemented with tests; governance_invariant_tests runtime abort RF-20261214-002 reported not-green in AGENTS.md itself (AR8-018); re-run."
+  },
+  "AX-R15": {
+   "status": "NOT_COVERED",
+   "why": "Phase 5 ladder not audited this round. [R8: Phase 5 migration-ladder steps not audited this round (Phase 5 scope); post-deadline recovery noted as missing in workspace FIXME.]",
+   "r8_why": "Phase 5 migration-ladder steps not audited this round (Phase 5 scope); post-deadline recovery noted as missing in workspace FIXME."
+  },
+  "AX-R17": {
+   "status": "QUALIFIED",
+   "why": "Canaries exist; JS canary issues persist (AR8-040); python fee-claim retraction recorded (AR9-024). [R8: canary implemented in C++/JS/Python; JS canary conflates stale-constants with compromise and the noble patch is version-fragile (AR8-040).]",
+   "r8_why": "canary implemented in C++/JS/Python; JS canary conflates stale-constants with compromise and the noble patch is version-fragile (AR8-040)."
+  },
+  "AX-R18": {
+   "status": "NOT_COVERED",
+   "why": "Formal cross-check not exercised. [R8: formal/pq_authority cross-check not exercised this round.]",
+   "r8_why": "formal/pq_authority cross-check not exercised this round."
+  },
+  "AX-R19": {
+   "status": "FAIL",
+   "why": "Workspace CI cannot run; pin check unwired; interop artifacts fabricated; fc CBOM attests unpublished code (AR9-001/002/003/022). [R8: nightly assurance workflow not verifiable; JS signing policy defaults to permissive pure-JS signing (AR8-035); no dudect/fuzz evidence reachable (AR8-001).]",
+   "r8_why": "nightly assurance workflow not verifiable; JS signing policy defaults to permissive pure-JS signing (AR8-035); no dudect/fuzz evidence reachable (AR8-001)."
+  },
+  "AX-R20": {
+   "status": "FAIL",
+   "why": "fc CBOM is a false attestation (AR9-003); JS/python CBOMs refreshed but reference unreachable components. [R8: CBOMs + SBOMs committed per repo; Python PyPI publishing uses passwords, CI matrix contradicts metadata (AR8-031); reproducible-build workflows exist.]",
+   "r8_why": "CBOMs + SBOMs committed per repo; Python PyPI publishing uses passwords, CI matrix contradicts metadata (AR8-031); reproducible-build workflows exist."
+  },
+  "AX-R21": {
+   "status": "FAIL",
+   "why": "Wallet floors improved (AR8-006 partial) but brainkey derivation forked cross-SDK (AR9-016) and zeroization absent (AR8-027). [R8: 80-bit entropy floor dead code in Python (dead estimator overestimates 3x), absent in JS (AR8-006); zeroization absent in both SDK wallets (AR8-027); AES-128 downgrade possible in Python wallet files (AR8-028). Argon2id tier parameters + salts themselves verified correct cross-language.]",
+   "r8_why": "80-bit entropy floor dead code in Python (dead estimator overestimates 3x), absent in JS (AR8-006); zeroization absent in both SDK wallets (AR8-027); AES-128 downgrade possible in Python wallet files (AR8-028). Argon2id tier parameters + salts themselves verified correct cross-language."
+  },
+  "AX-R22": {
+   "status": "QUALIFIED",
+   "why": "OIDC publishing workflows real in both SDKs; fake digests removed; workspace CI still theater (AR9-022). [R8: hash_family_tests.cpp (3 cases) + audit_consensus_hashes.py exist; hash-family separation depth not fully audited this round.]",
+   "r8_why": "hash_family_tests.cpp (3 cases) + audit_consensus_hashes.py exist; hash-family separation depth not fully audited this round."
+  },
+  "AX-R23": {
+   "status": "FAIL",
+   "why": "No cross-SDK brainkey golden vector; memo envelope three-way divergence; corpora not shared (AR9-013/015/016). [R8: No recorded mainnet replay evidence at HEAD; replay tooling exists but no committed replay log/scope (AGENTS.md/TODO claim none either).]",
+   "r8_why": "No recorded mainnet replay evidence at HEAD; replay tooling exists but no committed replay log/scope (AGENTS.md/TODO claim none either)."
+  },
+  "AX-RJ": {
+   "status": "FAIL",
+   "why": "Phantom extension tag (AR9-019), widths regression (AR9-013), broadcast path (AR9-021), format global (AR9-020). [R8: PQ signer silently downgraded to classical (AR8-034); ML-DSA-65 accepted (AR8-002); two divergent key codecs (AR8-033); own fixture corpus (AR8-004); BigInt accumulator vacuous (AR8-036).]",
+   "r8_why": "PQ signer silently downgraded to classical (AR8-034); ML-DSA-65 accepted (AR8-002); two divergent key codecs (AR8-033); own fixture corpus (AR8-004); BigInt accumulator vacuous (AR8-036)."
+  },
+  "AX-RP": {
+   "status": "FAIL",
+   "why": "SignatureVariant NameError kills the PQ path (AR9-012), widths regression (AR9-013), CLI freeze (AR9-014), registry/plaintext (AR9-017). [R8: pq_signatures never broadcast (AR8-020); ML-DSA-65 accepted (AR8-002); hybrid combiner absent (AR8-005); CLI migrate drops keys (AR8-021); backend import fails on released deps (AR8-022); no shared corpus (AR8-004).]",
+   "r8_why": "pq_signatures never broadcast (AR8-020); ML-DSA-65 accepted (AR8-002); hybrid combiner absent (AR8-005); CLI migrate drops keys (AR8-021); backend import fails on released deps (AR8-022); no shared corpus (AR8-004)."
+  },
+  "AX-RD": {
+   "status": "FAIL",
+   "why": "Claim-vs-reality: 'complete' groups cite nonexistent evidence files; TODO/PLAN falsifiable in five places (AR9-002). [R8: BSIP package 137-153 exists with index; tag-80 op outside the package (AR8-017); memo envelope spec vs code needs the ruling (RULING-1).]",
+   "r8_why": "BSIP package 137-153 exists with index; tag-80 op outside the package (AR8-017); memo envelope spec vs code needs the ruling (RULING-1)."
+  }
+ },
+ "repair_order": [
+  {
+   "step": 1,
+   "do": "Publish the fc PQ tree and repin (AR9-001); wire check_submodule_pins.py into CI (AR9-022). Every fc-dependent item stays blocked until this lands.",
+   "findings": [
+    "AR9-001",
+    "AR9-002",
+    "AR9-003",
+    "AR9-022",
+    "AR8-025"
+   ]
+  },
+  {
+   "step": 2,
+   "do": "Revert the two wire regressions before anything else: authority width format-switch in BOTH SDKs (AR9-013) and delete the phantom chainbase_schema_version extension + regenerate operations.js (AR9-019).",
+   "findings": [
+    "AR9-013",
+    "AR9-019"
+   ]
+  },
+  {
+   "step": 3,
+   "do": "Fix the three code-dead paths: python SignatureVariant cls→self (AR9-012), CLI pq_key_auths plumbing + empty-authority rejection (AR9-014), JS broadcast PQ emission + key_id (AR9-021).",
+   "findings": [
+    "AR9-012",
+    "AR9-014",
+    "AR9-021"
+   ]
+  },
+  {
+   "step": 4,
+   "do": "Align the three consensus divergences per spec rulings: memo envelope 33-byte segment (RULING-7), max_signature_data_size 0-semantics + default (RULING-6, AR9-004), mixed-authority rule (RULING-9, AR9-008).",
+   "findings": [
+    "AR9-004",
+    "AR9-008",
+    "AR9-015"
+   ]
+  },
+  {
+   "step": 5,
+   "do": "Unify brainkey derivation + shared golden vectors cross-SDK (AR9-016); add generated-file CI pinning so operations.js drift fails builds (AR8-041 class).",
+   "findings": [
+    "AR9-016",
+    "AR8-041"
+   ]
+  },
+  {
+   "step": 6,
+   "do": "Core consensus correctness: proposal PQ store capability (AR9-005), state-anchor cadence + zero-anchor rejection (AR9-006, RULING-8), P2P directional record keys (AR9-007), witness registration floor (AR9-009), strand-scan O(1) index (AR9-010), classifier address_auths + value-based G2 (AR9-011).",
+   "findings": [
+    "AR9-005",
+    "AR9-006",
+    "AR9-007",
+    "AR9-009",
+    "AR9-010",
+    "AR9-011"
+   ]
+  },
+  {
+   "step": 7,
+   "do": "SDK hardening: thread-local pq_format (AR9-018), registry custody + plaintext-fallback removal + await fix (AR9-017), JS format default from chain state (AR9-020), F.6 error-name alignment (AR9-023).",
+   "findings": [
+    "AR9-017",
+    "AR9-018",
+    "AR9-020",
+    "AR9-023"
+   ]
+  },
+  {
+   "step": 8,
+   "do": "Workspace truth remediation: reopen falsified TODO/PLAN items, commit real audit JSONs per §11, point CI at the fork repos (AR9-002, AR9-022).",
+   "findings": [
+    "AR9-002",
+    "AR9-022"
+   ]
+  }
+ ],
+ "how_to_consume": {
+  "for_the_repair_agent": [
+   "Each AR8 finding now carries r9_regression_verdict: FIXED items need only a regression test; PARTIALLY_FIXED/STILL_OPEN/WORSENED items need the remaining work under their AR9 successor.",
+   "Work repair_order steps in sequence; within a step, findings are independent and parallelizable.",
+   "For every finding: read WHERE (exact file:line), apply HOW_TO_FIX, run VERIFY_FIX_WITH, paste command+exit+output into the commit (spec Evidence rule).",
+   "Do NOT trust any TODO.md/PLAN.md 'complete' marker whose evidence path starts with libraries/fc/ or cites build/audit-round-9/ — that evidence does not exist in any published repo (AR9-002).",
+   "Respect the spec stop conditions: never invent a crypto value, never weaken a check, never move a tag; route ambiguities through spec_rulings_needed instead."
+  ],
+  "reading_order_for_humans": [
+   "headline → AR9-001 (fc blocker, still the keystone) → AR9-004 (chain-halt contradiction) →",
+   "AR9-012/013/014 (python wire/signing regressions) → AR9-015/016 (cross-SDK forks) →",
+   "regression verdicts inside each AR8-* finding → ax_gate_status → repair_order."
+  ]
+ }
+}
