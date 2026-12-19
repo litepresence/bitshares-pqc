@@ -193,7 +193,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
 | Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | claimed | ses_d742c38aaffeM2Zt26vpIq6uWS |
-| | G9-PY-SDK | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| | G9-PY-SDK | COMPLETE — AD-9-131, AD-9-125, AD-9-126, AD-9-097, AR9-012, AR9-028 resolved |
 | | G10-DOCS-BSIP | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AD-9-081,098,099,117,154 |
 | | G11-TOOLING | COMPLETE — BF-01, BF-06, BF-08, SC-02, SC-03 resolved |
 | | G12-SUPPLY | now UNBLOCKED (G0-FC landed) — CLAIMED by ses_d74492d77ffegTGXPDfS863KjI (CBOM/SBOM, disjoint from G1's protocol files) |
