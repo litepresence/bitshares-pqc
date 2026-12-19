@@ -143,7 +143,7 @@ Each group owns a disjoint file set. Two active groups may never share a file. G
 
 | Group | Repo | Owned files | TODO finding IDs | Severity | Difficulty | Depends on | Status | Owner session |
 |-------|------|-------------|------------------|----------|------------|------------|--------|---------------|
-| `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | BLOCKED (needs remote publish) | ses_d74492d77ffegTGXPDfS863KjI |
+| `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable` | ses_d74492d77ffegTGXPDfS863KjI |
 | `G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `pq_key.hpp`, `pq_signature.hpp`, `pq_authorization.*`, `types.hpp` | `BLOCKER-1`, `PV-01`..`PV-10`, `WIRE-02`, `PV-09` | Critical | 7 | `G0-FC` | ready |
 | `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | ready |
 | `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | ready |
@@ -160,7 +160,46 @@ Each group owns a disjoint file set. Two active groups may never share a file. G
 
 File-lock rule: `G1-CORE-AUTH` owns `authority.hpp` exclusively — no other group may touch it. `G2-CORE-CONSENSUS` owns `transaction.cpp` and `pq_authorization.cpp` exclusively. `G3-CORE-GOV` owns `committee_member_evaluator.cpp` and `pq_authority_classification.cpp` exclusively. `G6-CORE-BLOCK` owns `db_block.cpp` anchor/state-hash code exclusively (budget code in `db_block.cpp` stays with `G2-CORE-CONSENSUS`).
 
-The dispatcher turns each group's active slice into an exact file lock before an agent starts. A branch never mixes repositories; core+fc is two linked tasks (land fc first, then update the core submodule pin).
+The dispatcher turns each group's active slice into an exact file lock before an agent starts. A branch never mixes repositories; core+fc is two linked tasks (land fc first, then update the core fc submodule pin).
+
+## Agent onboarding & claim authority (three-agent coordination)
+
+This section is the quick-start for each of the three agents. Read it before touching any file.
+
+**Claim authority before editing.** To work on a group:
+1. Pick a group whose `Status` is `ready` (or `RESOLVED` = already done; do not reopen).
+2. Confirm none of its `Owned files` intersect an active group's locked file set (two active groups may never share a file).
+3. Add your `sessionID` + timestamp to the group's `Owner session` cell in the PLAN groups table.
+4. Commit `PLAN.md` immediately with a conventional message so other agents see your claim and cannot race you.
+5. Create exactly ONE worktree and ONE branch for ONE repository. Never mix repositories in one branch.
+6. Edit only your group's locked files. If a change needs an unlocked file, stop, record it as a handoff, and ask the dispatcher to assign it — do not edit another group's file.
+
+**One logical change per commit.** Write the failing test first (TDD), implement, verify passes, then commit with a conventional message, the agent author (`opencode-agent[bot]`), and the `Co-authored-by: litepresence <litepresence@users.noreply.github.com>` trailer. Do not batch multiple TODO items into one commit.
+
+**Build rule.** Run every build/make/compile with `nice -n 19 -j3`. Never use `-j$(nproc)` or bare `-j`. Only the dispatcher runs authoritative builds against the shared `repos/bitshares-core/_build` tree; agents may use isolated build directories.
+
+**Read-only auditors.** Audit subagents return JSON evidence only; they never edit source or commit.
+
+## Current claim status & wave readiness (as of this session)
+
+| Wave | Groups | Status |
+|------|--------|--------|
+| Wave 0 (build blockers) | G0-FC | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable`. (docs/wiki submodule pin 441d4731 is pre-existing, upstream, out of G0-FC scope.) |
+| Wave 1 (Critical) | G1-CORE-AUTH | now UNBLOCKED (G0-FC landed) — ready to claim |
+| | G5-CORE-NET | now UNBLOCKED (G0-FC landed) — ready to claim |
+| | G7-CORE-TESTS | UNBLOCKED on G0-FC; waits on G1-CORE-AUTH |
+| | G2-CORE-CONSENSUS | BLOCKED on G1-CORE-AUTH |
+| | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH |
+| | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
+| Independent (no G0-FC dep) | G4-CORE-WALLET | ready to claim |
+| | G8-JS-SDK | ready to claim (regen needs G1 digest/key-id alignment) |
+| | G9-PY-SDK | ready to claim (digest/key-id needs G1) |
+| | G10-DOCS-BSIP | ready to claim (adjudication input needs G1) |
+| | G11-TOOLING | ready to claim |
+| | G12-SUPPLY | now UNBLOCKED (G0-FC landed) — ready to claim |
+| Blocked (external) | G13-REPLAY | blocked — needs a real mainnet block log |
+
+**Recommended first claims:** G1-CORE-AUTH (keystone, unlocks G2/G3/G6/G7/G8/G9/G10), then G5-CORE-NET and G12-SUPPLY (now unblocked). Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
 
 ## Claim, worktree, and branch workflow
 
