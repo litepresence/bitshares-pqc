@@ -141,9 +141,9 @@ A finding that spans core protocol and core chain uses two lanes with disjoint f
 
 Each group owns a disjoint file set. Two active groups may never share a file. Groups marked BLOCKED cannot start until their dependency lands.
 
-| Group | Repo | Owned files | TODO finding IDs | Severity | Difficulty | Depends on | Status |
-|-------|------|-------------|------------------|----------|------------|------------|--------|
-| `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | BLOCKED (needs remote publish) |
+| Group | Repo | Owned files | TODO finding IDs | Severity | Difficulty | Depends on | Status | Owner session |
+|-------|------|-------------|------------------|----------|------------|------------|--------|---------------|
+| `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | BLOCKED (needs remote publish) | ses_d74492d77ffegTGXPDfS863KjI |
 | `G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `pq_key.hpp`, `pq_signature.hpp`, `pq_authorization.*`, `types.hpp` | `BLOCKER-1`, `PV-01`..`PV-10`, `WIRE-02`, `PV-09` | Critical | 7 | `G0-FC` | ready |
 | `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | ready |
 | `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | ready |
