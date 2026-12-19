@@ -137,28 +137,30 @@ A finding that spans JS or Python source plus release workflow files uses two la
 
 A finding that spans core protocol and core chain uses two lanes with disjoint file locks, or one combined lock when a single change must edit both. The dispatcher records the chosen order in the ownership board.
 
-### Ownership board
+### Repair groups (logical groups for parallel agents)
 
-The dispatcher maintains this board in `PLAN.md` while work is active. Repository paths in the owned-files cell are exact paths or exact globs. Add new rows before an agent starts. Remove lock rows only after merge and verification.
+Each group owns a disjoint file set. Two active groups may never share a file. Groups marked BLOCKED cannot start until their dependency lands.
 
-| Group | Repo | Owned files | TODO finding IDs | Depends on | Owner | Status |
-|-------|------|-------------|------------------|------------|-------|--------|
-| `W0-WALLET` | `repos/bitshares-core` | libraries/wallet/wallet_sign.cpp | `CMP-11-001`, `R9-018` | none | build agent | complete |
-| `W0-SNAPSHOT` | `repos/bitshares-core` | `libraries/plugins/snapshot/snapshot.cpp` | `R9-001`, `CMP-11-002` | none | build agent | complete |
-| `CORE-NET` | `repos/bitshares-core` | `libraries/net/**`, `tests/tests/p2p_node_tests.cpp` | `P2P-11-001` through `P2P-11-008`, `CMP-11-003`, `R9-014`, `R9-021`, `AD-10-006` | none for local framing; fc task for shared HKDF changes | opencode-agent | complete |
-| `CORE-PROTOCOL` | `repos/bitshares-core` | `libraries/protocol/**`, `programs/js_operation_serializer/**`, protocol unit tests | `R9-015`, `R9-016`, `AD-10-001`, `AD-10-004`, `AD-10-005`, `PROTO-11-001`, `PROTO-11-002` | Wave 0 build for AD-10-001 test proof | opencode-agent | complete |
-| `CORE-CONSENSUS` | `repos/bitshares-core` | exact chain and protocol files claimed by dispatcher | `AD-10-002`, `R9-019`, `R9-020`, `R9-022`, `R9-024` | Wave 0 build | build agent | complete |
-| `FC-CRYPTO` | `repos/bitshares-fc` | exact fc files claimed by dispatcher | `R9-002` through `R9-013` | none | build agent | complete |
-| `JS-SDK` | `repos/bitshares-js` | exact JS files claimed by dispatcher | round 9 JS findings | core serializer task when operations change | build agent | complete |
-| `PY-SDK` | `repos/python-bitshares` | exact Python files claimed by dispatcher | round 9 Python findings | core digest decisions | build agent | complete |
-| `DOCS-BSIP` | `/workspace` | exact docs paths claimed by dispatcher | round 9 BSIP and deliverable findings | implementation evidence for status claims | build agent | complete |
-| `SUPPLY-CORE` | `repos/bitshares-core` | release workflows, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 core supply-chain findings | none | build agent | complete |
-| `SUPPLY-FC` | `repos/bitshares-fc` | release workflows, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 fc supply-chain findings | none | build agent | complete |
-| `JS-RELEASE` | `repos/bitshares-js` | release workflows, `package.json`, `cyclonedx.json`, `sbom.json` claimed by dispatcher | round 9 JS release and supply-chain findings | none | build agent | complete |
-| `PY-RELEASE` | `repos/python-bitshares` | release workflows, `MANIFEST.in`, `requirements.txt`, `setup.py`, `cyclonedx.json`, `sbom.json`, changelog and migration docs claimed by dispatcher | round 9 Python release and supply-chain findings | none | build agent | complete |
-| `FORMAL` | `/workspace` | `formal/**` | round 9 formal and attack-tree findings | core classification semantics | build agent | complete |
+| Group | Repo | Owned files | TODO finding IDs | Severity | Difficulty | Depends on | Status |
+|-------|------|-------------|------------------|----------|------------|------------|--------|
+| `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | BLOCKED (needs remote publish) |
+| `G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `pq_key.hpp`, `pq_signature.hpp`, `pq_authorization.*`, `types.hpp` | `BLOCKER-1`, `PV-01`..`PV-10`, `WIRE-02`, `PV-09` | Critical | 7 | `G0-FC` | ready |
+| `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | ready |
+| `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | ready |
+| `G4-CORE-WALLET` | `repos/bitshares-core` | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_structs.hpp` | `R9-011`, `R9-012`, `AD-9-129`, `AR9-027`, `AR9-028` | Important | 4 | none | ready |
+| `G5-CORE-NET` | `repos/bitshares-core` | `libraries/net/node.cpp`, `stcp_socket.cpp`, `stcp_socket.hpp`, `core_messages.*` | `P2P-01`, `AR9-007` | Critical | 6 | `G0-FC` | ready |
+| `G6-CORE-BLOCK` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/htlc.hpp`, `libraries/chain/htlc_evaluator.cpp`, `libraries/chain/include/graphene/chain/config.hpp`, `libraries/app/application.cpp`, `libraries/chain/db_block.cpp` (anchor) | `HT-01`, `DB-01`, `SA-01`, `SA-02`, `BLK-01`, `BLK-02` | Critical | 5 | `G3-CORE-GOV` | ready |
+| `G7-CORE-TESTS` | `repos/bitshares-core` | `tests/tests/pq_authority_tests.cpp`, `pq_gated_fields_tests.cpp`, `pq_authority_e2e_tests.cpp`, `state_hash_tests.cpp`, `tests/fuzz/hf_visitor_fuzz.cpp` | `TV-01`, `TV-02`, `LC-01`, `LC-04`, `R9-010`, `R9-016`, `R9-017`, `SA-01`, `HS-04` | Critical | 7 | `G1-CORE-AUTH`, `G0-FC` | ready |
+| `G8-JS-SDK` | `repos/bitshares-js` | `lib/serializer/src/operations.js`, `lib/serializer/src/types.js`, `lib/ecc/src/PublicKeyVariant.js`, `SignatureVariant.js`, `pq_memo.js`, `pq.js`, `brainkey_pq.js`, `pq_canary.js`, `lib/chain/src/TransactionBuilder.js`, `lib/chain/src/ChainStore.js`, `lib/chain/pq-authority.js`, `lib/chain/pq-status.js`, `lib/pqc-ui-kit/**`, `lib/ws-tls.js`, `lib/index.d.ts` | `PQC-AUD-001`, `PQC-AUD-002`, `PQC-AUD-004`, `JS-01`, `JS-02`, `AR9-019`, `AR9-020`, `AR8-035`, `AR8-036`, `AR8-037`, `AR8-038`, `AR8-039`, `AR8-040`, `AR8-041` | Critical/Important | 4-6 | `G1-CORE-AUTH` (for regen) | ready |
+| `G9-PY-SDK` | `repos/python-bitshares` | `bitsharesbase/pq/pq_format.py`, `variants.py`, `kdf.py`, `brainkey.py`, `memo.py`, `wallet.py`, `authority.py`, `cryptography.py`, `liboqs.py`, `status.py`, `exchange_parsers.py`, `registry_client.py`, `bitshares/cli.py`, `bitsharesbase/operations.py`, `bitsharesbase/objects.py`, `bitsharesapi/bitsharesnoderpc.py` | `PQC-AUD-003`, `PY-01`, `KDF-01`, `BK-01`, `AR9-012`, `AR9-014`, `AR9-017`, `AR9-018`, `AR9-030`, `AR9-027`, `AR9-028`, `AD-9-118`, `AD-9-119`, `AD-9-120` | Critical/Important | 4-6 | `G1-CORE-AUTH` (for digest/key-id alignment) | ready |
+| `G10-DOCS-BSIP` | `/workspace` | `docs/deliverable/BSIP-*.md`, `docs/bsip-index.json`, `docs/deliverable/BitShares_PQC_Build_Specification.md` (Appendix F), `docs/attack-tree.md`, `docs/release-signing-runbook.md` | `DA-01`, `DA-02`, `AD-9-081`..`AD-9-091`, `AD-9-098`..`AD-9-099`, `AD-9-117`, `AD-9-154` | Important | 3 | `G1-CORE-AUTH` (adjudication input) | ready |
+| `G11-TOOLING` | `/workspace` | `tooling/check_submodule_pins.py`, `tooling/check_wire_fixtures.py`, `tooling/check_api_arity.py`, `tooling/generate_cbom.py`, `tooling/validate_cbom.py`, `.github/workflows/{ci,interop-matrix,nightly-pq,reproducible-build,npm-publish,pypi-publish}.yml` | `AR9-021`, `AR9-022`, `AR8-041`, `BF-01`, `BF-06`, `BF-08`, `SC-02`, `SC-03`, `SC-06` | Critical | 4 | none | ready |
+| `G12-SUPPLY` | `/workspace` + repos | `repos/*/cyclonedx.json`, `sbom.json`, release workflows | `CB-01`, `RS-01`, `AD-9-141`, `AD-9-142`, `AD-9-144` | Important | 4 | `G0-FC` | ready |
+| `G13-REPLAY` | `/workspace` | `tooling/replay_mainnet_log.py`, `build/evidence/mainnet_block_log.jsonl`, `docs/evidence/replay-scope.md` | `RS-12-001`, `R7-AD-01` | Critical | 7 | none | blocked (external mainnet log) |
 
-The initial locks are intentionally coarse because the waves start there. Tighten a lock by exact file path when splitting a large lane across agents. Never tighten a lock in a way that leaves two active groups editing one file.
+File-lock rule: `G1-CORE-AUTH` owns `authority.hpp` exclusively — no other group may touch it. `G2-CORE-CONSENSUS` owns `transaction.cpp` and `pq_authorization.cpp` exclusively. `G3-CORE-GOV` owns `committee_member_evaluator.cpp` and `pq_authority_classification.cpp` exclusively. `G6-CORE-BLOCK` owns `db_block.cpp` anchor/state-hash code exclusively (budget code in `db_block.cpp` stays with `G2-CORE-CONSENSUS`).
+
+The dispatcher turns each group's active slice into an exact file lock before an agent starts. A branch never mixes repositories; core+fc is two linked tasks (land fc first, then update the core submodule pin).
 
 ## Claim, worktree, and branch workflow
 
@@ -209,9 +211,10 @@ If a re-audit finds a new defect, the auditor records it in JSON only. The dispa
 
 ## First dispatcher actions
 
-1. Run `python3 tooling/sync_audit_findings_to_todo.py --check` and confirm all 175 findings are present.
-2. Open `W0-SNAPSHOT` and `W0-WALLET` as separate ready groups. Their files do not overlap.
-3. Fix `CMP-11-001` and `CMP-11-002` first, rebuild `chain_test` and `witness_node`, and record the full build log.
-4. Re-run the `AD-10-001` negative test on the new binary and record whether the dirty `k.first.which()!=0` change passes.
-5. Lock `FC-CRYPTO` for the crypto and KDF prerequisites. Lock `CORE-NET` after the build exists, then lock protocol and consensus work with exact files from their TODO evidence.
-6. Add each active lock to the ownership board before handing work to an agent.
+1. Run `python3 tooling/sync_audit_findings_to_todo.py --check` and confirm all open findings are present in `TODO.md` with complete coverage and no duplicate active owners for the same file.
+2. Open `G0-FC` first — it is the keystone blocker (fc submodule gitlink). Publish the fc PQ tree to litepresence/bitshares-fc via `http://github-git-auth:8084/` (tooling/push-all.sh), repoint the core gitlink, and verify `check_submodule_pins.py --check` exits 0 on a clean clone. Nothing else is verifiable until G0-FC lands.
+3. Open `G11-TOOLING` in parallel (disjoint from G0-FC): wire `check_submodule_pins.py` into CI, add generator-output pinning CI job for operations.js (AR8-041), and fix CI to fetch real repos at pinned SHAs (AR9-021/022).
+4. Open `G4-CORE-WALLET`, `G8-JS-SDK`, `G9-PY-SDK`, `G10-DOCS-BSIP` in parallel — their file locks are disjoint from G0-FC and from each other (except G8/G9 depend on G1 for digest/key-id alignment; sequence those after G1 lands).
+5. After G0-FC lands, open `G1-CORE-AUTH`, then `G2-CORE-CONSENSUS` and `G3-CORE-GOV` (sequential: G1 → G2/G3), then `G5-CORE-NET` and `G6-CORE-BLOCK` and `G7-CORE-TESTS`.
+6. Open `G12-SUPPLY` after G0-FC (CBOM must reconcile with real fc sources). Open `G13-REPLAY` when a real mainnet block log is available (external dependency).
+7. Add each active lock to the ownership board before handing work to an agent. Agents do not edit `TODO.md` or `PLAN.md` directly — those are shared coordination files.
