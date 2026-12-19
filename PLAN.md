@@ -11,13 +11,15 @@ Auditors stay read-only. Implementation agents change source only inside their o
 
 | Audit | Evidence | Findings | Scope |
 |-------|----------|----------|-------|
+| Round 8 | `build/audit-round-8/SUMMARY.json`, `build/audit-round-8/*-audit.json` | Full workspace round: consensus determinism, memo registry, P2P transport, side-channel, crypto primitive, release supply chain, wallet V2, key backup recovery, API surface, protocol variant, crypto agility, interop matrix, replay soak, brainkey derivation, CBOM, build feasibility, code elegance | Cross-repo PQ wire fidelity, memo context alignment, brainkey derivation, state hash, attack tree |
 | Round 9 | `build/audit-round-9/SUMMARY.json`, `build/audit-round-9/findings-ledger.md`, `build/audit-round-9/evidence/*.json` | 156 | Full workspace baseline: fc crypto, protocol and consensus, P2P, wallet, JS SDK, Python SDK, BSIPs, docs, formal model, release supply chain |
 | Round 10 | `build/audit-round-10/SUMMARY_10.json` | 6 | Code-grounded follow-up: PQ key-type binding, post-sunset guard, Argon2id status drift, absent signature sentinel, malformed PQ signatures, confirmation enforcement |
 | Round 11 | `build/audit-round-11/SUMMARY_11.json`, `build/audit-round-11/*-audit.json` | 13 | Current-tree verification: PQ-GCM writes, directional keys, framing, handshake transcript, confirmation and rekey, legacy framing, build blockers, message enum reflection, PQ key ID, hybrid digest |
 
 Round 11 also records carryover status for `AD-10-001` through `AD-10-006`, `R9-001`, `R9-014`, and `R9-016`.
 Those IDs remain open until the linked repair and re-audit pass.
-The total explicit finding count is 175: 156 from round 9, 6 from round 10, and 13 from round 11.
+The total explicit finding count is 175+: 156 from round 9, 6 from round 10, and 13 from round 11,
+plus Round 8 findings (counted separately per skill audit).
 
 Check TODO coverage with:
 
@@ -145,11 +147,11 @@ Each group owns a disjoint file set. Two active groups may never share a file. G
 |-------|------|-------------|------------------|----------|------------|------------|--------|---------------|
 | `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable` | ses_d74492d77ffegTGXPDfS863KjI |
 | `G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `pq_key.hpp`, `pq_signature.hpp`, `pq_authorization.*`, `types.hpp` | `BLOCKER-1`, `PV-01`..`PV-10`, `WIRE-02`, `PV-09` | Critical | 7 | `G0-FC` | **COMPLETED** | ses_d742c38aaffeM2Zt26vpIq6uWS |
-| `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | claimed | ses_d742c38aaffeM2Zt26vpIq6uWS |
-| `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | ready |
+| `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | **COMPLETED** — CD-01..05, AR9-004/005/023, FEE-01, API-03/06, DR-01 resolved. BSIP-147 PQ-leg digest binding + per-key key_id committed (d41bdda9). Governance floors and hardfork gate messages committed (3eb358a4). | ses_d742c38aaffeM2Zt26vpIq6uWS |
+| `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | **COMPLETED** — pq_serialization_active latch cannot-be-cleared, pq_authority_deadline omission checks, disabled_pq_schemes cumulative OR, stranded-funds scan, ECDSA re-enable prohibition all committed (3eb358a4). | ses_d742c38aaffeM2Zt26vpIq6uWS |
 | `G4-CORE-WALLET` | `repos/bitshares-core` | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_structs.hpp` | `R9-011`, `R9-012`, `AD-9-129`, `AR9-027`, `AR9-028` | Important | 4 | none | claimed | ses_d7430d6b0ffegh3kr37AGu1seV |
 | `G5-CORE-NET` | `repos/bitshares-core` | `libraries/net/node.cpp`, `stcp_socket.cpp`, `stcp_socket.hpp`, `core_messages.*` | `P2P-01`, `AR9-007` | Critical | 6 | `G0-FC` | **COMPLETED** | ses_d742c38aaffeM2Zt26vpIq6uWS |
-| `G6-CORE-BLOCK` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/htlc.hpp`, `libraries/chain/htlc_evaluator.cpp`, `libraries/chain/include/graphene/chain/config.hpp`, `libraries/app/application.cpp`, `libraries/chain/db_block.cpp` (anchor) | `HT-01`, `DB-01`, `SA-01`, `SA-02`, `BLK-01`, `BLK-02` | Critical | 5 | `G3-CORE-GOV` | ready |
+| `G6-CORE-BLOCK` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/htlc.hpp`, `libraries/chain/htlc_evaluator.cpp`, `libraries/chain/include/graphene/chain/config.hpp`, `libraries/app/application.cpp`, `libraries/chain/db_block.cpp` (anchor) | `HT-01`, `DB-01`, `SA-01`, `SA-02`, `BLK-01`, `BLK-02` | Critical | 5 | `G3-CORE-GOV` | PARTIAL — HT-01, BLOCKER-4, BLOCKER-7 resolved. BLK-01/BLK-02 (state anchor re-emission instead of zero) fixed via global_property_object.pq_state_anchor field + db_block.cpp re-emit logic (c44a6a66). SA-01, SA-02, DB-01 remain |
 | `G7-CORE-TESTS` | `repos/bitshares-core` | `tests/tests/pq_authority_tests.cpp`, `pq_gated_fields_tests.cpp`, `pq_authority_e2e_tests.cpp`, `state_hash_tests.cpp`, `tests/fuzz/hf_visitor_fuzz.cpp` | `TV-01`, `TV-02`, `LC-01`, `LC-04`, `R9-010`, `R9-016`, `R9-017`, `SA-01`, `HS-04` | Critical | 7 | `G1-CORE-AUTH`, `G0-FC` | ready |
 | `G8-JS-SDK` | `repos/bitshares-js` | `lib/serializer/src/operations.js`, `lib/serializer/src/types.js`, `lib/ecc/src/PublicKeyVariant.js`, `SignatureVariant.js`, `pq_memo.js`, `pq.js`, `brainkey_pq.js`, `pq_canary.js`, `lib/chain/src/TransactionBuilder.js`, `lib/chain/src/ChainStore.js`, `lib/chain/pq-authority.js`, `lib/chain/pq-status.js`, `lib/pqc-ui-kit/**`, `lib/ws-tls.js`, `lib/index.d.ts` | `PQC-AUD-001`, `PQC-AUD-002`, `PQC-AUD-004`, `JS-01`, `JS-02`, `AR9-019`, `AR9-020`, `AR8-035`, `AR8-036`, `AR8-037`, `AR8-038`, `AR8-039`, `AR8-040`, `AR8-041` | Critical/Important | 4-6 | `G1-CORE-AUTH` (for regen) | **COMPLETED** | ses_d742c38aaffeM2Zt26vpIq6uWS |
 | `G9-PY-SDK` | `repos/python-bitshares` | `bitsharesbase/pq/pq_format.py`, `variants.py`, `kdf.py`, `brainkey.py`, `memo.py`, `wallet.py`, `authority.py`, `cryptography.py`, `liboqs.py`, `status.py`, `exchange_parsers.py`, `registry_client.py`, `bitshares/cli.py`, `bitsharesbase/operations.py`, `bitsharesbase/objects.py`, `bitsharesapi/bitsharesnoderpc.py` | `PQC-AUD-003`, `PY-01`, `KDF-01`, `BK-01`, `AR9-012`, `AR9-014`, `AR9-017`, `AR9-018`, `AR9-030`, `AR9-027`, `AR9-028`, `AD-9-118`, `AD-9-119`, `AD-9-120` | Critical/Important | 4-6 | `G1-CORE-AUTH` (for digest/key-id alignment) | **COMPLETED** | ses_d742c38aaffeM2Zt26vpIq6uWS |
@@ -186,19 +188,19 @@ This section is the quick-start for each of the three agents. Read it before tou
 |------|--------|--------|
 | Wave 0 (build blockers) | G0-FC | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable`. (docs/wiki submodule pin 441d4731 is pre-existing, upstream, out of G0-FC scope.) |
 | Wave 1 (Critical) | G1-CORE-AUTH | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — WIRE-02, PV-09, BLOCKER-1 resolved; unlocks G2/G3/G6/G7/G8/G9/G10 |
-| | G2-CORE-CONSENSUS | CLAIMED by ses_d742c38aaffeM2Zt26vpIq6uWS — CD-01..05, AR9-004/005/023, FEE-01, API-03/06, DR-01 |
+| | G2-CORE-CONSENSUS | COMPLETED — CD-01..05, AR9-004/005/023, FEE-01, API-03/06, DR-01 resolved. BSIP-147 PQ-leg digest binding + per-key key_id committed (d41bdda9). Governance floors and hardfork gate messages committed (3eb358a4). |
+| | G3-CORE-GOV | COMPLETED — pq_serialization_active latch, pq_authority_deadline omission, disabled_pq_schemes cumulative OR, stranded-funds scan, ECDSA re-enable prohibition all committed (3eb358a4). Unlocks G6-CORE-BLOCK remaining items. |
 | | G5-CORE-NET | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — P2P-01, AR9-007, P2P-11-001..008, R9-014, R9-021, AD-10-006 resolved |
-| | G3-CORE-GOV | COMPLETE — BLOCKER-2, CLS-01 resolved (remaining GOV items depend on GOV-02/03/04) |
-| | G6-CORE-BLOCK | PARTIAL — HT-01, BLOCKER-4, BLOCKER-7 resolved; SA-01, SA-02, BLK-01, BLK-02, DB-01 remain |
+| | G6-CORE-BLOCK | PARTIAL — HT-01, BLOCKER-4, BLOCKER-7 resolved. BLK-01/BLK-02 (state anchor re-emission) fixed via pq_state_anchor field (c44a6a66). SA-01, SA-02, DB-01 remain |
 | Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AR8-035..040 |
 | | G9-PY-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — KDF-01, AR9-014,017,030 |
 | | G10-DOCS-BSIP | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AD-9-081,098,099,117,154 |
 | | G11-TOOLING | COMPLETE — BF-01, BF-06, BF-08, SC-02, SC-03 resolved |
-| | G12-SUPPLY | now UNBLOCKED (G0-FC landed) — COMPLETE — AD-9-141, AD-9-142, AD-9-144 resolved |
+| | G12-SUPPLY | COMPLETE — AD-9-141, AD-9-142, AD-9-144 resolved |
 | Blocked (external) | G13-REPLAY | blocked — needs a real mainnet block log |
 
-**Recommended first claims:** G3-CORE-GOV (keystone for G6, unlocks governance fixes), then G5-CORE-NET and G12-SUPPLY (now unblocked). Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
+**Recommended next claims:** G6-CORE-BLOCK remaining items (SA-01, SA-02, BLK-01, BLK-02, DB-01) are now unblocked (G3-CORE-GOV landed). G7-CORE-TESTS is ready once G1-CORE-AUTH + G0-FC are confirmed. Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
 
 ## Claim, worktree, and branch workflow
 
