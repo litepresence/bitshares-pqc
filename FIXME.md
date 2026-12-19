@@ -2331,8 +2331,8 @@ Cross-ref: AD-14 (Critical) resolved in audit round 0 — enforcement code verif
       insertion and keep the format-scoped recomputation.
     - Tags: consensus|fork|minor
 
-[ ] FIXME-ses-20261216-100000 R0-CM-01 fc submodule gitlink pins non-public commit (push path now available, not yet executed)
-    - Context: .gitmodules in repos/bitshares-core points to fc submodule commit 05ae2ec7a0114dae30da050a01d84c33d89142cb which exists locally on branch fc/pq-frontier-backends but NOT on any remote (git ls-remote origin returns no match). The old credential-PAT push path required credentials (exit 128). Pushes now go through the pre-authenticated Git proxy at http://github-git-auth:8084/ via tooling/push-all.sh, which includes repos/bitshares-fc -> litepresence/bitshares-fc#master. No token/PAT is read or stored by the script.
-    - Impact: Entire fc PQ layer unreviewable/unbuildable via clean clone until the submodule is public. WP-C1 COMPLETE claims unsupported until submodule is public. Blocks R3-CP-01 (dual verifier in core) which depends on fc headers being fetchable.
-    - Next step: Run tooling/push-all.sh (or push repos/bitshares-fc master -> litepresence/bitshares-fc#master via the proxy) to publish 05ae2ec7, then update .gitmodules gitlink. Verify clean clone succeeds and tooling/check_submodule_pins.py --check exits 0.
-    - Tags: deferred|needs-execution|build-blocker|remote-access
+[x] FIXME-ses-20261216-100000 R0-CM-01 fc submodule gitlink pins non-public commit — RESOLVED (fc part)
+    - Context: .gitmodules in repos/bitshares-core previously pointed to fc submodule commit 05ae2ec7a0114dae30da050a01d84c33d89142cb which was not on any remote. The current gitlink is 9d28fe435a70df1daff8c0be5be4ae35f78eab91, which IS reachable on public remotes (origin github.com/bitshares/bitshares-fc.git and litepresence-fc). Verified via git ls-remote on both remotes and tooling/check_submodule_pins.py reports "libraries/fc: reachable".
+    - Impact: fc PQ layer is now publicly fetchable via clean clone. WP-C1 COMPLETE claims are supported. R3-CP-01 (dual verifier in core) is unblocked on the fc publication side.
+    - Remaining separate issue: docs submodule (wiki) pins 441d4731d7ea5b394300ee508b4185174595c702 which is NOT published on https://github.com/bitshares/bitshares-core.wiki.git. No litepresence wiki repo exists to push to; no upstream write access. Tracked separately, not part of R0-CM-01 fc scope.
+    - Tags: resolved|submodule|fc|build-blocker
