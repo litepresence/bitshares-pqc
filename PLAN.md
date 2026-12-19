@@ -189,7 +189,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | | G2-CORE-CONSENSUS | CLAIMED by ses_d742c38aaffeM2Zt26vpIq6uWS — CD-01..05, AR9-004/005/023, FEE-01, API-03/06, DR-01 |
 | | G5-CORE-NET | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — P2P-01, AR9-007, P2P-11-001..008, R9-014, R9-021, AD-10-006 resolved |
 | | G3-CORE-GOV | COMPLETE — BLOCKER-2, CLS-01 resolved (remaining GOV items depend on GOV-02/03/04) |
-| | G6-CORE-BLOCK | PARTIAL — HT-01 resolved (htlc_algo_sha384 → fc::sha384); SA-01, SA-02, BLK-01, BLK-02, DB-01 remain |
+| | G6-CORE-BLOCK | PARTIAL — HT-01, BLOCKER-4, BLOCKER-7 resolved; SA-01, SA-02, BLK-01, BLK-02, DB-01 remain |
 | Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AR8-035..040 |
 | | G9-PY-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — KDF-01, AR9-014,017,030 |
