@@ -77,7 +77,7 @@ Sign the canonical serialized transaction bytes with ML-DSA-87 under a domain-se
 
 ### Serialization
 
-PQ value types use hand-written `pack`, `unpack`, and `pack_size`. `FC_REFLECT` is removed from PQ value types so reflection never appends a length prefix. Serialization is exact-size with no length prefix:
+PQ value types use hand-written `pack`, `unpack`, and `pack_size` for wire serialization. `FC_REFLECT` is retained on PQ value types for JSON string serialization and variant reflection, but the wire codec overrides reflection via `if_enum` specializations so no length prefix is emitted on the wire. Wire serialization is exact-size with no length prefix:
 
 - Public key: tag (1 byte) + data (exact size for the tag)
 - Signature envelope: tag (1 byte) + key_ref + signature (exact size for the tag)
@@ -129,7 +129,7 @@ All PQ types use exact-size serialization with no length prefix:
 
 ### Deviations from specification
 
-None. This rewrite removes the earlier position that `public_key_type` becomes an `fc::static_variant` with legacy as tag 0. That position contradicted Spec v2.0 Section 3.2 S-1. The BSIP now matches the spec: legacy types are frozen, and `pq_public_key_type` / `pq_signature_type` carry the PQ tag namespace starting at tag 0 for ML-DSA-87.
+The BSIP text previously stated "FC_REFLECT is removed from PQ value types" which was incorrect. FC_REFLECT is retained on `pq_public_key_type` and `pq_signature_type` for JSON serialization and variant reflection. Wire serialization uses hand-written `pack`/`unpack` via `if_enum` specializations that override the reflected serialization, so no length prefix is emitted on the wire. The JSON form uses reflection normally. This matches the implementation in `pq_key.cpp` and `pq_signature.cpp` where `pack`/`unpack` are explicitly defined.
 
 ## Merged position
 

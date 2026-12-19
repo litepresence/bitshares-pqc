@@ -62,9 +62,9 @@ resource requirement (hardware, time, expertise) at the time of writing
 
 ### Attack 3.2: SHA-256 break → memo checksum / block ID / witness digest forgery
 
-- **Prerequisites:** Practical collision/preimage attack on SHA-256. Affects memo checksums (4-byte), block IDs, witness signing digests, `pq_key_id()` (key_ref).
+- **Prerequisites:** Practical collision/preimage attack on SHA-256. Affects memo checksums (4-byte), block IDs, witness signing digests, `pq_key_id()` (key_ref — implementation uses SHA-256(tag||data); BSIP-151 spec requires SHA-384(tag||data)[:32] — discrepancy tracked).
 - **Estimated cost:** $100,000–$10,000,000 (SHA-256 is weaker than SHA-384; collision attacks feasible with large-scale resources).
-- **Mitigation:** SHA-256 is only used inside AEAD-authenticated contexts (memo checksum inside GCM plaintext, block ID not consensus-critical for PQ). Witness digests use ML-DSA over SHA-256. A SHA-256 break does not directly break ML-DSA or ML-KEM.
+- **Mitigation:** SHA-256 is only used inside AEAD-authenticated contexts (memo checksum inside GCM plaintext, block ID not consensus-critical for PQ). Witness digests use ML-DSA over SHA-256. A SHA-256 break does not directly break ML-DSA or ML-KEM. Spec/implementation alignment for `pq_key_id()` is tracked separately.
 
 ### Attack 3.3: SHA-512 break → legacy wallet compatibility / brainkey derivation
 
@@ -102,13 +102,13 @@ resource requirement (hardware, time, expertise) at the time of writing
 
 - **Prerequisites:** Victim uses bitshares-js in browser to sign high-value transaction with ML-DSA-87. Attacker can measure JavaScript execution time (same-origin policy bypass, cross-origin timing, or malicious extension).
 - **Estimated cost:** $10,000–$100,000 (browser timing attack expertise, target access via phishing/malicious site).
-- **Mitigation:** High-value accounts must use C++ `cli_wallet` or Python `bitshares` (AWS-LC backend) for signing. JS should be used for transaction construction, broadcast, and verification only. `@noble/post-quantum` ML-DSA signing is not constant-time in WASM/JS.
+- **Mitigation:** High-value accounts must use C++ `cli_wallet` or Python `bitshares` (pyca/cryptography backend, typically OpenSSL or AWS-LC depending on build) for signing. JS should be used for transaction construction, broadcast, and verification only. `@noble/post-quantum` ML-DSA signing is not constant-time in WASM/JS.
 
 ### Attack 5.2: Cache side-channel on ML-KEM-1024 encapsulation in Node.js
 
 - **Prerequisites:** Co-resident Node.js process or container on same hardware as victim's bitshares-js service. Attacker measures cache behavior during `mlkem1024_encapsulate`.
 - **Estimated cost:** $50,000–$500,000 (cache attack setup, co-residency via cloud scheduling).
-- **Mitigation:** Do not use JS for high-value PQ encapsulation. Use C++/Python backends with constant-time OpenSSL/AWS-LC providers for ML-KEM operations.
+- **Mitigation:** Do not use JS for high-value PQ encapsulation. Use C++/Python backends (pyca/cryptography with OpenSSL/AWS-LC depending on build) for ML-KEM operations.
 
 ---
 

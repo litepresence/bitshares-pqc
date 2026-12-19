@@ -4,9 +4,9 @@ This runbook covers the dual LMS and ML-DSA-87 release signing pipeline. It
 explains the key ceremony, the daily signing flow, backup and recovery, key
 rotation, and incident response.
 
-The design is in `docs/superpowers/specs/2026-12-13-release-signing-hsm-design.md`.
+The design is in `docs/working/superpowers/specs/2026-12-13-release-signing-hsm-design.md`.
 The ordered build steps are in
-`docs/superpowers/plans/2026-12-13-release-signing-hsm-plan.md`.
+`docs/working/superpowers/plans/2026-12-13-release-signing-hsm-plan.md`.
 
 ## 1. What the pipeline protects
 
