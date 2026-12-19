@@ -188,7 +188,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | Wave 1 (Critical) | G1-CORE-AUTH | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — WIRE-02, PV-09, BLOCKER-1 resolved; unlocks G2/G3/G6/G7/G8/G9/G10 |
 | | G2-CORE-CONSENSUS | CLAIMED by ses_d742c38aaffeM2Zt26vpIq6uWS — CD-01..05, AR9-004/005/023, FEE-01, API-03/06, DR-01 |
 | | G5-CORE-NET | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — P2P-01, AR9-007, P2P-11-001..008, R9-014, R9-021, AD-10-006 resolved |
-| | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH (unlocked, ready to claim) |
+| | G3-CORE-GOV | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
 | | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
 | Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AR8-035..040 |
