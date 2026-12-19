@@ -176,3 +176,42 @@ jobs:
           sha256sum build2/programs/witness_node/witness_node > /tmp/hash2.txt
       - name: Compare hashes
         run: diff /tmp/hash1.txt /tmp/hash2.txt
+
+  operations-js-provenance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: litepresence/bitshares-core
+          ref: 94c27ee8f4d342673b737acce1d211c956184b47
+          path: repos/bitshares-core
+      - uses: actions/checkout@v4
+        with:
+          repository: litepresence/bitsharesjs
+          ref: 66450da5e86d8b35530d8fb4bb4945e57addf24d
+          path: repos/bitshares-js
+      - name: Init fc submodule
+        working-directory: repos/bitshares-core
+        run: git submodule update --init --recursive libraries/fc
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libboost1.83-dev libssl-dev \
+            libncurses5-dev libreadline-dev git python3-pip nodejs npm
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: repos/bitshares-js/package-lock.json
+      - name: Install JS dependencies (for prettier)
+        run: cd repos/bitshares-js && npm ci
+      - name: Build js_operation_serializer generator
+        working-directory: repos/bitshares-core
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBoost_NO_BOOST_CMAKE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          nice -n 19 cmake --build build -j3 --target js_operation_serializer
+      - name: Verify operations.js matches core reflector
+        run: |
+          python3 tooling/check_js_operations_sync.py
