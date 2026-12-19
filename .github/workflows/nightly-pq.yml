@@ -66,11 +66,15 @@ jobs:
             >> ${{ env.FIXTURES_DIR }}/dudect_mldsa_sign.log 2>&1 || true
 
           echo "=== dudect: ML-KEM encapsulation ===" | tee ${{ env.FIXTURES_DIR }}/dudect_mlkem_encaps.log
-          "${TEST_BIN}" --run_test=mlkem_encapsulation_constant_time_test \
+          "${TEST_BIN}" --run_test=mlkem_encaps_timing_constant \
             >> ${{ env.FIXTURES_DIR }}/dudect_mlkem_encaps.log 2>&1 || true
 
+          echo "=== dudect: ML-KEM decapsulation ===" | tee ${{ env.FIXTURES_DIR }}/dudect_mlkem_decaps.log
+          "${TEST_BIN}" --run_test=mlkem_decaps_timing_constant \
+            >> ${{ env.FIXTURES_DIR }}/dudect_mlkem_decaps.log 2>&1 || true
+
           echo "=== dudect: hybrid combiner ===" | tee ${{ env.FIXTURES_DIR }}/dudect_hybrid_combiner.log
-          "${TEST_BIN}" --run_test=hybrid_combiner_constant_time_test \
+          "${TEST_BIN}" --run_test=hybrid_combiner_timing_constant \
             >> ${{ env.FIXTURES_DIR }}/dudect_hybrid_combiner.log 2>&1 || true
       - name: Run libFuzzer pq_codec_fuzz
         working-directory: ${{ env.BUILD_DIR }}

@@ -77,6 +77,27 @@ Each item states a property the protocol does **not** promise. Implementers and 
 
 ---
 
+## 8. Phase 1 Stall Risk Extends Quantum-Vulnerable Window
+
+**Non-guarantee:** If Phase 1 (wire integrity: PQ variant types, authority wire format, PQ memo format, P2P transport, hard fork gating) slips beyond its planned window, the legacy chain continues operating with secp256k1 ECDSA/ECDH, leaving the harvest-now-decrypt-later (SNDL) memo window open and providing no PQ authority migration path.
+
+**Rationale:** Phase 0 (test build, constant-time ECDH, submodule pins, citation ledger, formal model) establishes the baseline. Phase 1 contains the wire-breaking changes that cannot be incrementally deployed. A delay in Phase 1 means:
+- PQ1 interim memo registry remains the only PQ path (no fork-gated PQ memos)
+- No PQ authority format exists for on-chain migration
+- P2P transport remains classical-only (no bidirectional KEM handshake)
+- Hard fork gate cannot activate without wire format readiness
+
+**Measurable Exit Criteria (Task 0.7):** Phase 1 gate requires:
+1. All wire tests pass byte-identical across C++, JS, Python (AX-R3/R4/R5, AX-J1)
+2. PQ variant serialization round-trips for all 80 operation tags
+3. P2P bidirectional KEM handshake verified against interop matrix (WP-X3)
+4. Hard fork gate rejects legacy peers when `pq_required=true`
+5. State hash at fork boundary computed and cross-verified (AX-R10)
+
+**Mitigation:** Deploy PQ1 memo registry immediately (JS/Python SDKs) to close SNDL window for new memos. Accept Phase 1 timeline as gate-dependent, not calendar-dependent. Each phase gate has explicit acceptance criteria (AX-*); a slip extends the quantum-vulnerable window proportionally.
+
+---
+
 ## Retraction Log
 
 See `docs/retractions.md` for the complete retraction log covering all deviations from prior specifications (A1 pi314x adoption, A2 PR #2869 adoption) and the adjudications recorded in the A3 Repair Specification.
