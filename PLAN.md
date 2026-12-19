@@ -145,7 +145,7 @@ Each group owns a disjoint file set. Two active groups may never share a file. G
 |-------|------|-------------|------------------|----------|------------|------------|--------|---------------|
 | `G0-FC` | `repos/bitshares-fc` (submodule) | `libraries/fc/**` (crypto sources, headers, CMake, tests) | `CM-01`, `CM-10`, `CM-12-001`, `CP-12-006`, `R9-023` | Critical | 8 | none | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable` | ses_d74492d77ffegTGXPDfS863KjI |
 | `G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `pq_key.hpp`, `pq_signature.hpp`, `pq_authorization.*`, `types.hpp` | `BLOCKER-1`, `PV-01`..`PV-10`, `WIRE-02`, `PV-09` | Critical | 7 | `G0-FC` | **COMPLETED** | ses_d742c38aaffeM2Zt26vpIq6uWS |
-| `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | ready |
+| `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | claimed | ses_d742c38aaffeM2Zt26vpIq6uWS |
 | `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | ready |
 | `G4-CORE-WALLET` | `repos/bitshares-core` | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_structs.hpp` | `R9-011`, `R9-012`, `AD-9-129`, `AR9-027`, `AR9-028` | Important | 4 | none | claimed | ses_d7430d6b0ffegh3kr37AGu1seV |
 | `G5-CORE-NET` | `repos/bitshares-core` | `libraries/net/node.cpp`, `stcp_socket.cpp`, `stcp_socket.hpp`, `core_messages.*` | `P2P-01`, `AR9-007` | Critical | 6 | `G0-FC` | **COMPLETED** | ses_d742c38aaffeM2Zt26vpIq6uWS |
@@ -186,21 +186,19 @@ This section is the quick-start for each of the three agents. Read it before tou
 |------|--------|--------|
 | Wave 0 (build blockers) | G0-FC | RESOLVED — fc pin `9d28fe43` published to `litepresence/bitshares-fc` (branch `fc/pq-pin-published`); `check_submodule_pins.py --check` reports `libraries/fc: reachable`. (docs/wiki submodule pin 441d4731 is pre-existing, upstream, out of G0-FC scope.) |
 | Wave 1 (Critical) | G1-CORE-AUTH | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — WIRE-02, PV-09, BLOCKER-1 resolved; unlocks G2/G3/G6/G7/G8/G9/G10 |
+| | G2-CORE-CONSENSUS | CLAIMED by ses_d742c38aaffeM2Zt26vpIq6uWS — CD-01..05, AR9-004/005/023, FEE-01, API-03/06, DR-01 |
 | | G5-CORE-NET | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — P2P-01, AR9-007, P2P-11-001..008, R9-014, R9-021, AD-10-006 resolved |
-| | G7-CORE-TESTS | COMPLETE — TV-01, R9-017 resolved (2/13 new tests passing, build blocked by node.cpp in G5-CORE-NET scope) |
-| | G2-CORE-CONSENSUS | BLOCKED on G1-CORE-AUTH |
-| | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH |
+| | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH (unlocked, ready to claim) |
 | | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
 | Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AR8-035..040 |
 | | G9-PY-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — KDF-01, AR9-014,017,030 |
-| | G1-CORE-AUTH | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — WIRE-02, PV-09, BLOCKER-1 |
 | | G10-DOCS-BSIP | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AD-9-081,098,099,117,154 |
 | | G11-TOOLING | COMPLETE — BF-01, BF-06, BF-08, SC-02, SC-03 resolved |
 | | G12-SUPPLY | now UNBLOCKED (G0-FC landed) — COMPLETE — AD-9-141, AD-9-142, AD-9-144 resolved |
 | Blocked (external) | G13-REPLAY | blocked — needs a real mainnet block log |
 
-**Recommended first claims:** G1-CORE-AUTH (keystone, unlocks G2/G3/G6/G7/G8/G9/G10), then G5-CORE-NET and G12-SUPPLY (now unblocked). Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
+**Recommended first claims:** G3-CORE-GOV (keystone for G6, unlocks governance fixes), then G5-CORE-NET and G12-SUPPLY (now unblocked). Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
 
 ## Claim, worktree, and branch workflow
 
