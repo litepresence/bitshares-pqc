@@ -147,7 +147,7 @@ Each group owns a disjoint file set. Two active groups may never share a file. G
 | `G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `pq_key.hpp`, `pq_signature.hpp`, `pq_authorization.*`, `types.hpp` | `BLOCKER-1`, `PV-01`..`PV-10`, `WIRE-02`, `PV-09` | Critical | 7 | `G0-FC` | claimed | ses_d74492d77ffegTGXPDfS863KjI |
 | `G2-CORE-CONSENSUS` | `repos/bitshares-core` | `libraries/protocol/transaction.cpp`, `pq_authorization.cpp`, `chain_parameters.cpp`, `proposal_object.cpp`, `libraries/app/database_api.cpp`, `db_block.cpp` (budget only) | `CD-01`..`CD-05`, `AR9-004`, `AR9-005`, `AR9-023`, `FEE-01`, `API-03`, `API-06`, `DR-01` | Critical | 6 | `G1-CORE-AUTH` | ready |
 | `G3-CORE-GOV` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `chain_parameters.cpp`, `pq_authority_classification.cpp` | `GOV-02`..`GOV-08`, `CLS-01`, `FM-01`, `KR-08`, `KR-09` | Critical | 6 | `G1-CORE-AUTH` | ready |
-| `G4-CORE-WALLET` | `repos/bitshares-core` | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_structs.hpp` | `R9-011`, `R9-012`, `AD-9-129`, `AR9-027`, `AR9-028` | Important | 4 | none | ready |
+| `G4-CORE-WALLET` | `repos/bitshares-core` | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_structs.hpp` | `R9-011`, `R9-012`, `AD-9-129`, `AR9-027`, `AR9-028` | Important | 4 | none | ready | ses_d7430d6b0ffegh3kr37AGu1seV |
 | `G5-CORE-NET` | `repos/bitshares-core` | `libraries/net/node.cpp`, `stcp_socket.cpp`, `stcp_socket.hpp`, `core_messages.*` | `P2P-01`, `AR9-007` | Critical | 6 | `G0-FC` | ready |
 | `G6-CORE-BLOCK` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/htlc.hpp`, `libraries/chain/htlc_evaluator.cpp`, `libraries/chain/include/graphene/chain/config.hpp`, `libraries/app/application.cpp`, `libraries/chain/db_block.cpp` (anchor) | `HT-01`, `DB-01`, `SA-01`, `SA-02`, `BLK-01`, `BLK-02` | Critical | 5 | `G3-CORE-GOV` | ready |
 | `G7-CORE-TESTS` | `repos/bitshares-core` | `tests/tests/pq_authority_tests.cpp`, `pq_gated_fields_tests.cpp`, `pq_authority_e2e_tests.cpp`, `state_hash_tests.cpp`, `tests/fuzz/hf_visitor_fuzz.cpp` | `TV-01`, `TV-02`, `LC-01`, `LC-04`, `R9-010`, `R9-016`, `R9-017`, `SA-01`, `HS-04` | Critical | 7 | `G1-CORE-AUTH`, `G0-FC` | ready |
@@ -191,7 +191,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | | G2-CORE-CONSENSUS | BLOCKED on G1-CORE-AUTH |
 | | G3-CORE-GOV | BLOCKED on G1-CORE-AUTH |
 | | G6-CORE-BLOCK | BLOCKED on G3-CORE-GOV |
-| Independent (no G0-FC dep) | G4-CORE-WALLET | ready to claim |
+| Independent (no G0-FC dep) | G4-CORE-WALLET | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
 | | G8-JS-SDK | ready to claim (regen needs G1 digest/key-id alignment) |
 | | G9-PY-SDK | ready to claim (digest/key-id needs G1) |
 | | G10-DOCS-BSIP | ready to claim (adjudication input needs G1) |
