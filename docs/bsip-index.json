@@ -150,9 +150,9 @@
       "status": "Draft",
       "type": "Governance",
       "created": "2026-12-06",
-      "merged": false,
+      "merged": true,
       "acceptance_gates": ["AX-R16", "AX-R18"],
-      "implemented_in": null
+      "implemented_in": "WP-C3, WP-C4"
     },
     {
       "number": 151,

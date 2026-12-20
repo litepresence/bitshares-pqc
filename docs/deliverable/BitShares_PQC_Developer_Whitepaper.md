@@ -575,7 +575,7 @@ Output (last 3 lines):
 | AX-R10 | State hash: two serializers agree; snapshot+anchor=full replay | ⚠️ deferred to Fork 2 (R7-AD-12) |
 | AX-R11 | PQ memo fail-closed; P2P bidirectional; legacy peer | ⚠️ memo tests resolved via rebuild; re-verification pending (RF-20261214-001) |
 | AX-R12 | Address authority refusal/migration | ✓ |
-| AX-R13 | API arity preserved; fee quoted = fee charged | ✓ |
+| AX-R13 | API arity preserved; fee quoted = fee charged | ⚠️ arity check fails with 13 mismatches (AD-9-062); get_required_fees has no format guard |
 | AX-R14 | Governance invariants enforced | ⚠️ enforced; runtime aborts resolved via rebuild (RF-20261214-002) |
 | AX-R23 | Recorded mainnet replay (real block log) | ❌ no recorded mainnet block log; replay unexecuted (R8-AD-31 open) |
 
