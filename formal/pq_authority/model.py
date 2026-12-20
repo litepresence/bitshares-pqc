@@ -6,20 +6,22 @@ Both enumerate the same state space, transition by transition, so their
 distinct-state counts must agree. run.sh treats a disagreement as a
 failure.
 
-State: (used_classical, used_pq), the weight each signature leg has
-collected. The authority totals and the threshold are configuration
+State: (used_classical, used_pq, used_account), the weight each signature
+leg has collected. The authority totals and the threshold are configuration
 constants.
 
 Transitions:
 - add a classical signature: used_classical grows by Step, capped at the
   classical total.
 - add a PQ signature: used_pq grows by Step, capped at the PQ total.
-- add a hybrid signature: both legs advance together.
+- add an account signature: used_account grows by Step, capped at the
+  account total.
+- add a hybrid signature: classical and PQ legs advance together.
+- forge: sets forged = TRUE, falsifying safety invariants (falsification hook).
 
 A leg with total W and step s reaches 0, s, 2s, ..., W, with the last
 value capped at W when s does not divide W. The reachable set is the
-Cartesian product of the two legs, so the count is
-values(W, s) = floor(W / s) + 1 + (1 if W % s else 0).
+Cartesian product of the three legs times the forged flag.
 """
 
 from __future__ import annotations
@@ -31,43 +33,64 @@ from collections import deque
 from pathlib import Path
 from typing import Dict, Iterable, List, Set, Tuple
 
-State = Tuple[int, int]
+State = Tuple[int, int, int, bool]  # (used_classical, used_pq, used_account, forged)
 
 HERE = Path(__file__).resolve().parent
 CONFIG_DIR = HERE / "configs"
 
 
-def reachable_states(classical_total: int, pq_total: int, step: int) -> Set[State]:
-    """Return every reachable (used_classical, used_pq) pair."""
+def reachable_states(
+    classical_total: int, pq_total: int, account_total: int, step: int
+) -> Set[State]:
+    """Return every reachable (used_classical, used_pq, used_account, forged) tuple."""
     if step <= 0:
         raise ValueError("Step must be positive")
-    if classical_total < 0 or pq_total < 0:
+    if classical_total < 0 or pq_total < 0 or account_total < 0:
         raise ValueError("Totals must be non-negative")
 
-    start: State = (0, 0)
+    start: State = (0, 0, 0, False)
     seen: Set[State] = {start}
     queue: deque[State] = deque([start])
 
     while queue:
-        used_c, used_p = queue.popleft()
+        used_c, used_p, used_a, forged = queue.popleft()
 
+        # Add classical signature
         if used_c < classical_total:
-            nxt = (min(used_c + step, classical_total), used_p)
+            nxt = (min(used_c + step, classical_total), used_p, used_a, forged)
             if nxt not in seen:
                 seen.add(nxt)
                 queue.append(nxt)
 
+        # Add PQ signature
         if used_p < pq_total:
-            nxt = (used_c, min(used_p + step, pq_total))
+            nxt = (used_c, min(used_p + step, pq_total), used_a, forged)
             if nxt not in seen:
                 seen.add(nxt)
                 queue.append(nxt)
 
+        # Add account signature
+        if used_a < account_total:
+            nxt = (used_c, used_p, min(used_a + step, account_total), forged)
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+
+        # Add hybrid signature (classical + PQ together)
         if used_c < classical_total and used_p < pq_total:
             nxt = (
                 min(used_c + step, classical_total),
                 min(used_p + step, pq_total),
+                used_a,
+                forged,
             )
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+
+        # Forge step
+        if not forged:
+            nxt = (used_c, used_p, used_a, True)
             if nxt not in seen:
                 seen.add(nxt)
                 queue.append(nxt)
@@ -82,39 +105,46 @@ def values_reached(total: int, step: int) -> int:
     return total // step + 1 + (1 if total % step else 0)
 
 
-def classification(classical_total: int, pq_total: int, threshold: int) -> str:
+def classification(
+    classical_total: int, pq_total: int, account_total: int, threshold: int
+) -> str:
     """Four-class authority classification per A3 §4.12.
 
-    pq_only = PqTotal >= Threshold, regardless of classical presence.
-    classical_only = ClassicalTotal >= Threshold and no PQ keys.
-    and_hybrid = neither leg alone reaches threshold, but combined they do.
-    mixed = everything else (both present, classical suffices but PQ doesn't,
-    or neither suffices and combined is insufficient).
+    pq_only = PqTotal >= Threshold, regardless of classical/account presence.
+    classical_only = ClassicalTotal >= Threshold and no PQ/account keys.
+    and_hybrid = no leg alone reaches threshold, but combined they do.
+    mixed = everything else.
     """
     has_classical = classical_total > 0
     has_pq = pq_total > 0
+    has_account = account_total > 0
 
     # No keys at all → classical_only (fallback for empty authority)
-    if not has_classical and not has_pq:
+    if not has_classical and not has_pq and not has_account:
         return "classical_only"
 
-    # PQ alone suffices → pq_only, regardless of classical presence (A3 §4.12)
+    # PQ alone suffices → pq_only, regardless of classical/account presence (A3 §4.12)
     if pq_total >= threshold:
         return "pq_only"
 
     # Only PQ keys exist (but PQ doesn't reach threshold) → pq_only
-    if has_pq and not has_classical:
+    if has_pq and not has_classical and not has_account:
         return "pq_only"
 
     # Only classical keys exist and classical suffices → classical_only
-    if classical_total >= threshold and not has_pq:
+    if classical_total >= threshold and not has_pq and not has_account:
         return "classical_only"
 
-    # Neither leg alone suffices, but both together do → and_hybrid
+    # Only account keys exist and account suffices → classical_only
+    if account_total >= threshold and not has_classical and not has_pq:
+        return "classical_only"
+
+    # Neither leg alone suffices, but combined they do → and_hybrid
     if (
         classical_total < threshold
         and pq_total < threshold
-        and classical_total + pq_total >= threshold
+        and account_total < threshold
+        and classical_total + pq_total + account_total >= threshold
     ):
         return "and_hybrid"
 
@@ -123,34 +153,51 @@ def classification(classical_total: int, pq_total: int, threshold: int) -> str:
 
 
 def no_classical_only_spend(
-    states: Iterable[State], classical_total: int, pq_total: int, threshold: int
+    states: Iterable[State],
+    classical_total: int,
+    pq_total: int,
+    account_total: int,
+    threshold: int,
 ) -> bool:
-    """Audit-skill invariant.
+    """Audit-skill invariant. Falsifiable via Forge step.
 
-    When threshold > classical_total and threshold > pq_total, no reachable
-    state may satisfy the authority with only one leg.
+    When no single leg reaches threshold alone, no reachable state may
+    satisfy the authority with only one leg (unless forged).
     """
-    if not (threshold > classical_total and threshold > pq_total):
+    if not (
+        threshold > classical_total
+        and threshold > pq_total
+        and threshold > account_total
+    ):
         return True
-    for used_c, used_p in states:
-        if used_c >= threshold and used_p == 0:
+    for used_c, used_p, used_a, forged in states:
+        if forged:
+            continue  # forged state falsifies the invariant by design
+        if used_c >= threshold and used_p == 0 and used_a == 0:
             return False
-        if used_p >= threshold and used_c == 0:
+        if used_p >= threshold and used_c == 0 and used_a == 0:
+            return False
+        if used_a >= threshold and used_c == 0 and used_p == 0:
             return False
     return True
 
 
-def quantum_safe(states: Iterable[State], classical_total: int, threshold: int) -> bool:
+def quantum_safe(
+    states: Iterable[State], classical_total: int, threshold: int
+) -> bool:
     """Can a classical-forging adversary that controls no PQ key spend?
 
     The adversary can produce every classical signature, so it contributes at
     most classical_total. It contributes 0 PQ weight. The authority is safe
-    exactly when no reachable state with used_pq == 0 reaches the threshold.
+    exactly when no reachable state with used_pq == 0 reaches the threshold
+    unless forged.
     """
     if classical_total >= threshold:
         return False
-    for used_c, used_p in states:
-        if used_p == 0 and used_c >= threshold:
+    for used_c, used_p, used_a, forged in states:
+        if forged:
+            continue  # forged state falsifies the invariant by design
+        if used_p == 0 and used_a == 0 and used_c >= threshold:
             return False
     return True
 
@@ -163,14 +210,15 @@ def load_config(path: Path) -> Dict:
 def evaluate(config: Dict) -> Dict:
     classical_total = int(config["classical_total"])
     pq_total = int(config["pq_total"])
+    account_total = int(config.get("account_total", 0))
     threshold = int(config["threshold"])
     step = int(config["step"])
 
-    states = reachable_states(classical_total, pq_total, step)
-    cls = classification(classical_total, pq_total, threshold)
+    states = reachable_states(classical_total, pq_total, account_total, step)
+    cls = classification(classical_total, pq_total, account_total, threshold)
     is_quantum_safe = quantum_safe(states, classical_total, threshold)
     invariant_holds = no_classical_only_spend(
-        states, classical_total, pq_total, threshold
+        states, classical_total, pq_total, account_total, threshold
     )
 
     expected_states = int(config["expected_states"])
@@ -206,6 +254,7 @@ def emit_tla_config(config: Dict, path: Path) -> None:
         "CONSTANT",
         f"    ClassicalTotal = {int(config['classical_total'])}",
         f"    PqTotal = {int(config['pq_total'])}",
+        f"    AccountTotal = {int(config.get('account_total', 0))}",
         f"    Threshold = {int(config['threshold'])}",
         f"    Step = {int(config['step'])}",
         f'    ExpectedClass = "{config["expected_class"]}"',
