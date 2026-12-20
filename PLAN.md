@@ -202,7 +202,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 
 **Recommended next claims:** G6-CORE-BLOCK remaining items (SA-01, SA-02, BLK-01, BLK-02, DB-01) are now unblocked (G3-CORE-GOV landed). G7-CORE-TESTS is ready once G1-CORE-AUTH + G0-FC are confirmed. Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
 
-## Remaining open items — new repair groups (G14-G18)
+## Remaining open items — new repair groups (G14-G26)
 
 All TODO.md items are complete (`[x]`). The remaining actionable items live in FIXME.md. Per the file-lock rule, each new group below owns a disjoint file set. No two active groups may share a file. Groups marked BLOCKED cannot start until an external dependency lands.
 
@@ -210,10 +210,18 @@ All TODO.md items are complete (`[x]`). The remaining actionable items live in F
 |-------|------|--------------------------|-------------|----------|------------|------------|--------|---------------|
 | `G14-CORE-NET-PQ` | `repos/bitshares-core` | `libraries/net/node.cpp`, `libraries/net/stcp_socket.cpp`, `libraries/net/include/graphene/net/stcp_socket.hpp`, `libraries/net/include/graphene/net/core_messages.hpp`, `libraries/net/core_messages.cpp`, `libraries/fc/src/crypto/hybrid.cpp` (P2P handshake functions only), `tests/tests/p2p_pq_tests.cpp` (new) | `FIXME-ses-20261212-000001`, `FIXME-ses-20261212-000002`, `FIXME-ses_d8e29e78-20261214-164500` (P2P block reception), `FIXME-ses-20261217-143000` | Critical / P0-blocking | 7 | `G0-FC` | COMPLETE — block reception format fallback, P2P PQ adversarial tests added |
 | `G15-CORE-CHAIN-PARAMS` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/chain_parameters.hpp`, `libraries/protocol/include/graphene/protocol/config.hpp` (`GRAPHENE_DEFAULT_MAX_TRANSACTION_SIZE`), `libraries/protocol/chain_parameters.cpp` | `FIXME-ses_d8e29e78-20261214-034500` | P0-blocking | 4 | `G1-CORE-AUTH` | completed | ses_d6f45824dffeLL7X7Nir1PP9tt-20261220-002240 |
-| `G16-JS-SERIALIZER-EXTENSIONS` | `repos/bitshares-js` + `tooling` | `tooling/gen_js_operations.py` (`EXTENSION_OVERRIDES`), `repos/bitshares-js/lib/serializer/src/types.js` (custom extension codecs), `repos/bitshares-js/lib/serializer/src/operations.js` (generated — never hand-edit), `repos/bitshares-js/test/serializer/extension_wire.test.js` (new) | `FIXME-ses_d8e29e78-20261214-013526` | Important / deferred | 5 | `G1-CORE-AUTH` (regen) | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV — JS SDK group claimed for full AD-9-0xx remediation |
-| `G8-JS-SDK` | `repos/bitshares-js` | `lib/serializer/src/operations.js`, `lib/serializer/src/types.js`, `lib/ecc/src/PublicKeyVariant.js`, `lib/ecc/src/SignatureVariant.js`, `lib/ecc/src/pq_memo.js`, `lib/ecc/src/argon2id.js`, `lib/wallet/WalletV2.js`, `lib/chain/src/TransactionBuilder.js`, `lib/chain/pq-status.js`, `test/serializer/`, `test/wallet/` | `AD-9-026` through `AD-9-052`, `AD-9-054`, `AD-9-059` through `AD-9-080`, `AR9-010`, `AR9-019`, `AR9-020` | Critical / Important | 12 | `G16-JS-SERIALIZER-EXTENSIONS` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV — JS SDK full remediation |
-| `G9-PY-SDK` | `repos/python-bitshares` | `bitsharesbase/pq/authority.py`, `bitsharesbase/pq/memo.py`, `bitsharesbase/pq/kdf.py`, `bitsharesbase/pq/brainkey.py`, `bitsharesbase/objects.py`, `bitsharesbase/pq/wallet.py`, `bitsharesbase/pq/registry_client.py`, `bitshares/cli.py`, `bitshares/wallet.py`, `tests/test_pq.py`, `tests/test_pq_fidelity.py`, `tests/test_pq_authority_wire.py` | `AD-9-105` through `AD-9-153` | Critical / Important | 18 | `G1-CORE-AUTH` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV — Python SDK full remediation |
-| `G0-FC-G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `libraries/protocol/include/graphene/protocol/chain_parameters.hpp`, `libraries/protocol/include/graphene/protocol/pq_signature.hpp`, `libraries/protocol/src/pq_authorization.cpp`, `libraries/chain/committee_member_evaluator.cpp`, `libraries/chain/db_block.cpp`, `libraries/chain/pq_authority_classification.cpp`, `libraries/fc/include/fc/crypto/pq_verifier.hpp`, `libraries/fc/src/crypto/pq_verifier.cpp` | `BLOCKER-1`, `pq_serialization_active latch`, `dual verifier`, `serialization_format_for_block`, `hybrid verifier`, `proposal PQ`, `pq_witness_deadline`, `chain-halting DoS`, `pq_codec_fuzz` | Critical | 9 | `G3-CORE-GOV` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV — core consensus remediation |
+| `G16-JS-SERIALIZER-EXTENSIONS` | `repos/bitshares-js` + `tooling` | `tooling/gen_js_operations.py` (`EXTENSION_OVERRIDES`), `repos/bitshares-js/lib/serializer/src/types.js`, `repos/bitshares-js/lib/serializer/src/operations.js` | `FIXME-ses_d8e29e78-20261214-013526` | Important / deferred | 5 | `G1-CORE-AUTH` (regen) | SUPERSEDED by G25-JS-SDK-REMAINING — AD-9-051, AD-9-041 resolved; remaining JS items in G25 |
+| `G8-JS-SDK` | `repos/bitshares-js` | `lib/serializer/src/operations.js`, `lib/serializer/src/types.js`, `lib/ecc/src/PublicKeyVariant.js`, `lib/ecc/src/SignatureVariant.js`, `lib/ecc/src/pq_memo.js`, `lib/ecc/src/argon2id.js`, `lib/wallet/WalletV2.js`, `lib/chain/src/TransactionBuilder.js`, `lib/chain/pq-status.js`, `test/serializer/`, `test/wallet/` | `AD-9-026` through `AD-9-052`, `AD-9-054`, `AD-9-059` through `AD-9-080`, `AR9-010`, `AR9-019`, `AR9-020` | Critical / Important | 12 | `G16-JS-SERIALIZER-EXTENSIONS` | SUPERSEDED by G25-JS-SDK-REMAINING — most Critical resolved; remainder in G25 |
+| `G9-PY-SDK` | `repos/python-bitshares` | `bitsharesbase/pq/authority.py`, `bitsharesbase/pq/memo.py`, `bitsharesbase/pq/kdf.py`, `bitsharesbase/pq/brainkey.py`, `bitsharesbase/objects.py`, `bitsharesbase/pq/wallet.py`, `bitsharesbase/pq/registry_client.py`, `bitshares/cli.py`, `bitshares/wallet.py`, `tests/test_pq.py`, `tests/test_pq_fidelity.py`, `tests/test_pq_authority_wire.py` | `AD-9-105` through `AD-9-153` | Critical / Important | 18 | `G1-CORE-AUTH` | SUPERSEDED by G26-PY-SDK-REMAINING — most Critical resolved; remainder in G26 |
+| `G0-FC-G1-CORE-AUTH` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/authority.hpp`, `libraries/protocol/include/graphene/protocol/chain_parameters.hpp`, `libraries/protocol/include/graphene/protocol/pq_signature.hpp`, `libraries/protocol/src/pq_authorization.cpp`, `libraries/chain/committee_member_evaluator.cpp`, `libraries/chain/db_block.cpp`, `libraries/chain/pq_authority_classification.cpp`, `libraries/fc/include/fc/crypto/pq_verifier.hpp`, `libraries/fc/src/crypto/pq_verifier.cpp` | `BLOCKER-1`, `pq_serialization_active latch`, `dual verifier`, `serialization_format_for_block`, `hybrid verifier`, `proposal PQ`, `pq_witness_deadline`, `chain-halting DoS`, `pq_codec_fuzz` | Critical | 9 | `G3-CORE-GOV` | SUPERSEDED by G19-G24 — AD-9-059, proposal PQ signatures resolved; remainder split into G19-G24 |
+| `G19-CORE-APP-API` | `repos/bitshares-core` | `libraries/app/database_api.cpp`, `libraries/app/database_api.hpp`, `libraries/protocol/operation_printer.cpp`, `libraries/chain/db_notify.cpp`, `libraries/protocol/include/graphene/protocol/operation.hpp` | `AD-9-062`, `AD-9-063`, `AD-9-064`, `API-05`, `DR-01`, `API-03`, `API-06`, `DA-01` | Critical / Important | 5 | `G1-CORE-AUTH` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G20-CORE-PQ-PROTOCOL` | `repos/bitshares-core` | `libraries/protocol/pq_memo.cpp`, `libraries/protocol/pq_key.cpp`, `libraries/protocol/src/pq_authorization.cpp`, `libraries/protocol/include/graphene/protocol/pq_signature.hpp`, `libraries/protocol/include/graphene/protocol/account.hpp`, `libraries/protocol/include/graphene/protocol/authority.hpp` | `MR-12-001`, `AD-9-123`, `AD-9-056`, `AR9-004`, `AR9-005`, `CA-02`, `CA-06`, `BLOCKER-1` | Critical | 6 | `G3-CORE-GOV` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G21-CORE-CHAIN-EVAL` | `repos/bitshares-core` | `libraries/chain/committee_member_evaluator.cpp`, `libraries/chain/db_block.cpp`, `libraries/chain/pq_authority_classification.cpp` | `AR9-010`, `HS-07`, `KR-10`, `LC-06`, `LC-07`, `AR9-009`, `KR-08`, `KR-09` | Critical / Important | 7 | `G3-CORE-GOV` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G22-CORE-FC-CRYPTO` | `repos/bitshares-core` | `libraries/fc/src/crypto/argon2id.cpp`, `libraries/fc/src/crypto/elliptic_secp256k1.cpp`, `libraries/fc/tests/crypto/argon2id_tier_test.cpp`, `libraries/fc/CMakeLists.txt`, `libraries/fc/include/fc/crypto/pq_verifier.hpp`, `libraries/fc/src/crypto/pq_verifier.cpp` | `PQ-06`, `SC-01`, `CP-12-006`, `AD-10-003`, `AD-9-059` | Critical | 7 | `G0-FC` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G23-CORE-TESTS-FUZZ` | `repos/bitshares-core` | `tests/fuzz/pq_codec_fuzz.cpp`, `tests/CMakeLists.txt`, `tests/tests/state_hash_tests.cpp`, `tooling/state_hash_reference.py` | `SC-05`, `HS-04`, `AD-9-060`, `LC-01`, `LC-04` | Critical / Important | 6 | `G0-FC` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G24-TOOLING-DOCS` | `/workspace` + `repos/*` | `tooling/generate_cbom.py`, `tooling/check_api_arity.py`, `tooling/gen_wire_fixtures.py`, `tooling/check_wire_fixtures.py`, `docs/deliverable/*`, `docs/attack-tree.md`, `formal/pq_authority/*`, `docs/working/fixtures/kdf/argon2id_vectors.json` | `AD-9-140`, `AD-9-143`, `AD-9-149`, `AD-9-150`, `AD-9-153`, `AD-9-077`, `AD-9-078`, `AD-9-080`, `AD-9-094`, `AD-9-095`, `AD-9-096`, `AD-9-086`, `AD-9-087` | Important | 5 | none | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G25-JS-SDK-REMAINING` | `repos/bitshares-js` | `lib/serializer/src/operations.js`, `lib/serializer/src/types.js`, `lib/ecc/src/PublicKeyVariant.js`, `lib/ecc/src/SignatureVariant.js`, `lib/ecc/src/pq_memo.js`, `lib/ecc/src/argon2id.js`, `lib/wallet/WalletV2.js`, `lib/chain/src/TransactionBuilder.js`, `lib/chain/pq-status.js`, `test/serializer/`, `test/wallet/`, `test/ecc/` | `AD-9-029`, `AD-9-032`, `AD-9-036`, `AD-9-044`, `AD-9-049`, `AD-9-050`, `AR9-020`, `JS-01`, `JS-02` | Critical / Important | 6 | `G16-JS-SERIALIZER-EXTENSIONS` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
+| `G26-PY-SDK-REMAINING` | `repos/python-bitshares` | `bitsharesbase/pq/authority.py`, `bitsharesbase/pq/memo.py`, `bitsharesbase/pq/kdf.py`, `bitsharesbase/pq/brainkey.py`, `bitsharesbase/pq/wallet.py`, `bitsharesbase/pq/pq_format.py`, `bitsharesbase/pq/registry_client.py`, `bitsharesbase/objects.py`, `bitshares/cli.py`, `bitshares/wallet.py`, `tests/test_pq.py`, `tests/test_pq_fidelity.py`, `tests/test_pq_authority_wire.py` | `AD-9-113`, `AD-9-114`, `AR9-014`, `AD-9-149`, `AD-9-150`, `AD-9-153`, `BK-01` | Critical / Important | 7 | `G1-CORE-AUTH` | CLAIMED by ses_d7430d6b0ffegh3kr37AGu1seV |
 | `G17-CORE-GOV-TESTS` | `repos/bitshares-core` | `tests/tests/governance_invariant_tests.cpp` (custom fixture), `libraries/chain/database.cpp` (`init_genesis`/`zero_all_fees` only) | Governance Invariant Tests (AD-14) | Important (test infra) | 4 | `G3-CORE-GOV` | COMPLETE — governance_invariant_tests.cpp with 4 test cases passing |
 | `G18-EXTERNAL-GATE-G1` | `/workspace` (coordination only) | `TODO.md`, `FIXME.md`, `PLAN.md` (dispatcher only; no source edits) | `FIXME-ses-20261219-224000`, `FIXME-ses-20261219-224500` through `224506`, `FIXME-ses-d9793fce-20261213`, `-13b`, `-13c` | External / frontier / Critical | N/A | none | blocked (external) | — |
 
@@ -258,11 +266,95 @@ These items cannot be executed from this environment (no mainnet credentials, no
 | Wave | Groups | Status |
 |------|--------|--------|
 | Wave 1 (Critical, unblocked) | G14-CORE-NET-PQ, G15-CORE-CHAIN-PARAMS | G14 open; G15 completed |
-| Wave 1 (Important) | G16-JS-SERIALIZER-EXTENSIONS | COMPLETE — JS extension type codecs, serializer regenerated |
-| Wave 2 (Critical, unblocked) | G8-JS-SDK | IN PROGRESS — AD-9-026 through AD-9-054 resolved; AR9-019, PQC-AUD-001, PQC-AUD-002 resolved; AD-9-029 (interop oracle) needs fixture regeneration |
-| Wave 2 (Critical, unblocked) | G9-PY-SDK | IN PROGRESS — AD-9-105, AD-9-110, AD-9-115, AD-9-116, AD-9-121, AD-9-124, AD-9-127, AD-9-128, AD-9-130, AD-9-132, PY-01, AD-9-147 resolved; AD-9-113, AD-9-143, AD-9-150 remain |
-| Wave 3 (Critical, unblocked) | G0-FC-G1-CORE-AUTH | IN PROGRESS — AD-9-059 (dual verifier), BLOCKER-1 (already in code), proposal PQ signatures resolved; pq_serialization_active, serialization_format_for_block, hybrid verifier, chain-halting DoS, pq_codec_fuzz need verification |
+| Wave 1 (Important) | G16-JS-SERIALIZER-EXTENSIONS | SUPERSEDED by G25-JS-SDK-REMAINING |
+| Wave 2 (Critical, unblocked) | G19-CORE-APP-API, G20-CORE-PQ-PROTOCOL, G21-CORE-CHAIN-EVAL, G22-CORE-FC-CRYPTO, G23-CORE-TESTS-FUZZ, G25-JS-SDK-REMAINING, G26-PY-SDK-REMAINING | CLAIMED — all file locks disjoint; ready for parallel execution |
+| Wave 2 (Important) | G24-TOOLING-DOCS | CLAIMED — tooling, docs, BSIPs, formal, CBOM |
 | Blocked (external) | G18-EXTERNAL-GATE-G1 | blocked — external coordination required |
+
+### G19-CORE-APP-API — app API layer + chain database
+
+- `AD-9-062` — Generate `docs/api-baseline.json` from commit `28b4bd51`; implement `check_api_arity.py --check` reflected-method arity diff; fix 13 reported gaps.
+- `AD-9-063` — Regenerate BSIP-153 method table from actual `database_api.hpp`/`wallet.hpp` declarations; keep authoritative.
+- `AD-9-064` — Add `scoped_pq_format` guard to `get_required_fees`; implement 3 named BSIP-153 tests (`quoted_fee_matches_the_fee_the_chain_charges`, `weight_sum_above_65535_does_not_wrap`, `third_party_client_discovers_required_pq_keys`).
+- `API-05` — Add PQ discovery RPC methods (`get_required_signatures_pq`, `get_potential_signatures_pq`, `verify_account_authority_pq`, `create_witness_pq`, `update_witness_pq`) as `_pq` variants.
+- `DR-01` — Verify/repair `operation_printer` for ops 78/79/80; ensure `get_account_history` returns PQ ops without throwing.
+- `API-03` — Verify `get_required_fees` uses `serialization_format_for_block(head_block_num() + 1)`; implement `quoted_fee_matches` test.
+- `API-06` — Verify broadcast callback registers under format-keyed id.
+- `DA-01` — Deliverable-code mismatch adjudication: single canonical table in Appendix F + affected BSIPs before code repairs; correct F.7 example to uint32 LE threshold.
+
+### G20-CORE-PQ-PROTOCOL — PQ protocol types (memo, key, signature, account, authority)
+
+- `MR-12-001` — Memo context: add `sender_classical_pub` to Python/JS `_context` to match C++ `SHA-384(ctx || sender_ek || recipient_ek || sender_classical_pub || kem_ct)`.
+- `AD-9-123` — ECDSA canary: regenerate key in standard checksum-last form; add shared vector test per repo.
+- `AD-9-056` — BSIP-152 commitment-mode: either implement `commitment_mode`/`commitment`/`reveal_key`/`commitment_ref` fields + evaluator rules, or downgrade BSIP-152 to Draft/not implemented.
+- `AR9-004` — Fix `maximum_signature_data_size==0` semantics (0=unlimited per docs vs reject-all in store); align `add()`, `validate()`, getter default.
+- `AR9-005` — Proposal PQ signatures: copy `o.pq_signatures` into `proposed_transaction` at `do_apply`; feed into `verify_authority` at execution.
+- `CA-02` — Document ML-DSA-65/ML-KEM-768 tag 1 as reserved/rejected; no action beyond documentation.
+- `CA-06` — Verify memo fail-closed: encryption error never falls back to classical; hybrid path only after latch.
+- `BLOCKER-1` — Authority `weight_threshold` uint32 + uint16 weights + `pq_key_auths` gated (verify core/JS byte-identical).
+
+### G21-CORE-CHAIN-EVAL — chain consensus evaluators + db_block
+
+- `AR9-010` — Chain-halting DoS: bound or index the strand-funds account scan in `committee_member_evaluator::do_evaluate`; O(1) consult.
+- `HS-07` — Implement `pq_serialization_active` one-way latch + `pq_serialization_latch` error; committee vote to clear rejected.
+- `KR-10` — Add `pq_serialization_active` irreversibility test.
+- `LC-06` — Ensure `serialization_format_for_block` returns current format when PQ active, legacy otherwise.
+- `LC-07` — Implement `pre_activation_block_serves_legacy_bytes` test.
+- `AR9-009` — Witness PQ floor: after `pq_witness_deadline`, block production requires PQ signing key; reject `witness_update` without one.
+- `KR-08` — Post-sunset recovery: recovery evaluator rejects classical signature as evidence after deadline.
+- `KR-09` — Migration deadline parameter + post-deadline classical-only refusal.
+
+### G22-CORE-FC-CRYPTO — fc crypto library
+
+- `PQ-06` — Fix Argon2id test vectors to use compliant memory (64 MiB light / 256 MiB high); tests call with 256/32 KiB below floor.
+- `SC-01` — Constant-time ECDH: implement `ecdh_ct_test.cpp`, dudect check, fixed-window ecmult in `elliptic_secp256k1.cpp`.
+- `CP-12-006` — Implement `aws_lc_argon2id_derive` or remove declaration (link-fail risk).
+- `AD-10-003` — Reconcile AGENTS.md Argon2id status with runtime evidence (vendored PHC available with 64 MiB floor).
+- `AD-9-059` — `verify_result::verified()` falls back to primary when `FC_PQ_REQUIRE_DUAL_VERIFIER=OFF`; remove conditional test skips.
+
+### G23-CORE-TESTS-FUZZ — test infrastructure + fuzz + state hash
+
+- `SC-05` — Implement `pq_codec_fuzz.cpp` libFuzzer target for PQ codec unpack overloads + hybrid decoder; add nightly ASan+UBSan fuzz job.
+- `HS-04` — HF visitor fuzz test: random op sequences across all 80 tags under both `pq_format::legacy` and `pq_format::current`; register in `tests/CMakeLists.txt`.
+- `AD-9-060` — State hash: rewrite Python reference to iterate exported objects in C++ order/format; add 2 spec-named tests; reconcile exclusion table.
+- `LC-01` — Legacy bytes: generate historical fixtures from upstream-master binary; add `legacy_bytes_match_upstream` tests.
+- `LC-04` — Legacy byte-for-byte identity comparisons for authority/memo/block/witness against upstream golden vectors.
+
+### G24-TOOLING-DOCS — tooling, docs, BSIPs, formal, CBOM
+
+- `AD-9-140` — CBOM generator: scan headers/sources; fail generation when detected primitive has no CBOM entry.
+- `AD-9-143` — `build/pipeline-cbom.json`: write CycloneDX BOM at top level; checklist/advisory in separate files.
+- `AD-9-149` — LMS key: generate/use inside PKCS#11 token, or document sealed-file model as deviation from HSM-state requirement.
+- `AD-9-150` — Dual LMS + ML-DSA-87 signing wired into release pipeline; publish only artifacts with verified dual records.
+- `AD-9-153` — SDK dependency pinning: exact versions + `--require-hashes` for release installs.
+- `AD-9-077` — BSIP-138: add Argon2id tier spec, 80-bit entropy floor, account-bound salt, independent-entropy path, single-seed risk statement; assign AX-R0.
+- `AD-9-078` — BSIPs 138-144/149-150: replace boilerplate merged-position with real file paths, test names, gates.
+- `AD-9-080` — PQ_API_DOCUMENTATION: mark each method with implementing repo; remove unimplemented methods.
+- `AD-9-094` — Attack tree: separate SNDL pricing for secp256k1 ECDH vs ML-KEM-1024; cite cost basis.
+- `AD-9-095` — Attack tree: `extra_entropy` only in JS/Python, not C++; correct tree or add to C++ API.
+- `AD-9-096` — Attack tree: append distinct per-algorithm HKDF labels in C++/JS to avoid seed overlap; version derivation.
+
+### G25-JS-SDK-REMAINING — JS SDK remaining items
+
+- `AD-9-029` — Regenerate JS interop oracle from current core (`pq_kem_key_type` for memo fields); regenerate fixture; re-run JS comparison.
+- `AD-9-032` — Fix JS KDF vector reproduction; add test loading `argon2id_vectors.json`; regenerate vectors after all three implementations agree.
+- `AD-9-036` — Add HKDF-SHA-384 step to wallet KEK derivation (or record deviation in wallet spec).
+- `AD-9-044` — Fix wallet test expectations: 64-byte salt, valid passphrases >= 12 chars.
+- `AD-9-049` — Merge `pq-authority.js` duplicate `module.exports` blocks; assert specific error message in test.
+- `AD-9-050` — Fix `PQVariantGolden` to use exact-size keys vs core case 7; compare against core-generated vectors.
+- `AR9-020` — JS `key_id` computation + wire PQ signatures in `TransactionBuilder.broadcast`; end-to-end test vs fixture node stub.
+- `JS-01` — JS authority layout / SLH pset / absence alignment (after core DA-01 adjudication); regenerate corpus.
+- `JS-02` — operations.js regeneration provenance; verify hybrid digest; run full skill checklist 1-10.
+
+### G26-PY-SDK-REMAINING — Python SDK remaining items
+
+- `AD-9-113` — Python fidelity tests: load shared wire corpus (`cases.json` with `expected_hex`); assert byte equality per case.
+- `AD-9-114` — Python `Permission` accept `pq_key_auths` from CLI migrate; add CLI test round-tripping authority keys.
+- `AR9-014` — CLI migrate: `Permission.__init__` reads `pq_key_auths`; dry-run print; end-to-end migrate → sign → verify test.
+- `AD-9-149` — LMS key inside HSM (covered in G24; Python-side coordination).
+- `AD-9-150` — Dual signing in release pipeline (covered in G24; Python-side coordination).
+- `AD-9-153` — SDK dependency pinning (covered in G24; Python-side coordination).
+- `BK-01` — Python brainkey: pin BSIP-138 salt/info/length conventions; shared cross-language brainkey vectors.
 
 ## Claim, worktree, and branch workflow
 
