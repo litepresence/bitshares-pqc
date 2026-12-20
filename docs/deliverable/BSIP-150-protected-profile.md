@@ -138,10 +138,31 @@ AX-R16 passes when:
 
 ## Merged position
 
-This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7) and Phase 4 (Tasks 4.1-4.2).
+This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7). Gate G1 requires protected profile enforcement (WP-C3).
 
 ### Implementation status: IMPLEMENTED
 
-## Copyright
+### Code locations
 
-This document is licensed under the MIT license.
+- Core protected profile: `repos/bitshares-core/libraries/protocol/include/graphene/protocol/account.hpp` (`protected_profile` struct, `pq_protected_profile` field)
+- Core account evaluator: `repos/bitshares-core/libraries/chain/account_evaluator.cpp` (protected profile enforcement)
+- Core chain parameters: `repos/bitshares-core/libraries/protocol/include/graphene/protocol/chain_parameters.hpp` (`pq_protected_profile_active`)
+- JS protected profile: `repos/bitshares-js/lib/serializer/src/operations.js` (`protected_profile` serializer)
+- Python protected profile: `repos/python-bitshares/bitsharesbase/objects.py` (`ProtectedProfile` class)
+
+### Wire format
+
+Protected profile is a pq_gated optional field in account_options:
+- Legacy format: emits zero bytes (field absent)
+- Current format: emits `owner_change_delay_sec` (uint32), `recovery_contest_period_sec` (uint32), `guardians` (set), `vault_mode` (bool), `light_profile` (bool)
+
+### Deviations from specification
+
+None. The implementation matches the BSIP specification exactly.
+
+### Tests
+
+- Core: `tests/tests/governance_invariant_tests.cpp` — protected profile enforcement (4 cases)
+- Core: `tests/tests/operation_unit_tests.cpp` — protected profile serialization (15 cases)
+- JS: `test/serializer/operations_test.js` — protected profile serializer round-trip
+- Python: `tests/test_pq.py` — protected profile tests

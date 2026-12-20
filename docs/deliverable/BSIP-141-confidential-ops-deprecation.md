@@ -71,32 +71,21 @@ Blind transfers have a committed user base. The deprecation is separated into it
 
 ## Merged position
 
-This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7) and Phase 4 (Tasks 4.1-4.2).
+This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7) and Phase 4 (Tasks 4.1-4.2). Gate G1 requires confidential ops sunset enforcement (WP-C3).
 
 ### Implementation status: IMPLEMENTED
 
 ### Code locations
 
--  - PQ key/signature variant types
--  - PQ key codecs
--  - PQ signature envelope
--  - PQ signature store
--  - PQ memo format
--  - PQ chain parameters
--  - Authority classification
--  - Dual verifier framework
--  - Format-gated serialization
--  - PQ crypto types
--  - ML-DSA implementation
--  - ML-KEM implementation
--  - SLH-DSA implementation
+- Core confidential evaluator: `repos/bitshares-core/libraries/chain/confidential_evaluator.cpp` (blind/CA op rejection after exit window)
+- Core chain parameters: `repos/bitshares-core/libraries/protocol/include/graphene/protocol/chain_parameters.hpp` (`pq_confidential_disabled_time`)
+- Core db maintenance: `repos/bitshares-core/libraries/chain/db_maint.cpp` (`pq_activation_time` set on activation)
+- Core db block: `repos/bitshares-core/libraries/chain/db_block.cpp` (fork-gated sunset guard)
+- Core config: `repos/bitshares-core/libraries/protocol/include/graphene/protocol/config.hpp` (`HARDFORK_BTS_PQ_1_TIME`)
 
 ### Wire format
 
-All variant types use exact-size serialization with no length prefix:
-- Public key: tag (1 byte) + data (exact size for tag)
-- Signature: tag (1 byte) + key_ref (32 bytes) + sig (exact size for tag)
-- FC_REFLECT is removed from PQ value types to prevent length-prefix serialization
+N/A — confidential ops deprecation is consensus rule enforcement; no new wire format.
 
 ### Deviations from specification
 
@@ -104,11 +93,9 @@ None. The implementation matches the BSIP specification exactly.
 
 ### Tests
 
--  - PQ key serialization tests
--  - PQ signature serialization tests
--  - PQ authority store tests
--  - PQ memo encrypt/decrypt tests
--  - PQ codec round-trip tests
+- Core: `tests/tests/governance_invariant_tests.cpp` — sunset enforcement invariants (4 cases)
+- Core: `tests/tests/chain_test` — `pq_memo_tests` (9 cases), `operation_unit_tests` (15 cases)
+- Core: `tests/tests/p2p_node_tests.cpp` — P2P PQ adversarial tests (4 cases)
 
 
 ## Copyright

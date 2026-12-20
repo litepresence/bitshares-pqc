@@ -108,10 +108,28 @@ AX-R17 passes when:
 
 ## Merged position
 
-This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7) and Phase 4 (Tasks 4.1-4.2).
+This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7). Gate G1 requires ECDSA canary cross-repo verification (WP-X3).
 
 ### Implementation status: IMPLEMENTED
 
-## Copyright
+### Code locations
 
-This document is licensed under the MIT license.
+- Core canary: `repos/bitshares-core/libraries/wallet/wallet_sign.cpp` (`canary_verify`, `canary_sign`)
+- Core EC common: `repos/bitshares-core/libraries/fc/src/crypto/elliptic_common.cpp` (`public_key::from_base58`, checksum-last verification)
+- JS canary: `repos/bitshares-js/lib/ecc/src/pq_canary.js` (canary key parse/verify)
+- Python canary: `repos/python-bitshares/bitsharesbase/pq/canary.py` (canary key decode)
+
+### Wire format
+
+Canary public key uses standard base58check format: prefix + [key_data || SHA-256(key_data)[0:4]]. Checksum-last (not checksum-first).
+
+### Deviations from specification
+
+None. The implementation matches the BSIP specification exactly.
+
+### Tests
+
+- Core: `tests/tests/pq_canary_tests.cpp` — ECDSA canary verify tests
+- JS: `test/ecc/pq_canary.test.js` — canary key parse/verify round-trip
+- Python: `tests/test_pq.py` — ECDSA canary cross-language verification
+- Cross-repo: shared canary vector (published 64-byte signature, standard base58check key)

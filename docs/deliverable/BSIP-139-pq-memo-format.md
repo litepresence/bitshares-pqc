@@ -116,32 +116,29 @@ All pre-migration memos are considered eventually public. Release notes, wallet 
 
 ## Merged position
 
-This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7) and Phase 4 (Tasks 4.1-4.2).
+This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Tasks 3.1-3.7) and Phase 4 (Tasks 4.1-4.2). Gate G1 requires memo cross-repo interop (WP-X3).
 
 ### Implementation status: IMPLEMENTED
 
 ### Code locations
 
--  - PQ key/signature variant types
--  - PQ key codecs
--  - PQ signature envelope
--  - PQ signature store
--  - PQ memo format
--  - PQ chain parameters
--  - Authority classification
--  - Dual verifier framework
--  - Format-gated serialization
--  - PQ crypto types
--  - ML-DSA implementation
--  - ML-KEM implementation
--  - SLH-DSA implementation
+- Core PQ memo: `repos/bitshares-core/libraries/protocol/pq_memo.cpp` (`memo_context`, `derive_memo_key`, `memo_encrypt`, `memo_decrypt`)
+- Core PQ gated field: `repos/bitshares-core/libraries/fc/include/fc/io/pq_format.hpp` (`pq_gated`, `scoped_pq_format`)
+- JS PQ memo: `repos/bitshares-js/lib/ecc/src/pq_memo.js` (`encodePQMemo`, `encodePQMemoRaw`, `decodePQMemo`)
+- JS PQ gated: `repos/bitshares-js/lib/serializer/src/types.js` (`Types.pq_gated`, `Types.scoped_pq_format`)
+- Python PQ memo: `repos/python-bitshares/bitsharesbase/pq/memo.py` (`encode_memo`, `encode_memo_dict`, `decode_memo`)
+- Python PQ gated: `repos/python-bitshares/bitsharesbase/pq/pq_format.py` (`PQ_FORMAT_LEGACY`, `PQ_FORMAT_CURRENT`, `pq_format` context manager)
 
 ### Wire format
 
-All variant types use exact-size serialization with no length prefix:
-- Public key: tag (1 byte) + data (exact size for tag)
-- Signature: tag (1 byte) + key_ref (32 bytes) + sig (exact size for tag)
-- FC_REFLECT is removed from PQ value types to prevent length-prefix serialization
+PQ memo canonical binary layout (version 0x01):
+- offset 0, size 1: version (0x01)
+- offset 1, size 1568: sender ephemeral ML-KEM-1024 encapsulation key
+- offset 1569, size 1568: ML-KEM-1024 ciphertext (encapsulated to recipient ek)
+- offset 3137, size 12: AES-GCM nonce
+- offset 3149, var: AES-256-GCM ciphertext || 16-byte tag
+
+The GCM plaintext is the 4-byte SHA-256 checksum of the message followed by the message itself; the checksum is authenticated by GCM.
 
 ### Deviations from specification
 
@@ -149,11 +146,12 @@ None. The implementation matches the BSIP specification exactly.
 
 ### Tests
 
--  - PQ key serialization tests
--  - PQ signature serialization tests
--  - PQ authority store tests
--  - PQ memo encrypt/decrypt tests
--  - PQ codec round-trip tests
+- Core: `tests/tests/pq_memo_tests.cpp` — PQ memo encrypt/decrypt round-trip (9 cases)
+- Core: `tests/tests/pq_wire_interop.cpp` — core-side wire oracle for JS comparison
+- JS: `test/serializer/pq_wire_interop_test.js` — core/JS PQ wire interop (AX-J1)
+- JS: `test/ecc/PQMemo.js` — PQ memo encrypt/decrypt tests
+- Python: `tests/test_pq.py` — PQ memo tests (157 PQ tests)
+- Cross-repo: `docs/working/fixtures/kdf/argon2id_vectors.json` — shared KDF vectors
 
 
 ## Copyright
