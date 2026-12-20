@@ -44,8 +44,10 @@ int main() {
     using namespace graphene::protocol;
     fc::raw::set_pq_format(fc::raw::pq_format::current);
 
-    // ML-DSA-87 public key (tag 0) filled with 0x11.
+    // ML-DSA-87 public key (tag 0) filled with 0x11 — for pq_key_auths.
     pq_public_key_type pq_key(0, std::vector<char>(2592, 0x11));
+    // ML-KEM-1024 encapsulation key (tag 0) filled with 0x11 — for memo fields.
+    pq_kem_key_type pq_kem_key(0, std::vector<char>(1568, 0x11));
 
     authority auth;
     auth.set_weight_threshold(1);
@@ -63,7 +65,7 @@ int main() {
     unblind.fee = asset(0, asset_id_type(0));
     unblind.amount = asset(1000000, asset_id_type(0));
     unblind.to = account_id_type(3);
-    unblind.pq_memo_key = pq_key;
+    unblind.pq_memo_key = pq_kem_key;
     unblind.blinding_factor = fc::sha256();
 
     account_migrate_pq_operation migrate;
@@ -71,7 +73,7 @@ int main() {
     migrate.account = account_id_type(3);
     migrate.owner = auth;
     migrate.active = auth;
-    migrate.new_memo_key = pq_key;
+    migrate.new_memo_key = pq_kem_key;
 
     std::cout << "{\n";
     std::cout << "  \"authority_pq\": \"" << pack_hex(auth) << "\",\n";
