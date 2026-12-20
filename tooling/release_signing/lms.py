@@ -10,6 +10,15 @@ The reservation protocol is in the design spec, section 6. The short
 version: reserve the next index in the ledger before signing, seal the
 advanced key after signing, then mark the reservation as signed. A crash
 at any point burns an index and never reuses one.
+
+DEVIATION (AD-9-149): LMS key state is not held inside a hardware HSM token.
+The LMS private key is generated in a plaintext temporary directory
+(/dev/shm when available, else tempfile.gettempdir()), then sealed to disk
+with an HSM-held wrapping key. The index ledger is likewise a sealed file on
+disk. This sealed-file model is a documented deviation from the
+"key generated and state held inside PKCS#11 token" requirement. Migration
+to true HSM-state (generate key inside the token, sign inside the token) is
+postponed to a hardware-HSM procurement cycle.
 """
 
 from __future__ import annotations
@@ -70,6 +79,13 @@ def _utc_now() -> str:
 
 
 def _private_tempdir() -> Path:
+    """Generate a temp directory for the LMS key.
+
+    DEVIATION (AD-9-149): The LMS private key is materialized in plaintext
+    here before being sealed to disk. A true HSM-backed implementation would
+    generate the key inside the PKCS#11 token and never expose plaintext.
+    See module docstring for the full deviation note.
+    """
     candidates = ["/dev/shm", tempfile.gettempdir()]
     for candidate in candidates:
         if os.path.isdir(candidate) and os.access(candidate, os.W_OK):
