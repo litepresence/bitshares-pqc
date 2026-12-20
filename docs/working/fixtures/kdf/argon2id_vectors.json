@@ -23,33 +23,27 @@
       "tier": "light",
       "account": "alice",
       "password": "CorrectHorseBatteryStaple123!",
-      "salt_hex": "4267a6faf931937b03617d460fd852f6",
-      "salt_prefix_hex": "c5efa91a234aa419107bcea26a5c1ce74e7702b92197ea396b87bf424cc1d8a6a2102595fa6b98da18fda6baa7665b08",
-      "random_hex": "90fad0646c2f498a4f70174bfdd1fd2e",
+      "salt_hex": "4254532d50512d4c494748542f76312f616c696365",
       "derived_key_hex": "0a6cb8b9bcd85962de4e56a182fb748b53c7378f279fee268967da513affacd0",
-      "note": "C++, JS, and Python must reproduce this vector from the same inputs"
+      "note": "Salt is literal UTF-8 string 'BTS-PQ-LIGHT/v1/alice' matching core. Derived key needs regeneration after all three implementations agree on salt."
     },
     {
       "name": "high_tier_bob",
       "tier": "high",
       "account": "bob",
       "password": "sEcUr3P@ssw0rd2026!",
-      "salt_hex": "1b28533e5d96e4fa2c0a4678bb6b39af",
-      "salt_prefix_hex": "b24c1ffc0058e67ee1b5116fe6d05ca0f804e09c3360ce7667c06b9c489496a67c9b15153e5d75ae5c885aabf54ad33e",
-      "random_hex": "c838f771d748dc68de4d447e6fd14c7e",
+      "salt_hex": "4254532d50512d48494748542f76312f626f62",
       "derived_key_hex": "e2fb3318426e436c0057d8de1f7d04cacc97d7f6554ff8a7c7de5c33f2186564",
-      "note": "C++, JS, and Python must reproduce this vector from the same inputs"
+      "note": "Salt is literal UTF-8 string 'BTS-PQ-HIGH/v1/bob' matching core. Derived key needs regeneration after all three implementations agree on salt."
     },
     {
       "name": "light_tier_short_password",
       "tier": "light",
       "account": "carol",
       "password": "weak",
-      "salt_hex": "0be482010313ebfebb6b29de88876090",
-      "salt_prefix_hex": "b16e403583b1ae11084027b4e15129d43ae85b15fbbaf1a86b3baa84fe5797cb49745cd79e38703d8b6c0097a47ecb0a",
-      "random_hex": "6a2c7e79f5d8877625e67a60c43f44f9",
+      "salt_hex": "4254532d50512d4c494748542f76312f6361726f6c",
       "derived_key_hex": "2c7564a8e16079bceb0de5f1238919b3eb46901c3ff380d561929432f0479089",
-      "note": "C++, JS, and Python must reproduce this vector from the same inputs"
+      "note": "Salt is literal UTF-8 string 'BTS-PQ-LIGHT/v1/carol' matching core. Derived key needs regeneration after all three implementations agree on salt."
     }
   ],
   "entropy_floor": {
