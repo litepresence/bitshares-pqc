@@ -202,6 +202,62 @@ This section is the quick-start for each of the three agents. Read it before tou
 
 **Recommended next claims:** G6-CORE-BLOCK remaining items (SA-01, SA-02, BLK-01, BLK-02, DB-01) are now unblocked (G3-CORE-GOV landed). G7-CORE-TESTS is ready once G1-CORE-AUTH + G0-FC are confirmed. Independent groups G4, G8, G9, G10, G11 may start in parallel once their file locks are confirmed disjoint.
 
+## Remaining open items — new repair groups (G14-G18)
+
+All TODO.md items are complete (`[x]`). The remaining actionable items live in FIXME.md. Per the file-lock rule, each new group below owns a disjoint file set. No two active groups may share a file. Groups marked BLOCKED cannot start until an external dependency lands.
+
+| Group | Repo | Owned files (exact lock) | Finding IDs | Severity | Difficulty | Depends on | Status | Owner session |
+|-------|------|--------------------------|-------------|----------|------------|------------|--------|---------------|
+| `G14-CORE-NET-PQ` | `repos/bitshares-core` | `libraries/net/node.cpp`, `libraries/net/stcp_socket.cpp`, `libraries/net/include/graphene/net/stcp_socket.hpp`, `libraries/net/include/graphene/net/core_messages.hpp`, `libraries/net/core_messages.cpp`, `libraries/fc/src/crypto/hybrid.cpp` (P2P handshake functions only), `tests/tests/p2p_pq_tests.cpp` (new) | `FIXME-ses-20261212-000001`, `FIXME-ses-20261212-000002`, `FIXME-ses_d8e29e78-20261214-164500` (P2P block reception), `FIXME-ses-20261217-143000` | Critical / P0-blocking | 7 | `G0-FC` | open | — |
+| `G15-CORE-CHAIN-PARAMS` | `repos/bitshares-core` | `libraries/protocol/include/graphene/protocol/chain_parameters.hpp`, `libraries/protocol/include/graphene/protocol/config.hpp` (`GRAPHENE_DEFAULT_MAX_TRANSACTION_SIZE`), `libraries/protocol/chain_parameters.cpp` | `FIXME-ses_d8e29e78-20261214-034500` | P0-blocking | 4 | `G1-CORE-AUTH` | open | — |
+| `G16-JS-SERIALIZER-EXTENSIONS` | `repos/bitshares-js` + `tooling` | `tooling/gen_js_operations.py` (`EXTENSION_OVERRIDES`), `repos/bitshares-js/lib/serializer/src/types.js` (custom extension codecs), `repos/bitshares-js/lib/serializer/src/operations.js` (generated — never hand-edit), `repos/bitshares-js/test/serializer/extension_wire.test.js` (new) | `FIXME-ses_d8e29e78-20261214-013526` | Important / deferred | 5 | `G1-CORE-AUTH` (regen) | open | — |
+| `G17-CORE-GOV-TESTS` | `repos/bitshares-core` | `tests/tests/governance_invariant_tests.cpp` (custom fixture), `libraries/chain/database.cpp` (`init_genesis`/`zero_all_fees` only) | Governance Invariant Tests (AD-14) | Important (test infra) | 4 | `G3-CORE-GOV` | open | — |
+| `G18-EXTERNAL-GATE-G1` | `/workspace` (coordination only) | `TODO.md`, `FIXME.md`, `PLAN.md` (dispatcher only; no source edits) | `FIXME-ses-20261219-224000`, `FIXME-ses-20261219-224500` through `224506`, `FIXME-ses-d9793fce-20261213`, `-13b`, `-13c` | External / frontier / Critical | N/A | none | blocked (external) | — |
+
+### G14-CORE-NET-PQ — P2P transport (node.cpp shared lock)
+
+Three findings share `libraries/net/node.cpp`, so they are one group. The changes are localized to ~6 functions (`send_hello_message`, `on_hello_message`, `generate_hello_user_data`, `on_connection_accepted_message`, `on_address_request_message`, PQ keypair init in node startup). Do not use sed/awk; produce a patch and apply with `git apply`.
+
+- `FIXME-ses-20261212-000001` — `hello_message` field order must match upstream exactly; PQ fields (`pq_version`, `pq_memo_key`, `pq_kem_ct_to_responder`, `pq_transcript_sig`) go into `user_data` only; remove the variant `signed_signature` field in favor of fixed `signed_shared_secret`. Node.cpp does not compile with the new `core_messages.hpp`.
+- `FIXME-ses-20261212-000002` — `pq_session_secret` is derived in the bidirectional ML-KEM-1024 handshake but never used by the record layer. Add `rekey_with_pq_secret()` to `stcp_socket` (AES-256-GCM keyed by the PQ secret, fresh 12-byte nonce, key-confirmation record `HMAC-SHA-256(pq_session_secret, "confirm")`), call it from `node.cpp` after handshake completion on both initiator and responder paths, add the PQ protocol version byte to `message_header`.
+- `FIXME-ses_d8e29e78-20261214-164500` (block reception) — `node.cpp:3864` unpacks `block_message` under the ambient thread-local format (default legacy). A current-format block served by a peer is mis-parsed. Fix by attempting legacy unpack, validating `block.id() == block_id`, and retrying under current on mismatch (or move `block_id` ahead of `block` in `block_message` — wire change).
+- `FIXME-ses-20261217-143000` — Qwen I15 adversarial P2P tests (tampered hello EK, MITM injection, downgrade refusal, 20-node mesh soak, 1M handshake fuzz). Lives in `p2p_pq_tests.cpp` (same lock as this group).
+
+### G15-CORE-CHAIN-PARAMS — transaction size cap
+
+- `FIXME-ses_d8e29e78-20261214-034500` — `GRAPHENE_DEFAULT_MAX_TRANSACTION_SIZE` is 2048 bytes (`config.hpp:63`), but one ML-DSA-87 key is 2592 bytes and a hybrid signature set is larger. Real PQ transactions are rejected. Set a PQ-appropriate `maximum_transaction_size` (and block size) in hard-fork `chain_parameters`, document in BSIP-142, add a test that a full PQ-signed transaction fits.
+
+### G16-JS-SERIALIZER-EXTENSIONS — JS extension codec gaps
+
+- `FIXME-ses_d8e29e78-20261214-013526` — `gen_js_operations.py` maps `extension<T>` to `set(future_extensions)` unless `EXTENSION_OVERRIDES` has an entry. Unmapped non-empty extensions (e.g. `chain_parameters::ext` carrying PQ deadlines, `account_update_operation::ext` with `special_authority`/`buyback_options`, `asset_update_operation::ext`, `asset_publish_feed_operation::ext`, `htlc_create_operation::additional_options_type`) diverge from core once used. Add JS codecs in `types.js`, extend `EXTENSION_OVERRIDES`, regenerate `operations.js`, add `extension_wire.test.js` comparing against core golden bytes. AGENTS.md autogenerated-code rule: never hand-edit `operations.js`.
+
+### G17-CORE-GOV-TESTS — governance invariant test fixture
+
+- Governance Invariant Tests (AD-14) — enforcement in `committee_member_evaluator.cpp` is complete, but `governance_invariant_tests.cpp` fails because `init_genesis()` calls `zero_all_fees()` which creates zero-fee entries for all operations (including post-HF tags 78/79), breaking hardfork-gated fee existence checks. Add a derived fixture overriding `init_genesis()` that populates only pre-HF fee entries with non-zero values, or parameterize `zero_all_fees()` by hardfork version.
+
+### G18-EXTERNAL-GATE-G1 — external coordination (no source edits)
+
+These items cannot be executed from this environment (no mainnet credentials, no testnet deployment, no audit budget, no HSM hardware, no PyPI/npm account owner access). They are tracked, not implemented:
+- `FIXME-ses-20261219-224000` — docs/wiki submodule pin `441d4731` unpublished (needs wiki repo created or commit pushed to accessible remote).
+- `FIXME-ses-20261219-224500` — Gate G1(a): real mainnet block log replay (needs recorded mainnet log from a witness node).
+- `FIXME-ses-20261219-224501` — Gate G1(b): JS 30-day testnet + independent audit.
+- `FIXME-ses-20261219-224502` — Gate G1(b): Python 30-day testnet + independent audit.
+- `FIXME-ses-20261219-224503` — Gate G1(c)-(f): witness commitments, explorer, exchange conformance, rollback.
+- `FIXME-ses-20261219-224504` — PyPI trusted publishing (OIDC).
+- `FIXME-ses-20261219-224505` — LMS key held in HSM (SoftHSM today; hardware HSM migration).
+- `FIXME-ses-20261219-224506` — Dual LMS + ML-DSA signing wired into release pipeline.
+- `FIXME-ses-d9793fce-20261213` — Shamir secret sharing independent cryptographic review (frontier; bow out until sign-off).
+- `FIXME-ses-d9793fce-20261213b` — SoftHSM is a software token, not a hardware HSM.
+- `FIXME-ses-d9793fce-20261213c` — `chain_test` reports 165 failures (Critical; triage pre-existing vs PQ regressions).
+
+### Wave readiness (updated)
+
+| Wave | Groups | Status |
+|------|--------|--------|
+| Wave 1 (Critical, unblocked) | G14-CORE-NET-PQ, G15-CORE-CHAIN-PARAMS | open — file locks confirmed disjoint from each other and from completed groups (G14 owns `node.cpp`/`stcp_socket`; G15 owns `chain_parameters`/`config.hpp`) |
+| Wave 1 (Important) | G16-JS-SERIALIZER-EXTENSIONS, G17-CORE-GOV-TESTS | open — disjoint from G14/G15 and each other |
+| Blocked (external) | G18-EXTERNAL-GATE-G1 | blocked — external coordination required |
+
 ## Claim, worktree, and branch workflow
 
 1. The dispatcher opens the next repair group from `TODO.md`, computes its exact file lock, and adds the ownership board row.
