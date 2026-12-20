@@ -34,6 +34,10 @@ Calibrated so a single-sig PQ transfer costs at most 2x a legacy transfer during
 
 Raised to accommodate multisig PQ transactions. A 10-of-15 PQ authority needs ~50 KB before other fields.
 
+The chain default `GRAPHENE_DEFAULT_MAX_TRANSACTION_SIZE` (config.hpp) is raised from the legacy 2048 bytes to 1 MiB (1,048,576 bytes, `(1u << 20)`). Rationale: a single ML-DSA-87 signature is 4,627 bytes and an ML-DSA-87 public key is 2,592 bytes, so the legacy 2048-byte cap cannot carry even one PQ-signed transaction — every PQ transaction would be rejected by `db_block.cpp`'s `trx.get_packed_size() <= maximum_transaction_size` check. A 1 MiB cap fits roughly 100 ML-DSA-87 signatures plus authority keys, enough for multisig PQ authorities and hybrid (classical + PQ) signature sets.
+
+The value is a chain parameter (`maximum_transaction_size`), so a committee may lower or raise it by vote. The dev/test genesis files (`egenesis/genesis-dev.json` at 2048 B, `tests/cli/main.cpp` at 8192 B) intentionally keep smaller caps for local testing; mainnet hard-fork parameters should use the 1 MiB default or a governance-approved equivalent.
+
 ### Maximum Block Size
 
 Raised conservatively with a bandwidth DoS analysis.
