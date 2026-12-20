@@ -364,6 +364,108 @@ REPO_INVENTORIES = {
     "python-bitshares": PY_INVENTORY,
 }
 
+# ---------------------------------------------------------------------------
+# AD-9-140: Source scanning for CBOM coverage validation
+#
+# Maps source-code tokens (found by regex grep) to CBOM component names.
+# After generating a CBOM, the generator scans the repo source and fails if
+# a detected primitive has no CBOM entry (Rule 1 / checklist 5).
+# ---------------------------------------------------------------------------
+ALGO_SCAN_PATTERNS = {
+    # Post-quantum (FIPS 203/204/205)
+    "ML-DSA-87": "ML-DSA-87",
+    "MLDSA_87": "ML-DSA-87",
+    "mldsa87": "ML-DSA-87",
+    "ML-DSA-65": "ML-DSA-65",
+    "MLDSA_65": "ML-DSA-65",
+    "ML-KEM-1024": "ML-KEM-1024",
+    "MLKEM_1024": "ML-KEM-1024",
+    "mlkem1024": "ML-KEM-1024",
+    "SLH-DSA-128s": "SLH-DSA-128s",
+    "SLH-DSA-256s": "SLH-DSA-256s",
+    "SLH-DSA": "SLH-DSA",
+    # Classical / legacy
+    "secp256k1": "secp256k1/ECDH (legacy)",
+    "ECDSA": "secp256k1/ECDH (legacy)",
+    "ecdsa": "secp256k1/ECDH (legacy)",
+    "AES-256-GCM": "AES-256-GCM",
+    "aes_256_gcm": "AES-256-GCM",
+    "AES-256-CBC": "AES-256-CBC (legacy)",
+    "SHA-384": "SHA-384",
+    "sha384": "SHA-384",
+    "SHA-256": "SHA-256",
+    "sha256": "SHA-256",
+    "SHA-512": "SHA-512",
+    "sha512": "SHA-512",
+    "SHA-1": "SHA-1",
+    "sha1": "SHA-1",
+    "RIPEMD-160": "RIPEMD-160",
+    "ripemd160": "RIPEMD-160",
+    "HMAC-SHA-256": "HMAC-SHA-256",
+    "hmac_sha256": "HMAC-SHA-256",
+    "HMAC-SHA-384": "HMAC-SHA-384",
+    "hmac_sha384": "HMAC-SHA-384",
+    "HKDF-SHA-384": "HKDF-SHA-384",
+    "hkdf_sha384": "HKDF-SHA-384",
+    "Argon2id": "Argon2id",
+    "argon2id": "Argon2id",
+    "Hybrid signature": "Hybrid signature",
+    "LMS": "LMS",
+}
+
+
+def scan_source_for_algorithms(repo_path):
+    """Walk repo source files and return set of algorithm names detected.
+
+    Scans .cpp, .hpp, .h, .c, .js, .py files for known crypto primitive
+    tokens. Returns a set of CBOM component names that are used in source.
+    """
+    import re
+
+    detected = set()
+    source_exts = (".cpp", ".hpp", ".h", ".c", ".js", ".py")
+
+    for root, _dirs, files in os.walk(repo_path):
+        # Skip build artifacts, dependencies, git
+        if any(skip in root for skip in ("/build/", "/_build/", "/node_modules/",
+                                          "/.git/", "/__pycache__/", "/vendor/")):
+            continue
+        for fname in files:
+            if not fname.endswith(source_exts):
+                continue
+            fpath = os.path.join(root, fname)
+            try:
+                with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
+                    content = f.read()
+            except OSError:
+                continue
+            for token, comp_name in ALGO_SCAN_PATTERNS.items():
+                if re.search(re.escape(token), content):
+                    detected.add(comp_name)
+
+    return detected
+
+
+def validate_inventory_coverage(repo_name, repo_path, inventory):
+    """Fail generation if source-scanned algorithms lack CBOM entries.
+
+    Compares algorithms detected in source against the CBOM inventory names.
+    Raises SystemExit if any detected primitive is not listed in the CBOM.
+    """
+    inventory_names = {a["name"] for a in inventory}
+    detected = scan_source_for_algorithms(repo_path)
+    missing = detected - inventory_names
+    if missing:
+        raise SystemExit(
+            "AD-9-140: CBOM inventory for %s is missing detected algorithms: %s. "
+            "Add them to REPO_INVENTORIES or confirm they are out of scope."
+            % (repo_name, sorted(missing))
+        )
+    print("AD-9-140: source scan of %s detected %d algorithms, all covered by CBOM."
+          % (repo_name, len(detected)))
+
+
+
 # Per-repo build info: compiler/runtime versions, flags, timestamps.
 REPO_BUILDINFO = {
     "bitshares-core": {
@@ -597,6 +699,9 @@ def generate_cbom(repo_path, repo_name):
     inventory = REPO_INVENTORIES.get(repo_name)
     if inventory is None:
         raise SystemExit("No CBOM inventory defined for repo: %s" % repo_name)
+
+    # AD-9-140: fail if source-scanned algorithms lack CBOM entries
+    validate_inventory_coverage(repo_name, repo_path, inventory)
 
     components = [cyclonedx_component(a, repo_name, repo_path) for a in inventory]
 
