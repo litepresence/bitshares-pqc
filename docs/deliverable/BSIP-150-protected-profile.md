@@ -16,6 +16,16 @@ This BSIP defines the Protected Account Profile (PAP), an optional account upgra
 
 A stolen active key can drain an account in seconds. A stolen owner key can permanently hijack an account. The PAP adds layered defenses: time delays to detect theft, a contest mechanism to freeze malicious changes, guardians to authorize recovery, and vaults for high-value cold storage.
 
+## Rationale
+
+The Protected Account Profile design follows these principles:
+
+1. **Time delays prevent instant hijack:** A stolen active key cannot instantly change owner authority — the delay gives the owner time to detect and contest.
+2. **Guardians for high-value accounts:** Guardians provide a quorum-based recovery path when both owner and active keys are compromised.
+3. **Vault mode for cold storage:** Vault mode requires guardian quorum for outgoing transfers, protecting against compromised signing devices.
+4. **Light profile for low-value users:** Users who don't need guardians still get delay protection without the complexity of guardian management.
+5. **Recovery commitment with contest:** Prevents unauthorized recovery by allowing the current owner or guardians to contest malicious recovery attempts.
+
 ## Specification
 
 ### Protected Profile Activation
@@ -100,6 +110,16 @@ A new `vault_account_object` (implementation space 2.x.x) holds:
 - `guardian_weights` (map<account_id_type, weight>)
 - `threshold`
 - `pending_withdrawals` (queue of guardian-signed withdrawal requests)
+
+## Acceptance Criteria
+
+AX-R16 passes when:
+
+- Owner change delay enforced (change not immediate — scheduled, not applied immediately)
+- Recovery commitment with contest freeze works (contest freezes, uncontested succeeds)
+- Guardian quorum required for vault withdrawals
+- Light profile enforces delay without guardians
+- Formal model (AX-R18) verifies: stolen owner key cannot complete takeover during delay; stolen recovery key can only freeze; misconfigured guardian set cannot permanently lock without published exit path
 
 ## Backward Compatibility
 

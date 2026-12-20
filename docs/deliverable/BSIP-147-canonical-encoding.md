@@ -16,6 +16,15 @@ This BSIP specifies the canonical encoding rules for all post-quantum types and 
 
 Variable-length encodings, ambiguous tag placement, and silent downgrades are the primary sources of consensus bugs in protocol upgrades. By mandating exact-size canonical encodings and an explicit no-downgrade rule, we eliminate these bug classes by construction.
 
+## Rationale
+
+The canonical encoding design follows these principles:
+
+1. **Exact-size, no length prefix:** Variable-length encodings with length prefixes create ambiguity — a corrupt length field can cause the decoder to read into the next field. Fixed sizes with explicit tags eliminate this class of bug.
+2. **Legacy types never become variants:** Converting `public_key_type` (33 bytes) to `static_variant` would add a tag byte and shift every subsequent field, breaking wire compatibility with all genesis-era blocks.
+3. **No-downgrade rule:** Once an authority has migrated to PQ keys, legacy signatures from that authority are rejected. This prevents downgrade attacks where an attacker strips PQ signatures from a transaction, leaving only classical signatures that the chain might still accept.
+4. **Tag space reservation:** Tag 1 (ML-DSA-65) reserved but rejected; tags 4-5 (HQC, FN-DSA) reserved for future standards.
+
 ## Specification
 
 ### Canonical Encoding Rules
@@ -86,7 +95,7 @@ A structure with gated fields packs identically in legacy format whether the gat
 - Post-activation, authorities without PQ keys still accept legacy signatures
 - The no-downgrade rule only applies to authorities that have migrated to PQ
 
-## Test Vectors
+## Acceptance Criteria
 
 AX-R2, AX-R3 pass when:
 1. Every PQ type round-trips with exact size (no length prefix)

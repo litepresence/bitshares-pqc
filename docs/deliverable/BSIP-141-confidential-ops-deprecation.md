@@ -15,6 +15,16 @@ This BSIP deprecates confidential transactions (blind_transfer, transfer_to/from
 
 secp256k1-zkp commitments and range proofs are discrete-log constructs. A cryptographically relevant quantum computer breaks commitment binding, allowing an attacker to open a blinded balance to an arbitrary value — undetectable inflation. NIST's PQC scope excludes zero-knowledge range proofs, so there is no standardized lattice replacement.
 
+## Rationale
+
+The deprecation-and-exit-window approach was chosen because:
+
+1. **No standardized PQ replacement:** NIST's PQC standardization process did not include zero-knowledge range proofs or Pedersen commitments. A lattice-based replacement for confidential transactions does not exist as a standard.
+2. **Commitment binding is quantum-vulnerable:** A CRQC breaks Pedersen commitment binding, enabling undetectable inflation through forged blinded balances.
+3. **Phased exit protects users:** Phase 1 stops new blind ops immediately; Phase 2 gives users ≥12 months to unblind to transparent PQ accounts; Phase 3 freezes secp256k1-zkp code for historical replay.
+4. **Not rushed:** The political risk assessment names stakeholder groups (privacy-focused users, mixing-service operators, exchanges listing blinded assets) and mandates their minimum acceptable exit window.
+5. **Research watcher:** If a standardized lattice commitment/range-proof scheme matures, a future BSIP may reintroduce confidential operations on PQ foundations.
+
 ## Deprecation Plan
 
 ### Phase 1: Hard-Fork Disable (BTS-PQ-1)
@@ -43,6 +53,15 @@ Blind transfers have a committed user base. The deprecation is separated into it
 - Rushed timeline
 - Pretense that privacy loss is trivial
 - A p384-zkp fork (no such path exists)
+
+## Acceptance Criteria
+
+- New blind/transfer_to/transfer_from_blind operations rejected after hard fork activation (pq_serialization_active latch).
+- Historical blind operations still validate for replay after the fork.
+- Exit window of ≥12 months from vote to disable: unblinding allowed during window, new confidential ops rejected.
+- Exit window parameters (pq_exit_window_seconds) stored in chain parameters and enforced on-chain.
+- secp256k1-zkp code frozen for historical replay only after exit window — no new features, security patches only.
+- Wallet UI shows clear warning when user has confidential balances: "Blinded assets must be unblinded before exit window closes."
 
 ## Backward Compatibility
 

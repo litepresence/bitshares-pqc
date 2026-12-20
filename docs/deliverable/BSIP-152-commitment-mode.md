@@ -16,6 +16,15 @@ This BSIP defines the commitment-mode reveal window for PQ key registration. An 
 
 An account may want to pre-commit to a PQ key before the hard fork activation, but not expose the full 2,592-byte ML-DSA-87 public key on-chain until necessary. The commitment-mode allows a 32-byte SHA-256 commitment to be registered early, with the full key revealed later during a defined window.
 
+## Rationale
+
+The commitment-mode design follows these principles:
+
+1. **Pre-commitment without exposure:** Accounts can register a SHA-256 commitment to a future PQ key without exposing the full 2,592-byte ML-DSA-87 public key on-chain. This enables early migration without revealing the key before the hard fork.
+2. **Reveal window:** A defined reveal window (from activation latch to `pq_authority_deadline`) gives accounts time to reveal their keys after the fork activates.
+3. **Commitment expiry:** If a commitment is not revealed by the deadline, it expires and the account remains in legacy mode — preventing abandoned commitments from cluttering the registry.
+4. **Registry integration:** Commitments and revealed keys are stored in the PQ key registry (BSIP-140), enabling discovery by other accounts and wallets.
+
 ## Specification
 
 ### Commitment Mode Registration
@@ -76,8 +85,17 @@ struct registry_entry {
 };
 ```
 
-### Security Properties
+## Acceptance Criteria
 
+- `commitment_mode = true` registers a SHA-256 commitment to a future PQ key without revealing the key
+- Reveal requires `reveal_key` whose SHA-256 matches the registered `commitment_ref`
+- Reveal can only occur once per commitment
+- Reveal window is from activation latch to `pq_authority_deadline`
+- Expired commitments (not revealed by deadline) are removed from the registry
+- Account remains in legacy mode after commitment registration; authorities only update after reveal
+- Registry entries support both committed and revealed states with timestamps
+
+### Security Properties
 - **Binding:** The commitment binds the account to a specific key before reveal
 - **Hiding:** The full key is not on-chain until reveal (32-byte commitment vs 2,592-byte key)
 - **Uniqueness:** One commitment per account at a time; new commitment replaces old

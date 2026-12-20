@@ -16,6 +16,15 @@ This BSIP defines the governance invariants that bound crypto-agility. The commi
 
 Crypto-agility without bounds is a backdoor. A majority of witnesses could vote to disable ML-DSA-87, instantly making every PQ-only account unspendable. This BSIP moves the agility bounds from policy into consensus code.
 
+## Rationale
+
+The governance-bound authority model follows these principles:
+
+1. **Crypto-agility without bounds is a backdoor:** A majority of witnesses could vote to disable ML-DSA-87, instantly making every PQ-only account unspendable. Moving agility bounds from policy into consensus code prevents this.
+2. **Sunset irreversibility:** Once ECDSA-only authorities are sunset, they cannot be re-enabled — this prevents a "re-enable ECDSA" attack after migration.
+3. **Serialized latch:** The `pq_serialization_active` latch is one-way — once set by governance, it cannot be cleared. This prevents rollback attacks.
+4. **No stranded funds:** Disabling a PQ scheme only succeeds when no active account uses that scheme exclusively, preventing stranded funds.
+
 ## Specification
 
 ### Invariant 1: Last Approved PQ Family Cannot Be Disabled
@@ -68,7 +77,7 @@ This function is called by `committee_member_evaluator::do_evaluate()` before ap
 - Post-sunset: all invariants enforced
 - The invariants are consensus rules; a fork that violates them produces invalid blocks
 
-## Test Vectors
+## Acceptance Criteria
 
 AX-R14 passes when, on a private chain with unanimous witness vote:
 1. Vote to disable last PQ family → rejected

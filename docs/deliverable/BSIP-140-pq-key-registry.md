@@ -15,6 +15,16 @@ This BSIP specifies the no-fork PQ key registry — a custom_operation format fo
 
 The PQ1 interim memo format needs a way to discover recipient PQ memo keys without modifying consensus. A custom_operation registry allows accounts to publish their PQ memo keys, signed by their active key, readable by upgraded wallets.
 
+## Rationale
+
+The no-fork registry design was chosen because:
+
+1. **No hard fork required:** PQ1 interim memos ship months before BTS-PQ-1 activation, closing the SNDL window immediately rather than waiting for fork activation.
+2. **Consensus-neutral:** Custom operations don't change consensus rules — any account can publish its PQ memo key without committee approval.
+3. **Signed by active key:** Registry entries are signed by the account's active (classical) key, leveraging the existing trust path until PQ authorities replace it.
+4. **Fingerprint + witness quorum:** User-chosen fingerprints for out-of-band verification plus optional witness quorum countersignatures reduce key-substitution risk during the interim period.
+5. **Sunset at hard fork:** The entire registry mechanism is retired along with legacy signatures at sunset T.
+
 ## Custom Operation ID
 
 BSIP-140 reserves custom_operation id **65000** for the PQ key registry.
@@ -51,6 +61,16 @@ An API exposes registry lookups (account → PQ memo key + fingerprint), consume
 ## Trust Model Warning
 
 Registry authenticity rests on pre-Q-day secp256k1 signatures. An adversary who can forge secp256k1 signatures can inject a malicious PQ key. The interim format reduces SNDL exposure but does NOT eliminate key-substitution risk.
+
+## Acceptance Criteria
+
+- Registry entries use custom_operation id 65000.
+- Registry entry includes account_id_type, PQ memo key (public_key_type variant), fingerprint (string), witness_quorum (optional), version (uint8).
+- Registry entry signed by account's active key.
+- API: registry_client.get_memo_key(account) returns PQ memo key and fingerprint.
+- API: registry_client.publish_memo_key(account, key, fingerprint) publishes registry entry.
+- API: registry_client.get_registry_entry(account_id) returns registry entry.
+- Registry entries retired at sunset T along with legacy signatures.
 
 ## Merged position
 

@@ -18,6 +18,15 @@ A commitment that rests on one hash family is broken by one cryptanalytic advanc
 
 Legacy consensus identifiers (block ID, transaction ID, account ID, object ID) use 160-bit RIPEMD-160. Changing them breaks replay and every stored reference. The new-era identifiers created by this program must be at least 256 bits.
 
+## Rationale
+
+The hash-family separation design follows these principles:
+
+1. **Single hash break doesn't collapse everything:** If ML-DSA-87 uses SHA-2 internally and its commitments also use SHA-2, a SHA-2 break collapses both. Pairing SHA-2 with SHA-3 commitments ensures one break leaves the other intact.
+2. **SHA-3256 for commitments:** FIPS 205 SHA3-256 provides a fundamentally different construction from SHA-256 (Keccak vs Merkle-Damgård), making a break in one unlikely to affect the other.
+3. **256-bit floor for new identifiers:** New-era identifiers created by this program are at least 256 bits, providing adequate collision resistance even under quantum attacks (Grover's algorithm halves the security level).
+4. **Legacy identifiers preserved:** Block ID, transaction ID, account ID, object ID remain at 160 bits (RIPEMD-160) for replay compatibility — changing them would break all historical references.
+
 ## Specification
 
 ### Hash-Family Separation Rule
@@ -95,7 +104,7 @@ The output is both digests concatenated. Verification checks both.
 - New identifiers are new fields, not replacements
 - Hash-family separation only applies to new commitments
 
-## Test Vectors
+## Acceptance Criteria
 
 AX-R22 passes when:
 1. `recovery_commitment_uses_two_families`: changing SHA-2 digest changes commitment; changing SHA-3 digest changes commitment

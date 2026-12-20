@@ -17,6 +17,18 @@ secp256k1 is quantum-vulnerable and deprecated under NIST IR 8547 after 2030. Bi
 
 A separate PQ type namespace lets legacy keys keep their historic encoding while new authorities add PQ keys in a gated field. Mixed authorities let a multisig rotate members one account update at a time. Algorithm agility reserves tags for HQC and FN-DSA after their standards are final.
 
+## Rationale
+
+The gated-field design was chosen over a static_variant approach because:
+
+1. **Backward compatibility is non-negotiable:** Genesis-era `public_key_type` (33 bytes) and `signature_type` (65 bytes) must remain byte-identical on the wire. Converting them to `static_variant` would add a tag byte and shift every subsequent field, breaking replay of all historical blocks after the first PQ block.
+
+2. **Gated fields are append-only:** A `pq_gated<T>` field appends zero bytes in legacy format and packs normally in current format. This means legacy nodes can ignore PQ data they don't understand, while PQ-aware nodes serialize PQ data when `pq_format::current` is active.
+
+3. **Tag space reservation:** Tag 0 is ML-DSA-87 (FIPS 204), tag 1 is ML-DSA-65 (reserved), tag 2 is SLH-DSA (FIPS 205), and tag 3 is SHA-256 key commitment. Tags 4 (HQC, FIPS 203) and 5 (FN-DSA, FIPS 206) are reserved for future standards without consuming wire bytes today.
+
+4. **Key_ref design:** PQ signatures reference keys by `key_id` (32-byte SHA-384 of tag||data) rather than embedding the full public key. This keeps signatures compact (4,627 bytes for ML-DSA-87) and lets the verifier look up the key from the authority's `pq_key_auths` map.
+
 ## Specification
 
 ### S-1: Legacy types are frozen
@@ -94,6 +106,19 @@ Gated fields on genesis-era structures append last and wrap in `fc::pq_gated<T>`
 - Signature ordering and deduplication rules
 - `verify_authority`
 - New PQ-aware methods: `get_potential_signatures_pq`, `get_required_signatures_pq`, `verify_account_authority` accepting PQ keys
+
+## Acceptance Criteria
+
+- `public_key_type` remains a 33-byte `fc::ecc::public_key_data` wrapper — never becomes a variant, never holds a PQ key.
+- `signature_type` remains a 65-byte `fc::ecc::compact_signature` — never becomes a variant.
+- `pq_public_key_type` supports tags 0 (ML-DSA-87, 2592 B), 1 (ML-DSA-65, reserved/rejected), 2 (SLH-DSA, variable 33/65 B), 3 (SHA-256 commitment, 32 B). Tags 4-5 (HQC, FN-DSA) reserved but unimplemented.
+- `pq_signature_type` supports tags 0 (ML-DSA-87, 4627 B), 1 (ML-DSA-65, reserved/rejected), 2 (SLH-DSA, variable), 3 (hybrid, 4692 B).
+- Exact-size wire serialization: tag byte + data bytes, no length prefix. `pq_public_key_type::from_string()` rejects tag-1 ML-DSA-65.
+- `key_id()` returns SHA-384(tag || data)[:32] for all PQ key types.
+- `fc::pq_gated<T>` emits zero bytes in legacy format, packs normally in current format.
+- `FC_REFLECT` retained on PQ value types for JSON serialization; wire codec overridden via `if_enum` specializations.
+- Cross-repo byte-identical serialization between C++ core, bitshares-js, and python-bitshares verified by CI interop matrix.
+- Legacy secp256k1 keys and signatures remain verifiable forever for historical blocks.
 
 ## Backward compatibility
 

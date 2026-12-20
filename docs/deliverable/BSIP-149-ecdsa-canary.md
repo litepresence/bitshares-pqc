@@ -16,6 +16,15 @@ This BSIP defines a reproducible ECDSA canary that serves as public evidence of 
 
 If secp256k1 is broken, the network needs a fast, auditable path to disable legacy signatures. A governance vote alone looks like a political decision. A reproducible canary signature — generated from a published seed that produces a known public key and signature — provides cryptographic evidence that the curve is broken, justifying the emergency path.
 
+## Rationale
+
+The canary-and-emergency-sunset design follows these principles:
+
+1. **Cryptographic evidence, not political decision:** A governance vote alone looks like politics. A reproducible canary signature — generated from a published seed that anyone can verify — provides cryptographic evidence that secp256k1 is broken.
+2. **Emergency path:** Once the canary is verified, governance can advance the sunset deadline to the next maintenance interval, enabling rapid response to a curve break without waiting for normal G2 criteria.
+3. **Irreversibility:** The emergency sunset flag is one-way — once set, it cannot be cleared. This prevents rollback attacks.
+4. **Public verification:** Anyone with a copy of the canary public key and signature can verify independently — no trust in governance required.
+
 ## Specification
 
 ### Canary Definition
@@ -89,7 +98,7 @@ optional<bool> pq_emergency_sunset; // one-way, appended last
 - Post-emergency: legacy-only transactions rejected; PQ-only and hybrid paths required
 - Historical blocks still verify against secp256k1 (replay unchanged)
 
-## Test Vectors
+## Acceptance Criteria
 
 AX-R17 passes when:
 1. Canary signature reproduced independently in C++, JS, Python from published seed

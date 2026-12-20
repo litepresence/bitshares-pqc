@@ -16,6 +16,15 @@ This BSIP documents the dual-implementation consensus verification for post-quan
 
 A single implementation of a cryptographic primitive is a single point of silent failure. A bug in one backend that accepts an invalid signature or rejects a valid one would either allow theft or halt the chain. Two independently written backends that agree on all NIST ACVP known-answer tests provide strong evidence of correctness; a disagreement is a bug that must be observed before a block is produced.
 
+## Rationale
+
+The dual-verifier design follows these principles:
+
+1. **Single implementation is a single point of failure:** A bug in one backend that accepts invalid signatures or rejects valid ones would enable theft or halt the chain. Two independent backends agreeing on all NIST ACVP known-answer tests provide strong evidence of correctness.
+2. **Disagreement = reject:** If the two backends disagree, the block/transaction is rejected. This prevents a buggy backend from silently accepting invalid signatures.
+3. **Telemetry + fault injection:** Disagreement counter and fault injection tests ensure the dual-verifier infrastructure is actually tested, not just present in code.
+4. **ML-DSA-87 first:** ML-KEM-1024 dual verification is deferred to Fork 2 because standardization and implementation maturity lag behind ML-DSA-87.
+
 ## Specification
 
 ### Dual Verifier Architecture
@@ -69,6 +78,15 @@ The secondary backend path includes a fault injection hook (`detail::inject_faul
 - `agree() == false`
 - Disagreement counter increments
 - Error log emitted
+
+## Acceptance Criteria
+
+- ML-DSA-87 signature verification uses dual backends (primary + secondary).
+- Disagreement between backends rejects the block/transaction and increments `verifier_disagreement_count()`.
+- `verifier_disagreement_count()` accessible via `database_api::get_node_health()`.
+- Fault injection test `injected_fault_is_detected` flips one bit in secondary path and asserts `agree() == false` and counter increments.
+- `FC_PQ_REQUIRE_DUAL_VERIFIER` defined: missing second backend = compile error; `witness_node` refuses to produce blocks if `dual_verification_available() == false`.
+- All NIST ACVP known-answer tests pass on both backends for ML-DSA-87.
 
 ## Backward Compatibility
 

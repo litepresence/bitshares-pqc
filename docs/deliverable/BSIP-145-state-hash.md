@@ -16,6 +16,26 @@ This BSIP defines a canonical state hash for the BitShares blockchain and a post
 
 A new node joining the post-quantum network must verify the chain's integrity without replaying every PQ-signed block. A canonical state hash computed identically by two independent implementations (C++ core and Python reference) provides this guarantee. The history anchor, emitted in the first PQ-signed block after activation, commits the state hash to the chain, bounding sync time and preventing history rewriting attacks.
 
+## Rationale
+
+The canonical state hash design follows these principles:
+
+1. **Two independent implementations:** C++ core and Python reference must agree on the hash for a mainnet snapshot. This prevents a single implementation bug from corrupting state verification.
+2. **Deterministic serialization:** Objects serialized under `pq_format::current` in fc::raw order, ordered by object type then object ID. Deterministic ordering is essential — hash must not depend on iteration order of unordered containers.
+3. **Excluded objects:** History objects, undo logs, transient caches, witness vote snapshots, and stale price feeds excluded — these change every block and would make the hash meaningless.
+4. **History anchor:** Commit the state hash in block headers so new nodes can sync from a snapshot without replaying all history. The anchor is emitted once (first PQ block ≥10 minutes after activation) and re-emitted on subsequent blocks.
+5. **SHA-256:** Chosen for CNSA 2.0 alignment — 256-bit preimage resistance meets the 128-bit security floor even under Grover's algorithm.
+
+## Rationale
+
+The canonical state hash design follows these principles:
+
+1. **Two independent implementations:** C++ core and Python reference must agree on the hash for a mainnet snapshot. This prevents a single implementation bug from corrupting state verification.
+2. **Deterministic serialization:** Objects serialized under `pq_format::current` in fc::raw order, ordered by object type then object ID. Deterministic ordering is essential — hash must not depend on iteration order of unordered containers.
+3. **Excluded objects:** History objects, undo logs, transient caches, witness vote snapshots, and stale price feeds excluded — these change every block and would make the hash meaningless.
+4. **History anchor:** Commit the state hash in block headers so new nodes can sync from a snapshot without replaying all history. The anchor is emitted once (first PQ block ≥10 minutes after activation) and re-emitted on subsequent blocks.
+5. **SHA-256:** Chosen for CNSA 2.0 alignment — 256-bit preimage resistance meets the 128-bit security floor even under Grover's algorithm.
+
 ## Specification
 
 ### State Hash Definition
@@ -71,6 +91,8 @@ This bounds new-node sync time and prevents an attacker from serving a malicious
 - Replay of pre-activation blocks is unchanged
 
 ## Test Vectors
+
+## Acceptance Criteria
 
 Golden state hash values for the mainnet snapshot at block 35,000,000 are published in the test fixtures. AX-R10 passes when:
 1. C++ `compute_state_hash()` matches Python reference

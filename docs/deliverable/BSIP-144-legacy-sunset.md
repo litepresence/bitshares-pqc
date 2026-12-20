@@ -15,6 +15,17 @@ This BSIP specifies the legacy sunset T (target 2030) when legacy-only transacti
 
 secp256k1 is quantum-vulnerable and must eventually be disallowed. A hard fork that activates but wallets cannot sign is an outage, not a migration. Sunset activates on Gate G2 readiness, not a calendar date.
 
+## Rationale
+
+The sunset design follows these principles:
+
+1. **Gate G2 readiness, not calendar date:** Sunset activates only when ≥90% of active-account value is on PQ authorities, witnesses are committed, testnets have run, and exchanges have verified PQ transactions. This prevents premature sunset that would strand funds.
+2. **Emergency sunset advance:** A configurable emergency sunset gate can advance T rapidly in case of emergency (e.g., classical ECC break), providing rapid response without waiting for normal G2 criteria.
+3. **Recovery uses PQ-only evidence:** After sunset T, recovery uses PQ-bound evidence only (PQ recovery key, guardian multisig with PQ keys, vault time locks to PQ destinations). Classical proof of possession (signed legacy message, secp256k1 signature, brainkey out-of-band) is explicitly excluded because a broken ECDSA means classical key compromise identifies everyone.
+4. **Historical blocks preserved:** Legacy blocks verify against libsecp256k1 forever or PQ-signed checkpoints. Replay must always work — historical data is never orphaned.
+
+## Gate G2 — Legacy Sunset T (target 2030)
+
 ## Gate G2 — Legacy Sunset T (target 2030)
 
 All of the following must pass:
@@ -45,6 +56,15 @@ A configurable rejection of legacy-only signatures at time T, disabled by defaul
 ## Historical Blocks
 
 Legacy blocks still verify against libsecp256k1 forever, or against PQ-signed checkpoints. secp256k1 verification of historical blocks is NEVER removed — replay must always work.
+
+## Acceptance Criteria
+
+- Gate G2 requires ≥90% of active-account value on PQ authorities, every major exchange/custodian PQ-capable, sunset drill on testnet including freeze/recovery path, governance vote passed with minimum participation threshold, recovery mechanism staffed and published.
+- After sunset T: legacy-only signatures on new transactions rejected; unmigrated accounts cannot initiate transactions.
+- Recovery after sunset T accepts PQ-bound evidence only: PQ recovery key registered before sunset T; guardian multisig threshold met by registered guardian PQ keys; vault time locks releasing to pre-registered PQ destination key.
+- Classical proof of possession excluded: signed legacy message, secp256k1 signature, or brainkey presented out-of-band is not recovery evidence after sunset T.
+- Emergency sunset gate: configurable rejection of legacy-only signatures at time T, disabled by default, enabled by governance, can advance T rapidly in case of emergency.
+- Legacy blocks verify against libsecp256k1 forever or against PQ-signed checkpoints — replay always works.
 
 ## Merged position
 

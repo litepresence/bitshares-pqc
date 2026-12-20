@@ -15,6 +15,16 @@ This BSIP specifies fee schedule changes, transaction/block size limits, per-blo
 
 ML-DSA-87 public keys are ~78.5x larger than secp256k1 keys and signatures ~71.2x larger. Per-account state grows from 99 B to 7,776 B (7.78 GB per 1M accounts). Throughput at 2 MB/3s blocks drops from 2,638 tx/s to 145 tx/s. Without fee adjustments, PQ transactions would either be underpriced (inviting block-space exhaustion) or overpriced (stalling migration).
 
+## Rationale
+
+The fee schedule changes were designed with these considerations:
+
+1. **78.5x key size, 71.2x signature size:** ML-DSA-87 public keys are ~2,592 bytes (vs 33 bytes secp256k1) and signatures ~4,627 bytes (vs 65 bytes). Per-account state grows ~78x. Fees must scale with on-chain state cost.
+2. **Migration incentive window:** A temporary rebate on `account_migrate_pq` and first N PQ transfers incentivizes early migration while the PQ user base is small.
+3. **Block size 1 MiB:** A single ML-DSA-87 signature (4,627 B) plus public key (2,592 B) cannot fit in legacy 2,048-byte max transaction. A 1 MiB cap fits ~100 PQ signatures plus keys.
+4. **Per-block signature-byte budget:** Prevents a block full of large PQ signatures from displacing all other operations.
+5. **State bloat mitigations:** Three options trade state size against verification cost, giving stakeholders a migration path.
+
 ## Fee Schedule Changes
 
 ### PQ Signature Data Fee
@@ -65,6 +75,16 @@ ML-DSA-65 remains in the variant registry as a valid personal trade-off but is N
 ## Witness Sizing
 
 Witness RAM/shared_memory sizing guidance published for PQ state sizes.
+
+## Acceptance Criteria
+
+- `maximum_transaction_size` default raised from 2,048 bytes to 1 MiB (1,048,576 bytes) via chain parameter.
+- `get_required_fees` returns PQ-accurate fees under `scoped_pq_format`.
+- Chain parameters expose `pq_signature_data_fee` and `maximum_signature_data_size`.
+- Single-sig PQ transfer costs ≤2× legacy transfer during migration incentive window.
+- Per-block signature-byte budget enforced: total PQ signature bytes per block ≤ `maximum_signature_data_size`.
+- Migration-period fee rebate for `account_migrate_pq` and first N PQ transfers as governance option.
+- State bloat mitigation option (a) default: full keys in authority; (b) opt-in hash-committed; (c) SLH-DSA-256s cold owner key escape hatch.
 
 ## Merged position
 

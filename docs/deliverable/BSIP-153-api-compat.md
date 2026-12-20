@@ -16,6 +16,15 @@ This BSIP specifies the API compatibility requirements for the BTS-PQ-1 hard for
 
 A hard fork that breaks client APIs causes ecosystem fragmentation. Exchanges, custodians, and wallet providers cannot upgrade instantly. By preserving all published method signatures and adding `_pq` variants for new functionality, we ensure backward compatibility while enabling PQ features.
 
+## Rationale
+
+The API compatibility design follows these principles:
+
+1. **No breaking changes:** Every pre-existing RPC and wallet method signature is preserved — no removed methods, renamed arguments, changed argument counts, or changed return types. Third-party clients continue to work unchanged.
+2. **Additive PQ methods:** New PQ functionality is added as `_pq` variant methods, not as modifications to existing methods. Existing code continues to work without modification.
+3. **Fee quote accuracy:** `get_required_fees` computes fees under the format the chain will use for the next block, ensuring quoted fees match charged fees.
+4. **Third-party discovery:** Clients that don't hold private keys can discover required PQ keys, enabling air-gapped signing workflows.
+
 ## Specification
 
 ### Arity Preservation (Hard Rule)
@@ -88,7 +97,7 @@ The API version is incremented in `chain_parameters::ext.chainbase_schema_versio
 - New `_pq` methods are additive
 - Fee quotes use correct format automatically
 
-## Test Vectors
+## Acceptance Criteria
 
 AX-R13 passes when:
 1. `check_api_arity.py --check` passes (no arity changes)

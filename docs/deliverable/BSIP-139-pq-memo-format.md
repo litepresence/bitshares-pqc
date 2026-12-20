@@ -15,6 +15,15 @@ This BSIP specifies the post-quantum memo format (S-5) using ML-KEM-1024 encapsu
 
 Every memo ever sent on BitShares is ciphertext on a public chain, encrypted to a public key a CRQC can derive from chain data alone. Harvest-now-decrypt-later is a present-tense fact about historical data. The migration controls the exposure window of new data — which is why the memo path is P0-Blocking and has a no-fork interim measure.
 
+## Rationale
+
+The PQ memo format was designed with these trade-offs:
+
+1. **Hybrid during transition:** Combining `ss_classical || ss_pq` via HKDF-SHA-384 during the hybrid window means a CRQC breaking either ML-KEM-1024 or secp256k1 ECDH cannot decrypt memos alone — both legs must be broken.
+3. **Pure PQ after sunset:** Once ML-DSA-87/Ml-KEM-1024 are trusted, the classical leg is dropped entirely.
+3. **Flat payload (no variant):** The flat `[version, sender_ek, recipient_ct, nonce, ct, tag]` layout avoids nested variant complexity and makes wire size predictable.
+4. **PQ1 interim no-fork format:** Ships the PQ memo path months before the hard fork, closing the SNDL window for new memos immediately rather than waiting for fork activation.
+
 ## Post-Hard-Fork PQ Memo Format (S-5)
 
 ### Layout
@@ -90,6 +99,14 @@ Registry authenticity rests on pre-Q-day secp256k1 signatures — exactly the al
 ### Historical Memos
 
 All pre-migration memos are considered eventually public. Release notes, wallet UI, and documentation MUST state this. Sensitive coordination should move to forward-secret PQ channels off-chain (e.g., Signal's PQXDH).
+
+## Acceptance Criteria
+
+- PQ memo payload flat format: version (1 B) + sender EK (1,568 B) + KEM ciphertext (1,568 B) + nonce (12 B) + ciphertext + tag (16 B) = 3,278 B for 80-byte payload.
+- C++, JS, and Python produce byte-identical PQ memo encryptions for identical inputs (verified by cross-repo interop test).
+- PQ1 interim format: `PQ1` magic prefix + flat PQ payload inside `memo.message`, no hard fork required.
+- PQ memo key registry: `custom_operation` publishes recipient PQ memo key with fingerprint, witness-quorum optional.
+- Retirement at sunset T: PQ1 interim format retired along with legacy signatures; all new memos use fork-gated PQ format.
 
 ## Backward Compatibility
 

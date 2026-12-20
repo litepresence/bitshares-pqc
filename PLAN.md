@@ -195,7 +195,7 @@ This section is the quick-start for each of the three agents. Read it before tou
 | Independent (no G0-FC dep) | G4-CORE-WALLET | COMPLETE — R9-011, R9-012, AD-9-129, AR9-027, W2-08 resolved |
 | | G8-JS-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AR8-035..040 |
 | | G9-PY-SDK | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — KDF-01, AR9-014,017,030 |
-| | G10-DOCS-BSIP | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AD-9-081,098,099,117,154 |
+| | G10-DOCS-BSIP | COMPLETED by ses_d742c38aaffeM2Zt26vpIq6uWS — AD-9-058,061,068,069,070,075,079,081,098,099,117,154 (AD-9-058, AD-9-061, AD-9-068, AD-9-069, AD-9-070, AD-9-075, AD-9-079 resolved; remaining AD-9-071..074, AD-9-076..078 are documentation/code items for BSIP updates) |
 | | G11-TOOLING | COMPLETE — BF-01, BF-06, BF-08, SC-02, SC-03 resolved |
 | | G12-SUPPLY | COMPLETE — AD-9-141, AD-9-142, AD-9-144 resolved |
 | Blocked (external) | G13-REPLAY | blocked — needs a real mainnet block log |
