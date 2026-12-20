@@ -257,8 +257,11 @@ These items cannot be executed from this environment (no mainnet credentials, no
 
 | Wave | Groups | Status |
 |------|--------|--------|
-| Wave 1 (Critical, unblocked) | G14-CORE-NET-PQ, G15-CORE-CHAIN-PARAMS | G14 open; G15 completed (ses_d6f45824dffeLL7X7Nir1PP9tt) — file locks disjoint (G14 owns `node.cpp`/`stcp_socket`; G15 owns `chain_parameters`/`config.hpp`) |
-| Wave 1 (Important) | G16-JS-SERIALIZER-EXTENSIONS, G17-CORE-GOV-TESTS | COMPLETE — G16: added extension type codecs; G17: governance invariant tests passing |
+| Wave 1 (Critical, unblocked) | G14-CORE-NET-PQ, G15-CORE-CHAIN-PARAMS | G14 open; G15 completed |
+| Wave 1 (Important) | G16-JS-SERIALIZER-EXTENSIONS | COMPLETE — JS extension type codecs, serializer regenerated |
+| Wave 2 (Critical, unblocked) | G8-JS-SDK | IN PROGRESS — AD-9-026 through AD-9-054 resolved; AR9-019, PQC-AUD-001, PQC-AUD-002 resolved; AD-9-029 (interop oracle) needs fixture regeneration |
+| Wave 2 (Critical, unblocked) | G9-PY-SDK | IN PROGRESS — AD-9-105, AD-9-110, AD-9-115, AD-9-116, AD-9-121, AD-9-124, AD-9-127, AD-9-128, AD-9-130, AD-9-132, PY-01, AD-9-147 resolved; AD-9-113, AD-9-143, AD-9-150 remain |
+| Wave 3 (Critical, unblocked) | G0-FC-G1-CORE-AUTH | IN PROGRESS — AD-9-059 (dual verifier), BLOCKER-1 (already in code), proposal PQ signatures resolved; pq_serialization_active, serialization_format_for_block, hybrid verifier, chain-halting DoS, pq_codec_fuzz need verification |
 | Blocked (external) | G18-EXTERNAL-GATE-G1 | blocked — external coordination required |
 
 ## Claim, worktree, and branch workflow
