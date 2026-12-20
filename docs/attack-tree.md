@@ -18,14 +18,16 @@ resource requirement (hardware, time, expertise) at the time of writing
 
 ### Attack 1.1: Harvest PQ1 registry entries, break ML-KEM-1024 post-fork
 
-- **Prerequisites:** Record all PQ1 `custom_operation` registry entries before HARDFORK_BTS_PQ_1_TIME. Access to a cryptanalytically relevant quantum computer capable of attacking ML-KEM-1024.
-- **Estimated cost:** $10,000,000+ (fault-tolerant quantum computer capable of ML-KEM-1024 key recovery) plus recording infrastructure.
+- **Prerequisites:** Record all PQ1 `custom_operation` registry entries before HARDFORK_BTS_PQ_1_TIME. Access to a cryptanalytically relevant quantum computer capable of attacking ML-KEM-1024. No known quantum algorithm breaks ML-KEM-1024 (NIST PQC standardization selected ML-KEM based on lattice hardness; no Shor-equivalent exists).
+- **Estimated cost:** $50,000,000+ (fault-tolerant quantum computer with lattice cryptanalysis capability far beyond current state of the art; NIST PQC security categories target ML-KEM-1024 at AES-256 equivalent security) plus recording infrastructure (~$100,000 for storage of registry entries).
+- **Cost basis:** NIST PQC security strength categories (ML-KEM-1024 ≈ AES-256); no known quantum speedup for lattice problems (Grover's gives at most sqrt speedup). Recording cost based on commodity storage for ~1M registry entries.
 - **Mitigation:** PQ1 registry is consensus-neutral and best-effort. Users requiring forward secrecy must wait for fork activation and on-chain PQ memo enforcement, or use out-of-band key exchange. PQ1 entries are retired at sunset T.
 
 ### Attack 1.2: Passive network capture of classical memos, break secp256k1 ECDH
 
-- **Prerequisites:** Passive network access to observe classical ECIES memos pre-fork. Cryptanalytically relevant quantum computer to break secp256k1 ECDH.
-- **Estimated cost:** $10,000,000+ (quantum computer capable of secp256k1 ECDH key recovery) plus passive network access.
+- **Prerequisites:** Passive network access to observe classical ECIES memos pre-fork. Cryptanalytically relevant quantum computer to break secp256k1 ECDH. Shor's algorithm breaks secp256k1 ECDH on a sufficiently large fault-tolerant quantum computer (known quantum algorithm, unlike ML-KEM-1024).
+- **Estimated cost:** $5,000,000–$20,000,000 (fault-tolerant quantum computer running Shor's algorithm on secp256k1 — estimated lower than ML-KEM-1024 due to known quantum algorithm; plus passive network access infrastructure).
+- **Cost basis:** NIST IR 8240 / PQC migration timelines project secp256k1 broken by CRQC before lattice-based KEMs; Shor's algorithm provides exponential speedup for discrete log (basis for ECDH). Recording cost: passive tap infrastructure (~$50,000).
 - **Mitigation:** Classical memos have no forward secrecy. SNDL is inherent to the legacy design. Users requiring forward secrecy must migrate to on-chain PQ memos post-fork.
 
 ---
