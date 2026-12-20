@@ -670,11 +670,7 @@ def generate_pipeline_cbom(repos):
         ],
     }
 
-    return {
-        "cbom": bom,
-        "pp_26_4956_actions": PP_26_4956_ACTIONS,
-        "sndl_advisory": SNDL_ADVISORY,
-    }
+    return bom
 
 
 def main():
@@ -692,15 +688,18 @@ def main():
         result = generate_pipeline_cbom([r[1] for r in repos])
         out = json.dumps(result, indent=2)
         print(out)
-        # Write to build/ (gitignored) — caller commits to each repo separately
+        # Write CycloneDX BOM at top level (AD-9-143)
         os.makedirs("build", exist_ok=True)
         with open("build/pipeline-cbom.json", "w") as f:
             f.write(out)
+        # Checklist and advisory in separate files (not nested under cbom key)
         with open("build/pp-26-4956-actions.json", "w") as f:
-            f.write(json.dumps(result["pp_26_4956_actions"], indent=2))
+            f.write(json.dumps(PP_26_4956_ACTIONS, indent=2))
         with open("build/sndl-advisory.txt", "w") as f:
-            f.write(result["sndl_advisory"])
-        print("\nWritten: build/pipeline-cbom.json, build/pp-26-4956-actions.json, build/sndl-advisory.txt")
+            f.write(SNDL_ADVISORY)
+        print("\nWritten: build/pipeline-cbom.json (CycloneDX top-level BOM)")
+        print("Written: build/pp-26-4956-actions.json (checklist, separate file)")
+        print("Written: build/sndl-advisory.txt (advisory, separate file)")
         print("NOTE: Commit per-repo CBOMs to each repository before any code changes (WP-X1 gate).")
     else:
         repo_path = sys.argv[1]
