@@ -130,6 +130,10 @@ EXTENSION_OVERRIDES = {
         {
             name: "pq_exit_window_seconds",
             type: optional(uint32)
+        },
+        {
+            name: "pq_confidential_disabled_time",
+            type: optional(uint32)
         }
     ])""",
     "asset_update_operation::ext": """extension([
@@ -146,6 +150,44 @@ EXTENSION_OVERRIDES = {
         {
             name: "initial_collateral_ratio",
             type: optional(uint16)
+        }
+    ])""",
+    "account_create_operation::ext": """extension([
+        {
+            name: "null_ext",
+            type: optional(null)
+        },
+        {
+            name: "owner_special_authority",
+            type: optional(special_authority)
+        },
+        {
+            name: "active_special_authority",
+            type: optional(special_authority)
+        },
+        {
+            name: "buyback_options",
+            type: optional(buyback_account_options)
+        }
+    ])""",
+    "account_update_operation::ext": """extension([
+        {
+            name: "null_ext",
+            type: optional(null)
+        },
+        {
+            name: "owner_special_authority",
+            type: optional(special_authority)
+        },
+        {
+            name: "active_special_authority",
+            type: optional(special_authority)
+        }
+    ])""",
+    "credit_offer_accept_operation::ext": """extension([
+        {
+            name: "auto_repay",
+            type: bool
         }
     ])""",
 }
