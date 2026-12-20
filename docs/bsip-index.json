@@ -8,7 +8,7 @@
       "type": "Consensus",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R2", "AX-R3"],
+      "acceptance_gates": ["AX-R3", "AX-R8"],
       "implemented_in": "WP-C2, WP-C3, WP-J1, WP-P1"
     },
     {
@@ -107,7 +107,7 @@
       "type": "Cryptography",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": [],
+      "acceptance_gates": ["AX-R7"],
       "implemented_in": "WP-C1"
     },
     {
@@ -173,7 +173,7 @@
       "type": "Cryptography",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R11"],
+      "acceptance_gates": ["AX-R16"],
       "implemented_in": "WP-C3"
     },
     {
@@ -184,7 +184,7 @@
       "type": "API",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R13"],
+      "acceptance_gates": ["AX-R13", "AX-RJ", "AX-RP"],
       "implemented_in": "WP-J1, WP-P1"
     }
   ]
