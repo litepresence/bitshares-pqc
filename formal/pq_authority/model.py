@@ -76,10 +76,10 @@ def reachable_states(
                 seen.add(nxt)
                 queue.append(nxt)
 
-        # Add hybrid signature (classical + PQ together)
+        # Add hybrid signature (PQ leg advances; classical leg verified as key membership only)
         if used_c < classical_total and used_p < pq_total:
             nxt = (
-                min(used_c + step, classical_total),
+                used_c,  # classical weight unchanged for hybrid
                 min(used_p + step, pq_total),
                 used_a,
                 forged,

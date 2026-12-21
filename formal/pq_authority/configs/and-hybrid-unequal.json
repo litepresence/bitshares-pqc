@@ -1,6 +1,6 @@
 {
   "name": "and-hybrid-unequal",
-  "description": "Unequal legs, and a step that divides neither total. Both legs are below the threshold and their sum reaches it.",
+  "description": "Unequal legs, and a step that divides both totals. Both legs are below the threshold and their sum reaches it.",
   "classical_total": 10,
   "pq_total": 20,
   "threshold": 25,
