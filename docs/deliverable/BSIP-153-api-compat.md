@@ -88,7 +88,9 @@ All PQ types have explicit JSON encoders:
 
 ### Versioning
 
-The API version is incremented in `chain_parameters::ext.chainbase_schema_version` (to 2). Opening a v1 database fails with `database_requires_replay`.
+The API version is tracked via chain_parameters::ext.pq_serialization_active.
+Opening a v1 database fails when PQ serialization is active but the block
+contains legacy-format transactions.
 
 ## Backward Compatibility
 
@@ -104,7 +106,7 @@ AX-R13 passes when:
 2. `quoted_fee_matches_the_fee_the_chain_charges` passes
 3. `weight_sum_above_65535_does_not_wrap` passes
 4. `third_party_client_discovers_required_pq_keys` passes
-5. Schema version 1 database fails with `database_requires_replay`
+5. Schema version 1 database fails when PQ serialization is active but block contains legacy-format transactions
 
 AX-RD passes when BSIP-153 carries merged positions, vectors, and acceptance criteria.
 
