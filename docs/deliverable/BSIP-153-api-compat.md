@@ -43,11 +43,11 @@ All new methods are added as `_pq` variants:
 
 | Existing Method | PQ Variant | Purpose |
 |-----------------|------------|---------|
-| `get_required_signatures(trx, available_keys)` | `get_required_signatures_pq(trx, available_classical_keys, available_pq_keys)` | Returns `{classical: [...], pq: [...]}` |
-| `get_potential_signatures(trx)` | `get_potential_signatures_pq(trx)` | Returns `{classical: [...], pq: [...]}` |
-| `verify_account_authority(account, trx, sigs)` | `verify_account_authority_pq(account, trx, classical_sigs, pq_sigs)` | Verifies both legs |
-| `create_witness(owner, block_signing_key)` | `create_witness_pq(owner, block_signing_key, pq_signing_key)` | Creates witness with PQ key |
-| `update_witness(witness, new_signing_key)` | `update_witness_pq(witness, new_signing_key, new_pq_signing_key)` | Updates witness PQ key |
+| `get_required_signatures(trx, available_keys)` | `get_required_signatures_pq(available_keys)` | Returns `{classical: [...], pq: [...]}` |
+| `get_potential_signatures(trx)` | `get_potential_signatures_pq(trx)` | Returns `{pubkeys: [...], addys: [...]}` |
+| `verify_account_authority(account, trx, sigs)` | `verify_account_authority_pq(account_name_or_id, signers)` | Verifies PQ signatures against authority |
+| `create_witness(owner, block_signing_key)` | `create_witness_pq(witness, witnessAccount, options)` | Creates witness with PQ key |
+| `update_witness(witness, new_signing_key)` | `update_witness_pq(witness, witnessAccount, options)` | Updates witness PQ key |
 
 ### Fee Quoting Accuracy
 
