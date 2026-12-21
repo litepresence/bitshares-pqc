@@ -2384,3 +2384,52 @@ Cross-ref: AD-14 (Critical) resolved in audit round 0 — enforcement code verif
     - Impact: fc PQ layer is now publicly fetchable via clean clone. WP-C1 COMPLETE claims are supported. R3-CP-01 (dual verifier in core) is unblocked on the fc publication side.
     - Remaining separate issue: docs submodule (wiki) pins 441d4731d7ea5b394300ee508b4185174595c702 which is NOT published on https://github.com/bitshares/bitshares-core.wiki.git. No litepresence wiki repo exists to push to; no upstream write access. Tracked separately, not part of R0-CM-01 fc scope.
     - Tags: resolved|submodule|fc|build-blocker
+
+[x] FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-033217 JS serializer load blockers fixed during G28
+    - Context: bitshares-js could not load/test at HEAD be44558: generated
+      operations.js destructured pq_kem_key_type/special_authority/buyback_account_options
+      not exported in the expected form; Types.optional(null) from the core
+      reflector was rejected; Types.pq_kem_key_type alias was missing;
+      TransactionBuilder's three PQ API methods sat after the class closing brace.
+    - Impact: full JS suite could not run, blocking G28 verification.
+    - Resolved: Added pq_kem_key_type alias and optional(null) -> Types.void,
+      destructured missing names in operations.js, and moved the PQ methods
+      inside TransactionBuilder. Test suite loads.
+    - Tags: resolved|pre-existing|js-sdk|blocker
+
+[x] FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-033217 JS PQ wire interop fixture/tooling stale against core
+    - Context: tooling/pq_wire_interop.cpp called the removed two-argument
+      pq_kem_key_type constructor; test/fixtures/pq_wire_interop.json predated
+      the core authority layout change; the decode assertion compared
+      new_memo_key (1568-byte pq_kem_key) against PQ_KEY (2592-byte ML-DSA-87).
+      pq_variant_test.js also retained tag-1 and pset-0x00 stale cases.
+    - Impact: AX-J1 interop tests failed despite matching wire codecs.
+    - Resolved: Updated oracle constructor call, regenerated fixture from core,
+      asserted PQ_KEM_KEY for new_memo_key, and updated stale pset/tag test data.
+    - Tags: resolved|pre-existing|interop|js-sdk
+
+[x] FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-044500 JS legacy ECC paths broken after @noble/secp256k1 v3 migration
+    - Context: test/ecc/Crypto.js hung in Signature.signBuffer and failed child
+      derivation after the WP-J0 migration to @noble/secp256k1 3.2.0.
+      Signature sign/recover used removed noble v2 API and looped on recovery
+      probing; PrivateKey.child did not reduce d + c modulo the curve order;
+      KeyUtils.aes_checksum timing drifted between cold checksum creation and
+      warm aes_private replay.
+    - Impact: full JS suite could not complete, blocking G28 verification.
+    - Resolved in f43df6e: use noble v3 recovered format and recoverPublicKey,
+      reduce child keys modulo CURVE_N, batch checksum clock checks, and assert
+      sign/verify/recover in Crypto sign test.
+    - Tags: resolved|pre-existing|ecc|js-sdk
+
+[ ] FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-044500 JS full-suite residual failures outside G28 scope
+    - Context: after G28, full npm test reports 223 passing and 23 failing.
+      Failures are outside G28 files: network-dependent ChainStore,
+      TransactionBuilder, call_order_update, issue13 before hooks; stale
+      cross-language PQInterop and PQKDFVectors golden values; PQMemo hybrid
+      classical leg unsupported; pq_canary result-shape mismatch; pqc-ui-kit
+      badge label and fee estimator expectations; AR9-020 wire length 9348 vs
+      9320; fee-schedule PQ extension fixture; operations serializer missing
+      sha384; pq-status exports; WalletV2 passphrase floor in older tests.
+    - Impact: G28 targeted suites pass (90 passing) and G28 changes are not
+      implicated; full JS suite remains non-green for other work packages.
+    - Tags: unresolved|pre-existing|js-sdk|outside-g28
