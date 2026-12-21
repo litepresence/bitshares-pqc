@@ -79,6 +79,21 @@ def main() -> int:
             if fmt != expected_fmt:
                 errors.append(f"Case {cid} ({name}): expected format '{expected_fmt}', got '{fmt}'")
 
+        # Check expected_hex presence and format (64 hex chars = 32 bytes)
+        if "expected_hex" not in case:
+            errors.append(f"Case {cid} ({name}): missing expected_hex")
+        else:
+            eh = case["expected_hex"]
+            if not isinstance(eh, str):
+                errors.append(f"Case {cid} ({name}): expected_hex must be a string")
+            elif len(eh) != 64:
+                errors.append(f"Case {cid} ({name}): expected_hex must be 64 hex chars, got {len(eh)}")
+            else:
+                try:
+                    bytes.fromhex(eh)
+                except ValueError:
+                    errors.append(f"Case {cid} ({name}): expected_hex is not valid hex")
+
     # Check all required cases are present
     for cid, expected_name in REQUIRED_CASES.items():
         if cid not in case_ids:
