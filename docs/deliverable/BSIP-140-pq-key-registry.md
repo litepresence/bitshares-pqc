@@ -28,7 +28,10 @@ The no-fork registry design was chosen because:
 ## Custom Operation ID
 
 BSIP-140 reserves custom_operation id **65000** for the PQ key registry.
-All registry entries are published as `custom_operation` with this id.
+Registry entries are published as `custom_operation` with this id. Core also
+writes registry entries directly as `registry_object` instances from
+`account_evaluator.cpp` when a PQ memo key is set on an account, bypassing the
+custom_operation path. Both write paths produce the same registry entry.
 
 ## Registry Entry Format
 
