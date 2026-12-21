@@ -47,7 +47,7 @@ int main() {
     // ML-DSA-87 public key (tag 0) filled with 0x11 — for pq_key_auths.
     pq_public_key_type pq_key(0, std::vector<char>(2592, 0x11));
     // ML-KEM-1024 encapsulation key (tag 0) filled with 0x11 — for memo fields.
-    pq_kem_key_type pq_kem_key(0, std::vector<char>(1568, 0x11));
+    pq_kem_key_type pq_kem_key(std::vector<char>(1568, 0x11));
 
     authority auth;
     auth.set_weight_threshold(1);
