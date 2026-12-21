@@ -35,7 +35,7 @@ The `chain_parameters::ext` gains a new field:
 optional<uint32_t> disabled_pq_schemes; // bit set over pq_public_key_type tags, appended last
 ```
 
-The `committee_member_evaluator::validate_pq_governance_change()` rejects any parameter update where:
+The enforcement is implemented inline in `committee_member_evaluator::do_evaluate()` (not in a separate `validate_pq_governance_change` function):
 - The new `disabled_pq_schemes` would clear the last bit corresponding to an approved PQ family (tags 0, 2, 3 for ML-DSA-87, SLH-DSA, commitment)
 
 ### Invariant 2: ECDSA-Only Authority Cannot Be Re-enabled After Sunset
