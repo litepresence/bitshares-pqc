@@ -92,12 +92,12 @@ Header: "BTS-WALLET-V2" || version || salt || Argon2id_params || AES-256-GCM(pay
 // EXISTING METHODS UNCHANGED — new capability uses NEW names
 
 // PQ-aware discovery
-getRequiredSignaturesPQ(tx, available_keys)    → KeyRef[]
+getRequiredSignaturesPq(available_keys)    → KeyRef[]
 getPotentialSignaturesPQ(tx)                    → KeyRef[]
 verifyAccountAuthority(account, signatures)     → boolean
 
 // Status surfaces (NEW)
-getProtectionStatus()  → { authority_class, deadline, is_protected }
+getProtectionStatus(account)  → { authority_class, deadline, is_protected }
 getSchemeStatus()      → { enabled_schemes, disabled_schemes, emergency_sunset }
 getAnchorStatus()      → { anchor_state, history_root, sync_source }
 
