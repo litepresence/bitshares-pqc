@@ -39,11 +39,15 @@ carries the flat PQ payload below. This payload is not a variant of
 | version | 1 byte | Format version (0x01) |
 | sender ephemeral ML-KEM-1024 key | 1,568 B | Ephemeral sender encapsulation key |
 | ML-KEM-1024 ciphertext | 1,568 B | Encapsulated to recipient's published PQ memo key |
+| sender classical public key | 33 bytes | Ephemeral secp256k1 classical PK (hybrid only; 33 zero bytes pure-PQ) |
 | AES-GCM nonce | 12 bytes | AES-GCM nonce |
 | ciphertext + tag | variable + 16 B | AES-256-GCM ciphertext and 16-byte tag |
+| sender_key_id | 32 bytes | SHA-384(tag=0 || sender_ek data)[:32] (A3 4.2) |
+| recipient_key_id | 32 bytes | SHA-384(tag=0 || recipient_ek data)[:32] (A3 4.2) |
 
-The payload is a flat byte sequence: version, sender_ek, recipient_ct, nonce,
-ct, tag. It is not a variant-wrapped structure.
+The payload is a flat byte sequence: version, sender_ek, kem_ct,
+sender_classical_pub, nonce, ct||tag, sender_key_id, recipient_key_id.
+It is not a variant-wrapped structure.
 
 ### Shared Secret
 
@@ -135,8 +139,11 @@ PQ memo canonical binary layout (version 0x01):
 - offset 0, size 1: version (0x01)
 - offset 1, size 1568: sender ephemeral ML-KEM-1024 encapsulation key
 - offset 1569, size 1568: ML-KEM-1024 ciphertext (encapsulated to recipient ek)
-- offset 3137, size 12: AES-GCM nonce
-- offset 3149, var: AES-256-GCM ciphertext || 16-byte tag
+- offset 3137, size 33: sender classical public key (33 zero bytes for pure-PQ)
+- offset 3170, size 12: AES-GCM nonce
+- offset 3182, var: AES-256-GCM ciphertext || 16-byte tag
+- offset (total-64), size 32: sender_key_id = SHA-384(0x00 || sender_ek)[:32]
+- offset (total-32), size 32: recipient_key_id = SHA-384(0x00 || recipient_ek)[:32]
 
 The GCM plaintext is the 4-byte SHA-256 checksum of the message followed by the message itself; the checksum is authenticated by GCM.
 

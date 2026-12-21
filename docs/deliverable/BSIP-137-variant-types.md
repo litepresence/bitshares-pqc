@@ -45,7 +45,7 @@ The new type `pq_public_key_type` carries PQ keys as a tag byte followed by exac
 |-----|-----------|-----------------|--------|
 | 0 | ML-DSA-87 public key (FIPS 204) | 2,592 B | Implemented |
 | 1 | ML-DSA-65 public key (FIPS 204) | 1,952 B | Reserved, not implemented, reject with `unsupported_pq_algorithm` |
-| 2 | SLH-DSA public key (FIPS 205) | 32/64 B key + 1 B parameter set (33 B/65 B wire) | Implemented as an agility escape hatch |
+| 2 | SLH-DSA public key (FIPS 205) | 32/64 B key + 1 B parameter set (33 B/65 B wire) — parameter-set byte 0x03 = SLH-DSA-128s (32 B key), 0x07 = SLH-DSA-256s (64 B key) | Implemented as an agility escape hatch |
 | 3 | SHA-256 key commitment | 32 B | Implemented for commitment mode |
 
 `pq_public_key_type` provides:

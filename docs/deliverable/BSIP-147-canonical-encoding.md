@@ -39,7 +39,7 @@ Every PQ type has a fixed wire size with **no length prefix**:
 | `sha256_key_commitment` | 3 | 32 B |
 | `mldsa87_signature` | 0 | 4,627 B |
 | `mldsa65_signature` | 1 | 3,309 B (reserved, reject) |
-| `slhdsa_signature` | 2 | 7,856 B (128s) or 29,792 B (256s) — parameter-set byte selects |
+| `slhdsa_signature` | 2 | 7,856 B (128s, pset 0x03) or 29,792 B (256s, pset 0x07) — parameter-set byte selects |
 | `hybrid_signature` | 3 | 4,692 B (65 B compact + 4,627 B ML-DSA-87) |
 | `mlkem_encapsulation_key` | — | 1,568 B |
 | `mlkem_ciphertext` | — | 1,568 B |
