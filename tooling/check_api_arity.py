@@ -55,8 +55,11 @@ def extract_cpp_methods(header_path):
 
     # Match method declarations like:
     #   set<pq_public_key_type> get_required_signatures_pq(... )const;
+    #   vector<flat_set<account_id_type>> get_key_references_pq(... )const;
+    #   bool verify_account_authority_pq( const string& account_name_or_id,
     pattern = re.compile(
-        r'(?:set|vector|map|bool|chain::pq_migration_stats|signed_transaction|processed_transaction|'
+        r'(?:set\s*<[^>]*>|vector\s*<[^>]*>|map\s*<[^>]*>|flat_set\s*<[^>]*>|'
+        r'bool|chain::pq_migration_stats|signed_transaction|processed_transaction|'
         r'fc::variant|optional|void)\s+([\w_]+)\s*\('
     )
     for m in pattern.finditer(text):

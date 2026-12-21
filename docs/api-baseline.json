@@ -1,0 +1,113 @@
+{
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-20T00:00:00Z",
+    "tools": [
+      {
+        "name": "check_api_arity.py",
+        "version": "1.0.0"
+      }
+    ],
+    "description": "API baseline for BTS-PQ-1 post-quantum methods. Generated from C++ database_api.hpp at commit 28b4bd51. Documents the expected API surface across C++ core, JS SDK, and Python SDK."
+  },
+  "pq_api_methods": {
+    "get_required_signatures_pq": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:1305",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py:1350",
+      "description": "PQ-aware variant of get_required_signatures. Accepts PQ public keys and returns required signatures.",
+      "cpp_signature": "set<protocol::pq_public_key_type> get_required_signatures_pq( const signed_transaction& trx, const std::vector<protocol::public_key_type>& available_keys )const",
+      "js_signature": "get_required_signatures_pq(available_keys)",
+      "python_signature": "get_required_signatures_pq(trx, available_keys)",
+      "status": "implemented"
+    },
+    "get_potential_signatures_pq": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:1316",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py:1361",
+      "description": "PQ-aware variant of get_potential_signatures. Returns public keys that could sign.",
+      "cpp_signature": "set<protocol::pq_public_key_type> get_potential_signatures_pq(...)",
+      "js_signature": "get_potential_signatures_pq()",
+      "python_signature": "get_potential_signatures_pq(trx)",
+      "status": "implemented"
+    },
+    "verify_account_authority_pq": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:1349",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py:1371",
+      "description": "Verifies account authority with PQ signatures.",
+      "cpp_signature": "bool verify_account_authority_pq( const string& account_name_or_id, ... )",
+      "js_signature": "verify_account_authority_pq(account_name_or_id, signers)",
+      "python_signature": "verify_account_authority_pq(account_name_or_id, signers)",
+      "status": "implemented"
+    },
+    "create_witness_pq": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:1379",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py:1242",
+      "description": "Create a PQ witness.",
+      "cpp_signature": "signed_transaction create_witness_pq( const string& owner_account, ... )",
+      "js_signature": "create_witness_pq(witnessAccount, url, options)",
+      "python_signature": "create_witness_pq(account, url, key)",
+      "status": "implemented"
+    },
+    "update_witness_pq": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:1398",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py:1291",
+      "description": "Update a PQ witness.",
+      "cpp_signature": "signed_transaction update_witness_pq( const string& witness_name, ... )",
+      "js_signature": "update_witness_pq(witness, witnessAccount, options)",
+      "python_signature": "update_witness_pq(witness_identifier, url=None, key=None)",
+      "status": "implemented"
+    },
+    "get_pq_migration_stats": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:1363",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py:1335",
+      "description": "Get PQ migration statistics.",
+      "cpp_signature": "chain::pq_migration_stats get_pq_migration_stats()const",
+      "js_signature": "get_pq_migration_stats()",
+      "python_signature": "get_pq_migration_stats()",
+      "status": "implemented"
+    },
+    "get_key_references_pq": {
+      "cpp": "libraries/app/include/graphene/app/database_api.hpp:275",
+      "js": "lib/chain/src/TransactionBuilder.js",
+      "python": "bitshares/bitshares.py",
+      "description": "Get key references for PQ keys.",
+      "cpp_signature": "vector<flat_set<account_id_type>> get_key_references_pq( vector<protocol::pq_public_key_type> keys )const",
+      "js_signature": "get_key_references_pq(keys)",
+      "python_signature": "get_key_references_pq(keys)",
+      "status": "implemented"
+    },
+    "import_pq_memo_key": {
+      "cpp": "MISSING",
+      "js": "MISSING",
+      "python": "MISSING",
+      "description": "Import PQ memo key.",
+      "cpp_signature": "MISSING",
+      "js_signature": "MISSING",
+      "python_signature": "MISSING",
+      "status": "missing_all"
+    },
+    "export_pq_memo_key": {
+      "cpp": "MISSING",
+      "js": "MISSING",
+      "python": "MISSING",
+      "description": "Export PQ memo key.",
+      "cpp_signature": "MISSING",
+      "js_signature": "MISSING",
+      "python_signature": "MISSING",
+      "status": "missing_all"
+    }
+  },
+  "summary": {
+    "total_methods": 9,
+    "implemented_in_all": 5,
+    "missing_in_js": 2,
+    "missing_in_python": 2,
+    "missing_in_all": 2
+  }
+}
