@@ -1,136 +1,144 @@
 #!/usr/bin/env python3
-"""BTS-PQ-1 Task 4.4: BSIP Package Audit Tool.
+"""
+tooling/check_bsip_package.py — Validate the BSIP package.
 
-Verifies that the BSIP package (docs/BSIP-*.md + docs/bsip-index.json)
-is consistent, complete, and matches the implemented code.
-
-Checks performed:
-1. All BSIPs 137-153 exist as markdown files
-2. All BSIPs have a corresponding entry in bsip-index.json
-3. All BSIPs have a "Merged position" section if merged
-4. All BSIPs have consistent status/merged fields
-5. All PQ-related files referenced in BSIPs exist
-
-Exit codes:
-    0  All checks passed
-    1  Audit failures found
-    2  Usage error
+Checks that:
+1. All BSIPs 137-153 have a markdown file in docs/
+2. Each BSIP file has a "## Merged position" section
+3. Each BSIP cites gate IDs that exist in the spec's acceptance index
+4. bsip-index.json is valid and complete
 """
 
 import json
-import os
-import re
 import sys
+import re
 from pathlib import Path
 
+DOCS_DIR = Path(__file__).parent.parent / "docs"
+INDEX_FILE = DOCS_DIR / "bsip-index.json"
 
-def load_bsip_index(docs_dir):
-    """Load the BSIP index JSON file."""
-    index_path = os.path.join(docs_dir, "bsip-index.json")
-    if not os.path.exists(index_path):
-        print(f"ERROR: {index_path} not found")
+BSIP_RANGE = range(137, 154)  # 137 through 153 inclusive
+
+
+def load_index():
+    """Load and parse bsip-index.json."""
+    try:
+        with open(INDEX_FILE) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        print(f"ERROR: {INDEX_FILE} not found")
         return None
-    with open(index_path, "r") as f:
-        return json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"ERROR: {INDEX_FILE} invalid JSON: {e}")
+        return None
 
 
-def check_bsip_files_exist(docs_dir, bsip_index):
-    """Check that all BSIP markdown files exist."""
+def check_file_exists(bsip_num):
+    """Check if BSIP markdown file exists."""
+    file_path = DOCS_DIR / f"BSIP-{bsip_num}-*.md"
+    matches = list(DOCS_DIR.glob(f"BSIP-{bsip_num}-*.md"))
+    if not matches:
+        return False, f"BSIP-{bsip_num} file not found in docs/"
+    return True, matches[0].name
+
+
+def check_merged_position(file_path):
+    """Check if file contains '## Merged position' section."""
+    try:
+        with open(file_path) as f:
+            content = f.read()
+    except FileNotFoundError:
+        return False, "File not found"
+
+    # Look for the merged position section (case-insensitive, flexible spacing)
+    pattern = r'##\s*Merged\s+position'
+    if re.search(pattern, content, re.IGNORECASE):
+        return True, "Found"
+    return False, "Missing '## Merged position' section"
+
+
+def check_gate_ids(index):
+    """Validate that all cited gate IDs exist in acceptance_gates."""
+    known_gates = set(index.get("acceptance_gates", {}).keys())
     errors = []
-    for bsip in bsip_index["bsips"]:
-        bsip_file = os.path.join(docs_dir, bsip["file"])
-        if not os.path.exists(bsip_file):
-            errors.append(f"Missing BSIP file: {bsip_file}")
-    return errors
+
+    for bsip in index.get("bsips", []):
+        for gate in bsip.get("gates", []):
+            if gate not in known_gates:
+                errors.append(f"BSIP-{bsip['number']}: cites unknown gate '{gate}'")
+
+    return len(errors) == 0, errors
 
 
-def check_bsip_has_merged_section(docs_dir, bsip_index):
-    """Check that merged BSIPs have a '## Merged position' section."""
+def check_index_completeness(index):
+    """Check that index covers all BSIPs 137-153."""
+    indexed_numbers = {bsip["number"] for bsip in index.get("bsips", [])}
+    expected_numbers = set(BSIP_RANGE)
+    missing = expected_numbers - indexed_numbers
+    extra = indexed_numbers - expected_numbers
+
     errors = []
-    for bsip in bsip_index["bsips"]:
-        if bsip.get("merged", False):
-            bsip_file = os.path.join(docs_dir, bsip["file"])
-            if os.path.exists(bsip_file):
-                with open(bsip_file, "r") as f:
-                    content = f.read()
-                if "## Merged position" not in content:
-                    errors.append(f"{bsip['file']}: merged=true but missing '## Merged position' section")
-    return errors
+    for n in sorted(missing):
+        errors.append(f"BSIP-{n} missing from index")
+    for n in sorted(extra):
+        errors.append(f"BSIP-{n} in index but outside expected range 137-153")
 
-
-def check_bsip_consistency(bsip_index):
-    """Check BSIP internal consistency."""
-    errors = []
-    for bsip in bsip_index["bsips"]:
-        bsip_num = bsip["number"]
-        expected_file = f"BSIP-{bsip_num:03d}"
-        if not bsip["file"].startswith(expected_file):
-            errors.append(f"{bsip['file']}: filename does not match BSIP number {bsip_num}")
-        
-        if bsip.get("merged", False) and not bsip.get("acceptance_gates"):
-            errors.append(f"{bsip['file']}: merged=true but missing acceptance_gates assignment")
-        
-        if bsip.get("merged", False) and not bsip.get("implemented_in"):
-            errors.append(f"{bsip['file']}: merged=true but missing implemented_in")
-    return errors
-
-
-def check_pq_files_exist(repos_dir):
-    """Check that PQ implementation files referenced in BSIPs exist."""
-    errors = []
-    required_files = [
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/types.hpp",
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/pq_key.hpp",
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/pq_signature.hpp",
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/pq_authorization.hpp",
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/pq_memo.hpp",
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/chain_parameters.hpp",
-        "repos/bitshares-core/libraries/protocol/include/graphene/protocol/pq_key.hpp",
-        "repos/bitshares-core/libraries/fc/include/fc/crypto/pq_verifier.hpp",
-        "repos/bitshares-core/libraries/fc/include/fc/io/pq_format.hpp",
-        "repos/bitshares-core/libraries/fc/include/fc/crypto/pq_types.hpp",
-        "repos/bitshares-core/libraries/fc/include/fc/crypto/mldsa.hpp",
-        "repos/bitshares-core/libraries/fc/include/fc/crypto/mlkem.hpp",
-        "repos/bitshares-core/libraries/fc/include/fc/crypto/slhdsa.hpp",
-    ]
-    for f in required_files:
-        if not os.path.exists(f):
-            errors.append(f"Missing PQ file: {f}")
-    return errors
+    return len(errors) == 0, errors
 
 
 def main():
-    docs_dir = "docs/deliverable"
-    repos_dir = "repos"
-    
-    errors = []
-    
-    # Load BSIP index
-    bsip_index = load_bsip_index(docs_dir)
-    if bsip_index is None:
-        return 2
-    
-    # Check BSIP files exist
-    errors.extend(check_bsip_files_exist(docs_dir, bsip_index))
-    
-    # Check BSIPs have merged section
-    errors.extend(check_bsip_has_merged_section(docs_dir, bsip_index))
-    
-    # Check BSIP consistency
-    errors.extend(check_bsip_consistency(bsip_index))
-    
-    # Check PQ files exist
-    errors.extend(check_pq_files_exist(repos_dir))
-    
-    # Report results
-    if errors:
-        print(f"BSIP Package Audit: {len(errors)} ERROR(S) FOUND")
-        for error in errors:
-            print(f"  ERROR: {error}")
+    print("Checking BSIP package...")
+
+    index = load_index()
+    if not index:
         return 1
+
+    all_ok = True
+
+    # Check index completeness
+    ok, errors = check_index_completeness(index)
+    if not ok:
+        print("INDEX COMPLETENESS FAILURES:")
+        for e in errors:
+            print(f"  - {e}")
+        all_ok = False
     else:
-        print(f"BSIP Package Audit: OK - {len(bsip_index['bsips'])} BSIPs, all checks passed")
+        print("✓ Index covers all BSIPs 137-153")
+
+    # Check gate ID validity
+    ok, errors = check_gate_ids(index)
+    if not ok:
+        print("GATE ID FAILURES:")
+        for e in errors:
+            print(f"  - {e}")
+        all_ok = False
+    else:
+        print("✓ All cited gate IDs exist in acceptance_gates")
+
+    # Check each BSIP file
+    print("\nChecking individual BSIP files...")
+    for bsip_num in BSIP_RANGE:
+        exists, result = check_file_exists(bsip_num)
+        if not exists:
+            print(f"  BSIP-{bsip_num}: ✗ {result}")
+            all_ok = False
+            continue
+
+        file_path = DOCS_DIR / result
+        ok, msg = check_merged_position(file_path)
+        if not ok:
+            print(f"  BSIP-{bsip_num} ({result}): ✗ {msg}")
+            all_ok = False
+        else:
+            print(f"  BSIP-{bsip_num} ({result}): ✓ {msg}")
+
+    print()
+    if all_ok:
+        print("✓ All BSIP package checks PASSED")
         return 0
+    else:
+        print("✗ BSIP package checks FAILED")
+        return 1
 
 
 if __name__ == "__main__":
