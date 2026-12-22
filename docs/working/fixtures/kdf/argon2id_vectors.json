@@ -24,8 +24,8 @@
       "account": "alice",
       "password": "CorrectHorseBatteryStaple123!",
       "salt_hex": "4254532d50512d4c494748542f76312f616c696365",
-      "derived_key_hex": "0a6cb8b9bcd85962de4e56a182fb748b53c7378f279fee268967da513affacd0",
-      "note": "Salt is literal UTF-8 string 'BTS-PQ-LIGHT/v1/alice' matching core. Derived key needs regeneration after all three implementations agree on salt."
+      "derived_key_hex": "ebd5390f16bae97397b299207309095420bea3f6055c79826e05da0b780453fd",
+      "note": "Salt is literal UTF-8 string 'BTS-PQ-LIGHT/v1/alice' matching core. Derived key matches Python/JS implementation with HKDF-SHA384 expansion."
     },
     {
       "name": "high_tier_bob",
@@ -33,8 +33,8 @@
       "account": "bob",
       "password": "sEcUr3P@ssw0rd2026!",
       "salt_hex": "4254532d50512d48494748542f76312f626f62",
-      "derived_key_hex": "e2fb3318426e436c0057d8de1f7d04cacc97d7f6554ff8a7c7de5c33f2186564",
-      "note": "Salt is literal UTF-8 string 'BTS-PQ-HIGH/v1/bob' matching core. Derived key needs regeneration after all three implementations agree on salt."
+      "derived_key_hex": "e3be792ba03fffa1dc726451f94a41303f3f4aab5aa221d8df26c8daa9854204",
+      "note": "Salt is literal UTF-8 string 'BTS-PQ-HIGH/v1/bob' matching core. Derived key matches Python/JS implementation with HKDF-SHA384 expansion."
     },
     {
       "name": "light_tier_short_password",
@@ -42,8 +42,8 @@
       "account": "carol",
       "password": "weak",
       "salt_hex": "4254532d50512d4c494748542f76312f6361726f6c",
-      "derived_key_hex": "2c7564a8e16079bceb0de5f1238919b3eb46901c3ff380d561929432f0479089",
-      "note": "Salt is literal UTF-8 string 'BTS-PQ-LIGHT/v1/carol' matching core. Derived key needs regeneration after all three implementations agree on salt."
+      "derived_key_hex": "bf4f8718306b4299ee284f1eb492e66c260c7a8a2907043eee4d116a17a6c9bb",
+      "note": "Salt is literal UTF-8 string 'BTS-PQ-LIGHT/v1/carol' matching core. Derived key matches Python/JS implementation with HKDF-SHA384 expansion."
     }
   ],
   "entropy_floor": {
