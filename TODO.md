@@ -1355,17 +1355,18 @@ Artifacts: `build/SUMMARY_subq-savant-1.4-free_ses_d600bb85fffeQWJfmYqBrwcqAT.js
 ## Audit 2026-12-23 (final read-and-infer pass, fresh evidence)
 
 Confirmed still live by direct code reading and/or fresh test runs:
-- [ ] R14-01 CONFIRMED: operation_unit_tests/public_key_type_legacy_wire_serialization_test fails fresh ("error unpacking pq_public_key_type", serialization_tests.cpp:124). The earlier "15/15 pass" claim does not hold at current HEAD.
-- [ ] R14-02 CONFIRMED: three distinct PQ messages. Wallet signs pq_leg_digest (wallet_sign.cpp:540-547); authority check verifies SHA256(pq_leg_digest||key_ref) (transaction.cpp:236-243); block pre-verifier verifies SHA256(chain_id||pack(full trx)) (db_block.cpp:1362-1379). pq_authority_tests sign the verifier's own per-key message (pq_authority_tests.cpp:44-53), masking the mismatch.
-- [ ] R14-03 CONFIRMED: compute_state_hash packs const object& through FC_REFLECT(graphene::db::object,(id)) (object.hpp) so only object ids are hashed, not contents (db_block.cpp:1440-1478).
-- [ ] R14-04 CONFIRMED: encrypt_keys derives from literal "wallet-encryption-key" (wallet_sign.cpp:127-139) while unlock derives from the user password (wallet.cpp:1418-1430); plain_keys holds only classical keys, pq_private_keys/pq_memo_keys live outside the sealed blob (wallet_structs.hpp:39-43,227,231).
-- [ ] R14-05 CONFIRMED: unblind_to_pq_account_evaluator does no Pedersen/range verification, no asset binding, no supply debit; do_apply credits o.amount and deletes inputs (confidential_evaluator.cpp:224-300). Mints during the exit window.
-- [ ] R14-07 PARTIAL: block id and tx id caches are format-keyed (block.hpp:78, transaction.cpp:id()); object DB save/load keys only on get_object_version(), not pq_format (index.hpp:355-381).
-- [ ] R14-09 SOURCE-FIXED / ARTIFACT-UNVERIFIED: CMake default is ON (CMakeLists.txt:253), secondary backend is liboqs/AWS-LC with #error guard (pq_verifier.cpp:98-131), but ./_build CMakeCache has FC_PQ_REQUIRE_DUAL_VERIFIER=OFF and no FC_PQ_BACKEND_LIBOQS define. Rebuild with -DFC_PQ_REQUIRE_DUAL_VERIFIER=ON to verify at runtime.
-- [ ] R14-10 CONFIRMED: SLH-DSA pset byte 0x03/0x07 in wire codec (pq_key.hpp:60-70) vs 0x00/0x01 in string codec (pq_key.cpp:44-48).
-- [ ] R14-12 PARTIAL: model.py --all now runs all 13 configs with class/invariant/quantum_safe checks passing, but states_ok=false for all 13 (actual state counts are 2x expected; Forge twin doubles states).
-- [ ] R14-14 CONFIRMED: build/evidence/mainnet_block_log.jsonl is synthetic (gen_synthetic_block_log.py, chain_id all zeros); docs/evidence/replay-scope.md:22 says so; head check verifies a file against its own recorded head.
-- [ ] R14-16 PARTIAL: release-sign.yml now performs dual LMS+ML-DSA-87 sign and verify (lines 84-92); whether signed release artifacts exist is external evidence.
+- [x] R14-01 CONFIRMED then REPAIRED (G03 commit 3a1dca9d): string codec pq_key.cpp:44-48 now 0x03/0x07 per I4; serialization_tests SLH-DSA cases use 0x03/0x07 with negative rejection of 0x00/0x01/0x02; operation_unit_tests 19/19 (824 assertions), pq_key_string_tests 11/11 (26/26). Note: G03 also repaired 2 pre-existing broken tests in owned serialization_tests.cpp.
+- [~] R14-02 CONFIRMED, wallet side REPAIRED (G02 commits dfe1ba4e/dd9b58a0): wallet signs I1 per_key_message = SHA-256(pq_leg_digest||key_id); wallet_tests 5/5 green, red probe 7 failures. Verify side pending G01 (check_authority transaction.cpp:236-243, block pre-verifier db_block.cpp:1362-1379).
+- [~] R14-03 CONFIRMED, G05 half REPAIRED (G05 commits 229ada91/881d4a5c/e7a8339c): object::pack_state (I2) lands contents packing; Python reference agrees on pinned vector 3ee6863c; object DB format-keyed at version 2.0; state_hash_tests 9/9 green. Producer side (compute_state_hash call in db_block.cpp, PQ acceptance delay) pending G01.
+- [x] R14-04 CONFIRMED then REPAIRED (G02 commits dfe1ba4e/dd9b58a0): seal_key = HKDF-SHA384(Argon2id(password,...), "BTS-PQ-WALLET-KEK/v1", 32); plain_keys_v2 seals PQ maps; pq_memo_keys/pq_private_keys removed from FC_REFLECT(wallet_data); lock() zeroes all maps; wallet_tests 5/5 green, red probe 7 failures.
+- [ ] R14-05 CONFIRMED (live): unblind_to_pq_account_evaluator does no Pedersen/range verification, no asset binding, no supply debit; do_apply credits o.amount and deletes inputs (confidential_evaluator.cpp:224-300). Pending G04 dispatch.
+- [x] R14-07 PARTIAL then object-DB half REPAIRED (G05): object DB save/load format-keyed, version 2.0, loud rejection on mismatch. block/tx id caches already format-keyed. Note: bumped DB version means existing databases must be replayed.
+- [~] R14-09 detection REPAIRED (G11 commits fc a8b12c1 / core 90bb8a64): _build_dual configured per I5 with FC_PQ_REQUIRE_DUAL_VERIFIER=ON; pq_dual_verifier_test 8/8 green incl. disagreement detection. Concern: pinned liboqs 0.11.0 serves pre-standard ML-DSA-ipd under the ML-DSA-87 name; real secondary rejects valid OpenSSL signatures both directions -> dual mode would halt consensus. Needs liboqs >=0.12 or AWS-LC secondary (recorded as new concern, not a blocker).
+- [~] R14-10 CONFIRMED then core REPAIRED (G03 commit 3a1dca9d): wire already 0x03/0x07; string codec now 0x03/0x07. JS/Python SDK pset drift still pending G12/G13.
+- [~] R14-11: state-hash half REPAIRED (G05: falsifiable assertions, two mainnet-replay cases stay open under RS-12-001); dual-verifier half REPAIRED (G11); authority-tests half pending G01 (pq_authority_tests sign the verifier's own message).
+- [ ] R14-12 PARTIAL (live): model.py --all runs all 13 configs; class/invariant/quantum_safe pass; states_ok=false for all 13 (state counts 2x expected; Forge twin doubles states). Pending G08 dispatch.
+- [ ] R14-14 CONFIRMED (live): build/evidence/mainnet_block_log.jsonl synthetic (chain_id all zeros); head check compares file to itself; no state-hash reference comparison. Pending G09 dispatch.
+- [ ] R14-16 PARTIAL: release-sign.yml now dual LMS+ML-DSA-87 sign+verify (lines 84-92); whether signed release artifacts exist is external evidence. Pending G10 dispatch.
 - [ ] R14-15, R14-17 remain external-evidence items (cannot be closed by code reading).
 
 Positive evidence:
@@ -1373,3 +1374,5 @@ Positive evidence:
 - Chain PQ suites pass fresh (chain_test --run_test=*pq_*): No errors detected.
 - Python PQ suite: 205 passed fresh (pytest tests/test_pq*.py).
 - JS PQ feature suites pass (memo, canary, wallet v2, brainkey interop, KDF vectors); remaining JS failures are live-node network timeouts.
+
+Groups completed this session: G02 (wallet), G03 (codecs), G05 (state-anchor), G11 (dual-verifier build). Groups in flight: G01 (digest-verify/producer), G04 (confidential/unblind), G06 (p2p-transport).
