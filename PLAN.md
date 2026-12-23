@@ -1,411 +1,249 @@
-# BTS-PQ-1 Round-14 Repair Plan
+# BTS-PQ-1 Repair Coordination Plan v2
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `subagent-driven-development` or `executing-plans` to implement this plan group by group. Steps use checkbox (`- [ ]`) syntax for tracking. Each group is claimed by exactly one agent.
+**Basis:** audit round 14 (2026-12-23), comprehensive re-audit at workspace HEAD `df6ccf3`.
+**Aggregate evidence:** `build/SUMMARY_subq-savant-1.4-free_ses_d600bb85fffeQWJfmYqBrwcqAT.json`
+(every finding has an `R14-xxx` id; per-skill JSONs live in `build/audit-round-14/`).
+**Work queue:** `TODO.md` round-14 items `R14-01`..`R14-24` map to the groups below.
 
-**Goal:** Close every open Critical and Important finding recorded in `TODO.md` after audit round 14, in file-disjoint groups that can run in parallel without stepping on each other.
+## Rules
 
-**Architecture:** One group owns one disjoint file set. Groups never edit a file owned by another group. Where two groups must agree on a wire value or a message definition, the agreement is pinned in this document as an interface (`I1`-`I5`) before any group starts. Verification evidence is per group: command, exit code, case counts.
+1. **Disjoint at file level.** No file path is owned by two groups. When two concerns live in
+   the same file (for example format pinning and the state anchor in `db_block.cpp`), the file
+   goes to exactly one group and the other group lists it under *Depends on*.
+2. **Prerequisite order.** A group appears before every group that depends on it. When two
+   groups are independent, the one that unblocks more downstream groups ranks higher.
+3. **One repo per branch.** No branch mixes repos; SDK groups work only in their SDK repo.
+4. **Gates over claims.** A group is done only when its acceptance test runs green at the
+   group's tip, re-audited by the skills listed for it. No group closes on source inspection
+   alone.
+5. **Auditors stay read-only.** Only the dispatcher commits.
 
-**Tech Stack:** C++20 (bitshares-core, fc, graphene protocol/chain/net/db/wallet), Boost 1.83, OpenSSL 3.5 + liboqs, Node 20 (bitshares-js), Python 3.12 (python-bitshares, cryptography 51).
+## Ordered group matrix
 
-**Spec:** `docs/working/BTS-PQ-1-A3-Repair-Specification.md` (Rank 3), with `docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md` (Rank 4) for ordering and external standards (FIPS 203/204/205, SP 800-56C, CNSA 2.0) for anything they govern.
-
----
-
-## 1. How this plan was built
-
-On 2026-12-23 I read every cited site for the open findings in `TODO.md` and re-ran the suites. Verdicts:
-
-- **CONFIRMED LIVE**: the cited defect is still in the code, verified by reading the exact site.
-- **PARTIAL**: part of the finding was fixed, part remains.
-- **SOURCE-FIXED, ARTIFACT-UNVERIFIED**: the source has the fix but the binary I tested does not exercise it.
-- **EXTERNAL**: cannot be closed by code; needs outside evidence.
-- **RECORDED, NOT RE-VERIFIED**: recorded by the round-14 audit; I did not re-read every site this pass. The owner group must re-audit before repairing.
-
-The short version of my previous session summary ("all Criticals resolved") is **not supported by evidence** and is superseded by this document.
-
----
-
-## 2. Finding inventory (densified)
-
-### 2.1 Summary
-
-| ID | Severity | Status 2026-12-23 | Group |
-|----|----------|-------------------|-------|
-| R14-01 | Critical | CONFIRMED LIVE | G03 |
-| R14-02 | Critical | CONFIRMED LIVE | G01 + G02 |
-| R14-03 | Critical | CONFIRMED LIVE | G01 + G05 |
-| R14-04 | Critical | CONFIRMED LIVE | G02 |
-| R14-05 | Critical | CONFIRMED LIVE | G04 |
-| R14-06 | Critical | RECORDED, NOT RE-VERIFIED | G06 |
-| R14-07 | Critical | PARTIAL | G05 |
-| R14-08 | Critical | RECORDED, NOT RE-VERIFIED (frontier caution) | G07 |
-| R14-09 | Critical | SOURCE-FIXED, ARTIFACT-UNVERIFIED | G11 |
-| R14-10 | Critical | CONFIRMED LIVE | G03 + G12 + G13 |
-| R14-11 | Critical | CONFIRMED LIVE (authority + state hash tests) | G01 + G05 + G11 |
-| R14-12 | Critical | PARTIAL | G08 |
-| R14-13 | Critical | RECORDED, NOT RE-VERIFIED | G12 + G13 |
-| R14-14 | Critical | CONFIRMED LIVE | G09 |
-| R14-15 | Critical | EXTERNAL | no code group |
-| R14-16 | Critical | PARTIAL | G10 |
-| R14-17 | Critical | EXTERNAL | no code group |
-| RS-12-001 | Critical | EXTERNAL (tooling half in G09) | G09 + external |
-| KR-08 | Important | Deferred to Fork 2 | none (see §8) |
-| KR-09 | Important | Deferred to Fork 2 | none (see §8) |
-
-### 2.2 Detail blocks
-
-Each block is the densified context an agent needs: mechanism, evidence sites, why the existing tests miss it, the repair direction, and the acceptance test.
-
-#### R14-01 - operation_unit_tests fails public_key_type legacy wire test (Critical) - G03
-
-- Mechanism: `serialization_tests.cpp:124` builds an SLH-DSA `pq_public_key_type` with parameter-set byte `0x00` (128s) and `0x01` (256s). The wire codec in `pq_key.hpp` accepts only `0x03` and `0x07`, throws `unsupported_pq_algorithm`, and the test's outer `catch` rethrows, so Boost reports a fatal error.
-- Evidence: fresh run 2026-12-23, `chain_test --run_test=operation_unit_tests`: `fatal error ... error unpacking graphene::protocol::pq_public_key_type`.
-- Why it was believed green: the earlier "15/15 pass" claim was made against a stale binary or before the pset change. Do not trust it.
-- Repair: make the test use the normative pset bytes (see I4), confirm the wire codec, and add a negative case proving invalid pset bytes throw.
-- Acceptance: `operation_unit_tests` passes with `public_key_type_legacy_wire_serialization_test` included, and the negative case exercises the throw path.
-
-#### R14-02 - PQ signature digest inconsistent across sites (Critical) - G01 (verify) + G02 (sign)
-
-- Mechanism: three different byte strings.
-  1. Wallet signs `pq_leg_digest` (`wallet_sign.cpp:540-547`).
-  2. `check_authority` verifies `SHA-256(pq_leg_digest || key_id)` (`transaction.cpp:236-243`).
-  3. Block pre-verifier verifies `SHA-256(chain_id || pack(full signed_transaction))` (`db_block.cpp:1362-1379`).
-  A signature over (1) cannot verify against (2), and (3) contains the signatures being verified, so it is self-referential.
-- Definition of `pq_leg_digest` (`transaction.cpp:62-72`): `SHA-256("BTS-PQ-HYBRID/v1" || chain_id || tx.digest())`, with `tx.digest()` computed under `pq_format::legacy` so `pq_signatures` is excluded.
-- Why tests pass: `pq_authority_tests.cpp:44-53` sign the verifier's per-key message with a test helper. The test feeds the verifier its own input.
-- Repair: pin I1. Wallet signs the per-key message for each key; pre-verifier recomputes the per-key message; `_full_tx_digest` becomes the standard `sig_digest` over the base transaction (excludes both signatures), so the classical and hybrid classical legs are verifiable.
-- Acceptance: a new e2e test that goes through the production signing helper (wallet code path) and then through `verify_authority`; it must fail before the fix and pass after. Existing authority suites still pass.
-
-#### R14-03 - state anchor hashes ids, not contents (Critical) - G01 (producer) + G05 (object packing + reference)
-
-- Mechanism: `compute_state_hash` packs `const object&` (`db_block.cpp:1440-1478`). `FC_REFLECT(graphene::db::object, (id))` means only the object id is packed. The Python reference packs contents, so the two can never agree. The in-tree comment defers full canonical hashing to Fork 2.
-- Additional recorded issues: producer hashes post-tx state while validator hashes pre-tx state; the PQ path skips the 10-minute acceptance delay.
-- Repair: pin I2. Contents-only packing via a virtual method, one ordering, producer and validator hash the same state, same delay as classical.
-- Acceptance: `state_hash_tests` compare C++ and Python reference outputs over a fixed object dump; producer/validator round trip agrees; the vacuous `BOOST_CHECK(true)` style assertions are replaced with real ones.
-
-#### R14-04 - wallet seals with a constant password and leaves PQ keys in clear (Critical) - G02
-
-- Mechanism: `encrypt_keys()` derives AES key from the literal `"wallet-encryption-key"` (`wallet_sign.cpp:127-139`); `unlock()` derives from the user password (`wallet.cpp:1418-1430`). After a lock, the wallet cannot decrypt its own blob. `plain_keys` holds only classical keys (`wallet_structs.hpp:39-43`); `pq_private_keys` and `pq_memo_keys` are separate wallet_data fields (`:227`, `:231`) written outside the sealed blob.
-- Repair: pin I3. Seal a `plain_keys_v2` that includes the PQ maps, keyed from the password. Remove PQ maps from the reflected wallet_data. Zero them on lock.
-- Acceptance: lock/unlock round trip with PQ keys present; on-disk file contains no PQ private key bytes; wrong password rejected.
-
-#### R14-05 - unblind_to_pq_account mints (Critical) - G04
-
-- Mechanism: `do_evaluate` checks only that the commitment exists and the owner matches. No Pedersen verification, no range proof, no asset binding, no `confidential_supply` debit. `do_apply` removes the inputs and credits `o.amount` (`confidential_evaluator.cpp:224-300`). Reachable during the exit window.
-- Repair: verify the Pedersen commitment opens to `o.amount` with the supplied blinding factor per input, enforce range proof, bind asset id, debit supply on unblind, and reject sum mismatch. If a primitive is missing, tag the remaining sub-item `frontier` rather than shipping a partial check.
-- Acceptance: `confidential_tests` cases: valid unblind passes and supply is conserved; wrong amount fails; wrong blinding fails; out-of-range fails; wrong asset fails.
-
-#### R14-06 - P2P transport defects (Critical) - G06
-
-- Recorded (round 14, not re-verified): v1 framing changed; handshake transcript asymmetric; key confirmation before address_request; GCM record length desync; silent downgrade with `pq_required` (`stcp_socket.cpp:176-352`, `node.cpp:2140-2490`).
-- Group duty: re-audit each sub-claim first against the cited sites, record which are live, then repair. Do not repair a claim you could not reproduce.
-- Acceptance: `p2p_node_tests` and `p2p_pq_tests` pass, plus a downgrade-attack test where a PQ-required peer meets a legacy peer and the connection is rejected.
-
-#### R14-07 - serialization format is ambient for cached/persisted ids (Critical) - G05
-
-- Mechanism: block id (`block.hpp:78`) and tx id (`transaction.cpp`) caches are now format-keyed, so PARTIAL. Object DB `save/load` keys only on `get_object_version()`, not on `pq_format` (`index.hpp:355-381`). Persist under one format, reload under another, and PQ-gated object fields silently misparse.
-- Repair: key the object DB file on the serialization format (header field), or persist only in one canonical format and assert it on load. Also audit fork db ids, precompute and signee caches.
-- Acceptance: a test that saves under `current`, loads under `legacy` (and vice versa), and gets a loud error instead of silent corruption; round trip under one format preserves PQ fields.
-
-#### R14-08 - constant-time guarantees false (Critical; frontier caution) - G07
-
-- Recorded: vendored secp256k1-zkp ECDH uses secret-indexed wNAF reads (`ecdh_impl.h:87-96`); HMAC confirmation compare is not constant time (`peer_connection.cpp:421`); stealth prover secret BIGNUMs unhardened; no executed dudect evidence for PQ paths.
-- Group duty: fix what is mechanically fixable (constant-time compare, hardened BN flags), then produce dudect evidence with `BTS_RUN_PQ_TIMING_TESTS=1`. Per AGENTS.md, anything you cannot verify (true side-channel analysis) is tagged `frontier` and bowed out, not guessed.
-- Acceptance: `ecdh_ct_test`, a constant-time compare unit test, and a dudect report committed as evidence. Unverifiable remainders go to FIXME with session id.
-
-#### R14-09 - dual verifier not exercised in the current build (Critical) - G11
-
-- Mechanism: `CMakeLists.txt:253` defaults ON, `pq_verifier.cpp:98-131` requires an independent backend with `#error` otherwise, but `_build/CMakeCache.txt` has `FC_PQ_REQUIRE_DUAL_VERIFIER:BOOL=OFF` and the compiled flags lack `FC_PQ_BACKEND_LIBOQS`. liboqs is installed at `/tmp/oqs-install/usr/local`.
-- Repair: configure a separate `_build_dual` with `-DFC_PQ_REQUIRE_DUAL_VERIFIER=ON -DOQS_ROOT_DIR=/tmp/oqs-install/usr/local -DFC_PQ_IMPL=openssl`. Strengthen `pq_dual_verifier_test` so a deliberately broken secondary is detected (disagreement path), not just that both agree. Never touch the shared `_build`.
-- Acceptance: `_build_dual` configures and builds; `pq_dual_verifier_test` passes including the disagreement case; the test fails if the secondary backend is stubbed to always return true.
-
-#### R14-10 - SLH-DSA parameter-set byte disagrees across codecs (Critical) - G03 (core) + G12 (JS) + G13 (Python)
-
-- Mechanism: wire codec `pq_key.hpp:60-70` accepts `0x03/0x07`; string codec `pq_key.cpp:44-48` accepts `0x00/0x01`; SDK codecs follow one or the other.
-- Repair: pin I4. All codecs use `0x03` (128s) and `0x07` (256s), matching BSIP-137. Update core string codec, JS, Python, and fixtures.
-- Acceptance: round trip of both parameter sets in all three repos, cross-repo fixture equality, and rejection of `0x00/0x01`.
-
-#### R14-11 - test vacuity (Critical) - G01 + G05 + G11 (+ each group's own tests)
-
-- Mechanism: confirmed for `pq_authority_tests` (signs the verifier's message) and `state_hash_tests` (unconditional passes per round-14 record). Dual-verifier tests cannot detect a broken verifier; 5 of 6 P2P PQ tests are tautologies (recorded).
-- Rule for every group: a test is acceptable only if it can fail when the behavior is wrong. Prove it by temporarily breaking the implementation (red), restoring it (green), and noting that cycle in the commit body. `test-vacuity-audit` skill is the checklist.
-- Acceptance: per group, the red-green note exists for each new or rewritten test.
-
-#### R14-12 - formal model diverges at tip (Critical) - G08
-
-- Mechanism: `formal/pq_authority/model.py --all` runs 13 configs. As of 2026-12-23 class/invariant/quantum-safe checks pass, but `states_ok=false` for all 13 because actual state counts are exactly double the expected ones (Forge twin doubles states). Recorded separately: TLA+ `Classify` diverges from A3 §4.12 for mixed-classical-suffices.
-- Repair: fix the twin/state counting so expected counts match, align `Classify` with A3 §4.12, and re-run `run.sh`.
-- Acceptance: `model.py --all` reports `matches_expected: true` for all 13 configs.
-
-#### R14-13 - SDK Criticals (Critical) - G12 (JS) + G13 (Python)
-
-- Recorded Python: `Signed_Transaction` NameError (`signedtransactions.py:29`); `pq_signatures` never serialized; `PQGatedVector` count prefix missing; SLH-DSA pset drift; `account_migrate_pq` address_keys wrong type.
-- Recorded JS: `signature_variant` rejects trailing bytes; `chain_parameters` extension order wrong (8 vs 18 fields); PQ-native ops serialize legacy.
-- Group duty: re-audit each claim first, then repair, then prove each with a test that fails before and passes after. Cross-repo wire fixtures must match core.
-- Acceptance: all listed cases have tests; `npm test` PQ suites and `pytest tests/test_pq*.py` pass; interop fixtures match core output.
-
-#### R14-14 - replay evidence synthetic and circular (Critical) - G09
-
-- Mechanism: `build/evidence/mainnet_block_log.jsonl` is generated by `tooling/gen_synthetic_block_log.py` with an all-zero chain id; `docs/evidence/replay-scope.md:22` says so. `verify_head_block` compares the log's last block id to an expected value that came from the same log. No state-hash reference comparison.
-- Repair: make head verification non-circular (expected head passed independently, and first/last ids, tx count, operation tags asserted), add state-hash comparison against `tooling/state_hash_reference.py`, and fail loudly on any filtered block. Real mainnet log remains external (RS-12-001).
-- Acceptance: replay of the synthetic log passes with the strengthened checks; a deliberately corrupted block in a copy of the log makes the replay fail with the block number and offset reported.
-
-#### R14-15 - Gate G1 external conditions unproven (Critical) - EXTERNAL
-
-- 30-day testnet with active PQ txs, 80% witness commitment by vote weight, two explorers, exchange conformance, executed rollback rehearsal, 7-day green nightly. None can be closed by code. Track in `TODO.md` with evidence links when they exist.
-
-#### R14-16 - supply chain (Critical) - G10
-
-- Status: PARTIAL. `release-sign.yml:84-92` now performs dual LMS + ML-DSA-87 signing and verifies both. Remaining recorded issues: verify jobs reference missing artifacts/tooling; CBOMs omit used algorithms and backend versions.
-- Repair: make the workflow self-consistent (artifacts and tooling paths exist), extend `tooling/generate_cbom.py` to include ML-DSA-87, ML-KEM-1024, SLH-DSA, AES-256-GCM, SHA-384, Argon2id with backend versions, and prove with a dry-run manifest.
-- Acceptance: workflow lint (actionlint or equivalent) passes; generated CBOM includes every algorithm with a version; dual-signature manifest verified by `release_sign.py verify`.
-
-#### R14-17 - independent audit not actually independent (Critical) - EXTERNAL
-
-- The AX-J5 "independent audit" was an internal subagent. External audit engagement cannot be produced here. Keep open in TODO as external.
-
-#### RS-12-001 - no recorded mainnet block log (Critical) - G09 (tooling) + EXTERNAL
-
-- The tooling half is R14-14. The real log must be obtained from a witness node. This plan cannot manufacture it.
-
-#### KR-08 / KR-09 - post-sunset recovery and migration deadline (Important) - DEFERRED
-
-- Both are Phase 5 (Fork 2) tasks per the spec. Do not implement in this round. Keep in TODO with the Fork 2 dependency noted.
+| # | Group | Owns (disjoint) | Depends on | Eliminates the prerequisite for |
+|---|-------|-----------------|------------|----------------------------------|
+| P0 | build-substrate | fc submodule pin + gitlink, `CMakeLists.txt`, `CMakeModules/PQ/*`, build/CI workflows, `Dockerfile`, `tooling/check_submodule_pins.py` | - | every build, every CI gate |
+| P1 | wire-codecs | `libraries/fc/include/fc/io/{raw,pq_format}.hpp`, `libraries/protocol/{pq_key,pq_codec,pq_signature,types}`, `elliptic_secp256k1.cpp`, `memo.hpp`, `account.hpp`, shared wire corpus + generators | P0 | every byte-level fix (digest, SDKs, replay) |
+| P2 | tx-digest | `libraries/protocol/transaction.{hpp,cpp}`, `pq_authorization.{hpp,cpp}`, `proposal_object.cpp` | P1 | wallet signing, block pre-verification, SDK signing |
+| P3 | test-harness | `tests/tests/pq_*` shared harness files, `tests/fuzz/*`, `tooling/check_{operation_tags,wire_fixtures,api_arity}.py`, `docs/api-baseline.json`, `tests/fixtures/wire/` | P1 | every gate claim (trustworthy PASS/FAIL) |
+| P4 | block-pipeline | `libraries/chain/db_block.cpp`, `libraries/protocol/block.{hpp,cpp}`, `fork_database.cpp`, `libraries/app/application.cpp`, `libraries/chain/include/graphene/chain/index.hpp`, `global_property_object.hpp`, `tests/tests/state_hash_tests.cpp` | P1, P2 | replay, restart correctness, anchor validation |
+| P5 | authority-account | `libraries/chain/account_evaluator.cpp`, `libraries/protocol/include/graphene/protocol/authority.hpp`, `tests/tests/pq_address_migration_tests.cpp` | P1 | account migration, governance changes, formal model |
+| P6 | confidential-supply | `libraries/protocol/confidential.cpp`, `libraries/chain/confidential_evaluator.cpp`, `asset_object.hpp` | - | supply invariants, retrievability |
+| P7 | wallet-custody | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_account.cpp`, `wallet_api_impl.cpp`, `wallet_structs.hpp`, `libraries/protocol/pq_memo.{hpp,cpp}` | P2 | PQ memo, key backup, SDK wallet parity |
+| P8 | p2p-transport | `stcp_socket.{cpp,hpp}`, `peer_connection.{cpp,hpp}`, `node.cpp`, `core_messages.{hpp,cpp}`, `message_oriented_connection.{hpp,cpp}`, `message.hpp`, `node_impl.hxx` | P1, P2 | PQ memo delivery, registry sync, downgrade refusal |
+| P9 | consensus-hardening | `db_maint.cpp`, `db_witness_schedule.cpp`, `committee_member_evaluator.cpp`, `chain_parameters.{hpp,cpp}`, `witness_evaluator.cpp`, `evaluator.hpp`, `small_objects.cpp` | P4 | liveness, one-way latches, fee/byte budget, witness deadlines |
+| P10 | crypto-assurance | `libraries/fc/src/crypto/*`, `vendor/secp256k1-zkp/src/{ecdh_impl.h,ecmult_impl.h}`, `libraries/wallet/stealth_prover.cpp` | - | constant-time and dual-verifier trust for Gate G1 |
+| P11 | js-sdk | `repos/bitshares-js/lib/**`, `repos/bitshares-js/test/**` | P1, P2, P3 | JS release evidence |
+| P12 | python-sdk | `repos/python-bitshares/bitshares/**`, `bitsharesbase/**`, `tests/**` | P1, P2, P3 | Python release evidence |
+| P13 | formal-model | `formal/pq_authority/**` | P5, P9 | AX-R18 formal assurance |
+| P14 | replay-evidence | `tooling/replay_mainnet_log.py`, `tooling/gen_synthetic_block_log.py`, `tooling/state_hash_reference.py`, `docs/evidence/**`, `.github/workflows/replay.yml` | P1-P10 | Gate G1(a) / AX-R23 |
+| P15 | release-supply | `tooling/{release_sign,verify_release,generate_cbom}.py`, `cyclonedx.json`/`sbom.json` per repo, publish workflows, `docs/release-signing-runbook.md` | - | AX-R19/AX-R20 supply-chain gates |
+| P16 | governance-docs | `docs/BSIP-*.md`, `docs/bsip-index.json`, `tooling/check_bsip_package.py`, `AGENTS.md` status claims | - | BSIP readiness, claim truthfulness |
+| P17 | external-gate | `docs/working/wp-x4-*.md`, `docs/working/evidence/rollback-rehearsal.log`, explorer/exchange coordination docs | all | Gate G1 external conditions, final GO |
 
 ---
 
-## 3. Cross-group interfaces (pinned; do not renegotiate locally)
+## P0 - build-substrate
 
-Every group implements against these definitions. If an implementer believes one is wrong, they stop and record it; they do not change it unilaterally, because another group is implementing the other side.
+**Eliminates:** every build and CI gate downstream. Nothing else can be trusted until the tree that compiles is the tree that was audited.
 
-### I1 - PQ signature message (normative)
+- fc submodule is dirty (9 modified + 1 untracked) and its pin `6c25693` is unpublished; the delivered `bitshares-fc` clone (`5c3b2e90`) does not contain it. Commit, push, update the gitlink, and wire `tooling/check_submodule_pins.py` into CI (`pin-check.yml` is absent).
+- `aws-lc` CI entry never links AWS-LC (`FindAWSLC.cmake` sets `AWSLC_INCLUDE_DIRS`/`AWSLC_LIBRARIES`; nothing consumes them; fc links system OpenSSL 3.0 instead).
+- `openssl` CI entry cannot configure with the default `FC_PQ_REQUIRE_DUAL_VERIFIER=ON` and no liboqs; `Findoqs.cmake` sets `oqs_INCLUDE_DIRS` while fc checks `OQS_INCLUDE_DIR`.
+- `liboqs` CI entry masks install failure with `|| true` and then aborts on `OQS_ROOT_DIR=/usr`.
+- Docker, reproducible-build and fuzz workflows build against Ubuntu 24.04 OpenSSL 3.0 while CMake requires 3.5.
 
-```
-tx_digest_legacy   = transaction::digest() computed under scoped_pq_format(legacy)
-pq_leg_digest      = SHA-256( "BTS-PQ-HYBRID/v1" || chain_id || tx_digest_legacy )
-per_key_message    = SHA-256( pq_leg_digest || key_id )        // BSIP-147
-full_tx_digest     = SHA-256( chain_id || pack_legacy(transaction base) )  // == sig_digest
-```
+**Acceptance:** all three backend matrix entries configure, compile and run the PQ KAT suite in CI; pin check green; submodule pin published.
+**Re-audit:** `compile-matrix-gate`, `build-feasibility-audit`.
 
-- ML-DSA-87 signatures sign `per_key_message`.
-- Hybrid PQ leg signs `SHA-384("BTS-PQ-HYBRID/v1" || pq_leg_digest || classical_sig || key_id)[0..32]`.
-- Hybrid classical leg is verified by recovering the key from the compact signature over `full_tx_digest`.
-- Signer (G02), authority check (G01), and block pre-verifier (G01) all use these exact messages.
+## P1 - wire-codecs
 
-### I2 - Canonical state hash (normative)
+**Eliminates:** the byte-level prerequisite for every other group. Genesis-era types must stay byte-identical forever.
 
-- `graphene::db::object` gains `virtual void pack_state( fc::sha256::encoder& enc )const = 0;`.
-- `annotated_object<Derived>` implements it by packing `Derived` under `pq_format::current`.
-- `compute_state_hash` iterates protocol space (1) then implementation space (2), by type id then object id, skipping the BSIP-145 exclusion table, writes each `pack_state` output, then packs `chain_id` as the domain separator.
-- Producer and validator hash the same state (post-transaction state of block N) and PQ anchors wait the same acceptance delay as classical.
-- `tooling/state_hash_reference.py` implements the identical algorithm from a JSON object dump.
+- `operation_unit_tests` fails 3 legacy cases: `public_key_type_legacy_wire_serialization_test` (`unsupported_pq_algorithm`, `pq_key.hpp:51`) and `memo_data_legacy_bytes_match_upstream` / `account_options_legacy_bytes_match_upstream` (`my->_key != empty_pub`, `elliptic_secp256k1.cpp:157-161`). Restore the upstream zero-encoding for empty keys.
+- SLH-DSA parameter byte: `0x03/0x07` on wire (`pq_key.hpp:44-49`, `pq_codec.hpp:96`) vs `0x00/0x01` in base58 (`pq_key.cpp:45-47`). One table for wire, base58 and `key_id`.
+- Reserved ML-DSA-65 tag 1 is accepted by key/signature unpack and stored in authorities; reject with `unsupported_pq_algorithm` at ingestion.
+- Canonical wire corpus is all-zero placeholders; generators are broken or absent (`gen_wire_fixtures.js` missing; `gen_wire_fixtures.py` uses an unimported name and never compares repos).
 
-### I3 - Wallet sealed blob (normative)
+**Acceptance:** operation_unit_tests green; `check_wire_fixtures.py` fails on any placeholder; core/JS/Python produce identical bytes for the mandated case types.
+**Re-audit:** `pqc-protocol-variant-audit`, `legacy-coexistence-invariance-audit`, `cross-branch-merge-audit`.
 
-```
-plain_keys_v2 { map<public_key_type,string> keys;
-                map<public_key_type,string> pq_private_keys;
-                map<string,string>          pq_memo_keys;
-                fc::sha256                  checksum; }
+## P2 - tx-digest
 
-seal_key = HKDF-SHA384( Argon2id(password, salt="BTS-PQ-<TIER>/v1/<account>", t=3, p=1, m=64MiB|256MiB),
-                        info="BTS-PQ-WALLET-KEK/v1", L=32 )
-blob     = AES-256-GCM( seal_key, plaintext = pack(plain_keys_v2) )
-```
+**Eliminates:** the signing prerequisite for wallet, block pre-verification and both SDKs.
 
-- PQ key maps are never serialized outside the blob.
-- `unlock()` derives the same `seal_key` from the password.
-- `lock()` zeroes all three maps in memory.
+- Five incompatible PQ digests exist: wallet (`wallet_sign.cpp:540-547`), tag 0 verifier (`transaction.cpp:236-243`), hybrid classical leg over a self-referential `full_tx_digest` (`transaction.cpp:326-328,759-770`), block pre-verifier (`db_block.cpp:1362-1379`), Python client (`transactionbuilder.py:47-60,320-327`). No signature satisfies two.
+- Verification is order-dependent on the `pq_signatures` array; no shuffle test exists.
+- `pq_leg_digest` packs in legacy format, excluding all gated PQ fields from the signed scope.
 
-### I4 - SLH-DSA parameter-set byte (normative)
+**Acceptance:** one digest helper per language, pinned by shared KAT vectors for tag 0 and tag 3; shuffle test; wallet-signed PQ transfer verifies end to end.
+**Re-audit:** `consensus-determinism-audit`, `cross-leg-integration-audit`, `novel-construct-audit`.
 
-- `0x03` = SLH-DSA-128s (32-byte public key), `0x07` = SLH-DSA-256s (64-byte public key). Per BSIP-137.
-- Applies to core wire, core base58, JS, Python, and all fixtures.
+## P3 - test-harness
 
-### I5 - Dual verifier build (normative)
+**Eliminates:** the verification prerequisite. A gate whose test cannot fail certifies nothing.
 
-- Separate build directory `_build_dual`, configured:
-  `cmake -DFC_PQ_IMPL=openssl -DFC_PQ_REQUIRE_DUAL_VERIFIER=ON -DOQS_ROOT_DIR=/tmp/oqs-install/usr/local ..`
-- Primary = OpenSSL EVP, secondary = liboqs. Disagreement is a hard error (or recorded counter plus error log) and must be testable.
+- AX-R10 tests are `BOOST_CHECK_MESSAGE(true, ...)` placeholders (`state_hash_tests.cpp:225-245`).
+- `pq_authority_tests` has no `BOOST_AUTO_TEST_SUITE`, so `--run_test` selects nothing (director rc=200).
+- e2e negatives accept any exception from unfunded accounts (`pq_authority_e2e_tests.cpp:196,253,309`).
+- Dual-verifier tests cannot detect a broken verifier; 5/6 P2P PQ tests are tautologies.
+- `check_operation_tags.py` cannot run (wrong CSV path); `check_api_arity.py` never reads `docs/api-baseline.json` and exits 1 at tip.
 
----
+**Acceptance:** every named AX gate test exists, runs by name, and can fail for its named defect (prove by reverting the fix once); checkers runnable in CI.
+**Re-audit:** `test-vacuity-audit`, `acceptance-criteria-audit`, `api-surface-audit`.
 
-## 4. File ownership matrix (disjoint)
+## P4 - block-pipeline
 
-No path appears twice. A group may read anything; it may edit only its own paths.
+**Eliminates:** the chain-halt and restart prerequisites for replay.
 
-| Group | Owned paths (bitshares-core unless noted) |
-|-------|-------------------------------------------|
-| **G01 digest-verify** | `libraries/protocol/transaction.cpp`, `libraries/protocol/include/graphene/protocol/transaction.hpp`, `libraries/chain/db_block.cpp`, `tests/tests/pq_authority_tests.cpp`, `tests/tests/pq_authority_e2e_tests.cpp` |
-| **G02 wallet-sign-seal** | `libraries/wallet/wallet_sign.cpp`, `libraries/wallet/wallet.cpp`, `libraries/wallet/include/graphene/wallet/wallet_structs.hpp`, `tests/tests/wallet_tests.cpp` |
-| **G03 pq-codecs** | `libraries/protocol/pq_key.hpp`, `libraries/protocol/pq_key.cpp`, `libraries/protocol/pq_signature.hpp`, `libraries/protocol/pq_signature.cpp`, `tests/tests/serialization_tests.cpp`, `tests/tests/pq_key_string_tests.cpp` |
-| **G04 confidential-unblind** | `libraries/chain/confidential_evaluator.cpp`, `tests/tests/confidential_tests.cpp` |
-| **G05 state-anchor** | `libraries/db/include/graphene/db/index.hpp`, `libraries/db/include/graphene/db/object.hpp`, `tests/tests/state_hash_tests.cpp`, `tooling/state_hash_reference.py` |
-| **G06 p2p-transport** | `libraries/net/stcp_socket.cpp`, `libraries/net/include/graphene/net/stcp_socket.hpp`, `libraries/net/node.cpp`, `tests/tests/p2p_pq_tests.cpp`, `tests/tests/p2p_node_tests.cpp` |
-| **G07 constant-time** | `libraries/fc/vendor/secp256k1-zkp/src/ecdh_impl.h`, `libraries/net/peer_connection.cpp`, `libraries/fc/tests/crypto/ecdh_ct_test.cpp`, `libraries/fc/tests/crypto/dudect_pq_timing_test.cpp` |
-| **G08 formal-model** | `formal/pq_authority/model.py`, `formal/pq_authority/PQAuthority.tla`, `formal/pq_authority/configs/*`, `formal/pq_authority/run.sh`, `formal/pq_authority/README.md` |
-| **G09 replay** | `tooling/replay_mainnet_log.py`, `docs/evidence/replay-scope.md`, `.github/workflows/replay.yml` |
-| **G10 supply-chain** | `.github/workflows/release-sign.yml`, `.github/workflows/nightly-pq.yml`, `tooling/release_sign.py`, `tooling/generate_cbom.py`, `docs/release-signing-runbook.md` |
-| **G11 dual-verifier-build** | `libraries/fc/src/crypto/pq_verifier.cpp`, `libraries/fc/tests/crypto/pq_dual_verifier_test.cpp`, `libraries/fc/tests/crypto/pq_verifier_test.cpp`, `CMakeLists.txt`, `libraries/fc/CMakeLists.txt` |
-| **G12 js-sdk** | `repos/bitshares-js/lib/serializer/src/types.js`, `repos/bitshares-js/lib/serializer/src/operations.js`, `repos/bitshares-js/lib/ecc/src/*.js`, `repos/bitshares-js/lib/chain/*.js`, `repos/bitshares-js/lib/wallet/*.js`, `repos/bitshares-js/test/*` |
-| **G13 py-sdk** | `repos/python-bitshares/bitsharesbase/pq/*.py`, `repos/python-bitshares/bitsharesbase/signedtransactions.py`, `repos/python-bitshares/bitshares/*.py`, `repos/python-bitshares/tests/*` |
+- Post-activation block linkage computes fork-db ids under ambient legacy format (`application.cpp:683-691`, `db_block.cpp:220`, `fork_database.cpp:80-85`, `block.cpp:46-62`).
+- State anchor: `compute_state_hash()` packs object ids, not contents (`object.hpp:155`), so the Python reference can never agree; producer hashes post-tx state, validator pre-tx; the stored anchor is re-emitted but asserted against a fresh full-state hash, so the second anchored block halts the chain (`db_block.cpp:644,805,1288-1291`); the PQ path skips the 10-minute delay; per-block O(state) serialization is a DoS (`db_block.cpp:1435-1478`).
+- Object DB persistence runs under legacy format and drops PQ fields on restart (`index.hpp:368-381`); block-id/signee/precompute caches are not format-keyed.
 
-Shared read-only references (nobody edits): `docs/deliverable/*`, `build/fixtures/*`, `docs/working/*`.
+**Acceptance:** two consecutive anchored blocks accepted; restart round-trip preserves PQ state; anchor validated only where emitted; incremental or checkpoint-only anchor cost.
+**Re-audit:** `hardfork-upgrade-safety-audit`, `composability-interaction-audit`, `legacy-coexistence-invariance-audit`.
 
----
+## P5 - authority-account
 
-## 5. Parallel schedule
+**Eliminates:** the account-lock prerequisite for migration and governance.
 
-Wave 1 (all simultaneously; disjoint files, separate build dirs):
+- `account_migrate_pq` clears `key_auths` after the only impossibility check, so a threshold reachable via key_auths plus address_auths becomes impossible and the account locks forever (`account_evaluator.cpp:514-517,535-538,581,590`).
+- `migrate_address_auths` applies `address_keys` to both owner and active and clears key_auths; no address-to-replacement correspondence check (`account_evaluator.cpp:574-598`).
+- Migration guard accepts zero-weight PQ keys and ignores special-authority changes (`account_evaluator.cpp:284-308,367-376`).
 
-```
-G01  G02  G03  G04  G05  G06  G07  G08  G09  G10  G11
-```
+**Acceptance:** evaluator test with threshold carried by key+address auths; final authority `!is_impossible()` re-checked after rewrite; zero-weight rejected.
+**Re-audit:** `pqc-key-backup-recovery-audit`, `consensus-determinism-audit`.
 
-Wave 2 (SDK repos; can also start immediately because I1/I4 are pinned, but interop acceptance requires G03's core codec fix to be merged first):
+## P6 - confidential-supply
 
-```
-G12 (bitshares-js)      G13 (python-bitshares)
-```
+**Eliminates:** the supply-integrity prerequisite for retrievability and economics.
 
-Merge order: Wave 1 groups may merge independently once their own acceptance passes. G12/G13 merge after G03 for interop fixtures. External items (§8) never block code merges.
+- `unblind_to_pq_account` has no value-conservation equation: no `verify_sum`, no asset binding, no `confidential_supply` debit (`confidential.cpp:142-160`, `confidential_evaluator.cpp:224-300`). Arbitrary mint during the exit window.
+- Exit-window gate is inverted against BSIP-141: new blind deposits stay open, unblinding is refused after the window, and the hardfork fallback is dead when `disabled_time==0`.
 
----
+**Acceptance:** mismatched input/amount rejected; `confidential_supply` reconciled exactly; window policy matches BSIP-141.
+**Re-audit:** `stealth-composition-audit`, `supply-invariant-audit`, `pilot-coverage-audit`.
 
-## 6. Group task cards
+## P7 - wallet-custody
 
-Standard steps for every group (TDD, one commit per task):
+**Eliminates:** the wallet/memo prerequisite for SDK wallet parity.
 
-- [ ] Step 0: baseline. `git rev-parse HEAD` recorded in the group evidence JSON. `git status --short` clean except known artifacts.
-- [ ] Step 1: re-audit. Read every cited site; mark each sub-claim LIVE / FIXED / UNREPRODUCIBLE in the evidence JSON. Repair only LIVE claims.
-- [ ] Step 2: write the failing test first (or strengthen the vacuous one). Run it; capture the failure.
-- [ ] Step 3: implement the minimal fix.
-- [ ] Step 4: run the acceptance command; capture exit code and case counts.
-- [ ] Step 5: red-green proof. Temporarily revert the fix, watch the test fail, restore, watch it pass. Note it in the commit body.
-- [ ] Step 6: commit. One logical change per commit, conventional message, author `opencode-agent[bot] <opencode-agent[bot]@users.noreply.github.com>` with `Co-authored-by: litepresence <litepresence@users.noreply.github.com>`.
-- [ ] Step 7: evidence JSON at `build/audit-round-15/<group>.json` including `auditor_model`, `tip`, `baseline`, per-finding verdicts, commands and outputs.
+- KEK mismatch: `encrypt_keys` seals with Argon2id("wallet-encryption-key") while `unlock` uses the password (`wallet_sign.cpp:138` vs `wallet.cpp:1426`); no HKDF-SHA-384 in C++ while JS/Python expand; no high-tier selection; stale shared vectors.
+- PQ signing and memo keys are stored cleartext outside the sealed blob; `pq_memo_keys`/`pq_private_keys` are not reflected (`wallet_structs.hpp:226-231,382-396`).
+- C++ memo envelope appends a 64-byte key-id trailer absent in JS/Python, so cross-SDK memos fail; key ids are outside the AEAD and never checked.
 
-### 6.1 G01 digest-verify (R14-02 verify, R14-03 producer, R14-11 authority tests)
+**Acceptance:** seal and open share one passphrase-derived KEK; all PQ key material reflected and encrypted; C++->Python/JS and reverse decrypt vectors pass.
+**Re-audit:** `pqc-wallet-v2-audit`, `pqc-memo-registry-audit`, `pqc-brainkey-derivation`.
 
-- [ ] Rewrite `pq_authority_tests` signing helpers to go through the production per-key message path, or better, add `pq_authority_e2e_tests` cases that build a signed_transaction via the wallet helper, then call `verify_authority`. The test must fail today.
-- [ ] Change `db_block.cpp` pre-verification to compute `pq_leg_digest` and the per-key message (I1) per signature instead of `SHA-256(chain_id || pack(*trx))`.
-- [ ] Fix `_full_tx_digest` to be `sig_digest` over the base transaction (excludes both signatures).
-- [ ] Implement the I2 producer side in `compute_state_hash` (call `pack_state`), hash the same state as the validator, and apply the classical acceptance delay to PQ anchors.
-- [ ] Acceptance: `chain_test --run_test=pq_authority_tests --run_test=pq_authority_e2e_tests --run_test=state_hash_tests` and the new red-green e2e case.
+## P8 - p2p-transport
 
-### 6.2 G02 wallet-sign-seal (R14-02 sign, R14-04)
+**Eliminates:** the network prerequisite for memo delivery and registry sync.
 
-- [ ] Wallet signs `per_key_message` (I1) for each owned PQ key.
-- [ ] Implement `plain_keys_v2` sealing (I3): password-derived `seal_key`, PQ maps inside the blob, PQ maps removed from reflected wallet_data, zeroed on lock.
-- [ ] Acceptance: wallet lock/unlock round trip with PQ keys; wrong password rejected; `grep` of the wallet file finds no PQ private key material; a signature produced by the wallet verifies under G01's `verify_authority` (this test may be enabled after both groups merge, but write it now).
+- Legacy v1 stcp framing changed (8-byte header + padding), so pre-PQ peers cannot connect even with `pq_required=false` (`stcp_socket.cpp:176-352`).
+- Handshake transcript asymmetric; responder signs with ECDH, initiator verifies without it (`node.cpp:2140-2490`).
+- Key confirmation is sent before `address_request`; responder closes.
+- GCM record layer reads 16-byte-rounded lengths while writing unpadded records (desync).
+- With `pq_required=true` the initiator accepts a responder with no PQ fields; `pq_required` is not configurable.
 
-### 6.3 G03 pq-codecs (R14-01, R14-10 core)
+**Acceptance:** v1 peer connects; both peers derive identical session and confirmation keys; downgrade refused; record round-trip test.
+**Re-audit:** `pqc-p2p-transport-audit`, `side-channel-timing-audit`.
 
-- [ ] Align `pq_key.cpp` string codec to I4 (`0x03/0x07`); keep the wire codec as is.
-- [ ] Rewrite the SLH-DSA cases in `serialization_tests.cpp` to I4; keep the invalid-pset negative case.
-- [ ] Update `pq_key_string_tests` for the new pset bytes.
-- [ ] Acceptance: `operation_unit_tests` fully green; `pq_key_string_tests` green.
+## P9 - consensus-hardening
 
-### 6.4 G04 confidential-unblind (R14-05)
+**Eliminates:** the liveness/governance/fee prerequisites for a safe activation.
 
-- [ ] Re-read `confidential_evaluator.cpp:224-300`; enumerate every missing check.
-- [ ] Add: per-input Pedersen open verification against `o.amount` and blinding, range proof, asset binding, sum equality, confidential supply debit.
-- [ ] Acceptance: `confidential_tests` with the five cases listed in §2.2. Any sub-item needing an unverifiable primitive is tagged `frontier` in FIXME, not silently skipped.
+- Witness descheduling at the deadline can empty `active_witnesses` and divide by zero (`db_maint.cpp:235-254`, `db_witness_schedule.cpp:110`).
+- Omission guards are dead `else if` branches, so a proposal omitting `pq_serialization_active`/`pq_emergency_sunset` clears the latches; `do_apply` writes proposed parameters verbatim, re-enabling disabled PQ schemes (`committee_member_evaluator.cpp:83-117,250-283`).
+- Last-family floor counts reserved tag 1; PQ byte budget defaults to unlimited and is per-tx only; PQ data fee never charged; historical fee schedule lacks tags 78-80 (`evaluator.hpp:155`).
 
-### 6.5 G05 state-anchor (R14-03 reference, R14-07, R14-11 state hash tests)
+**Acceptance:** maintenance keeps `min_witness_count`; latch-cannot-clear tests; block-level budget enforced; PQ fee charged; full fee table.
+**Re-audit:** `crypto-agility-audit`, `pqc-fee-economics`, `pqc-blocksize-tps-audit`.
 
-- [ ] Add `pack_state` to `object.hpp` and implement in `annotated_object<Derived>` (I2).
-- [ ] Key object DB persistence on the serialization format (header field and load assertion) (`index.hpp`).
-- [ ] Replace vacuous `state_hash_tests` assertions with real C++ vs Python reference comparisons.
-- [ ] Update `tooling/state_hash_reference.py` to the identical algorithm.
-- [ ] Acceptance: `state_hash_tests` green with red-green notes; save/load format mismatch test errors loudly.
+## P10 - crypto-assurance
 
-### 6.6 G06 p2p-transport (R14-06)
+**Eliminates:** the crypto-trust prerequisite for Gate G1.
 
-- [ ] Re-audit each sub-claim at `stcp_socket.cpp:176-352` and `node.cpp:2140-2490`; record live ones.
-- [ ] Repair live defects: framing symmetry, transcript symmetry, confirmation ordering, GCM length handling, and reject on downgrade when `pq_required`.
-- [ ] Add the downgrade-attack test.
-- [ ] Acceptance: `p2p_node_tests`, `p2p_pq_tests`, plus the new test.
+- Vendored `secp256k1_ecdh` uses secret-indexed wNAF table reads (`ecdh_impl.h:87-96`, `ecmult_impl.h:117-124`); the constant-time comment is false.
+- HMAC confirmation compare is non-constant-time (`peer_connection.cpp:421`).
+- No executed dudect evidence for ML-DSA sign, ML-KEM encaps or the hybrid combiner; timing tests silently pass when skipped.
+- Dual verifier is not independent in the default build (`FC_PQ_REQUIRE_DUAL_VERIFIER=OFF`; secondary is the same OpenSSL call).
+- `from_seed` ignores the seed on liboqs (`mldsa.cpp:615-627`, `mlkem.cpp:709-716`).
+- Argon2id entropy estimator overestimates (class-count heuristic).
 
-### 6.7 G07 constant-time (R14-08) - frontier caution
+**Acceptance:** fixed-vs-random dudect logs published for the three PQ primitives; constant-time scalar multiply; `CRYPTO_memcmp`; independent second backend enforced; seed keygen deterministic or explicitly unsupported on every backend.
+**Re-audit:** `pqc-crypto-primitive-audit`, `side-channel-timing-audit`, `wallet-prover-crypto-audit`.
 
-- [ ] Fix the non-constant-time HMAC compare in `peer_connection.cpp`.
-- [ ] Harden secret BIGNUM flags in the stealth prover if present in the tree.
-- [ ] Assess the wNAF reads in `ecdh_impl.h`; if a safe fix is not verifiable here, record it as `frontier` in FIXME with session id.
-- [ ] Run `BTS_RUN_PQ_TIMING_TESTS=1` dudect evidence; commit the report.
-- [ ] Acceptance: `ecdh_ct_test` green; dudect report exists; no unverified claim of constant-time is made.
+## P11 - js-sdk
 
-### 6.8 G08 formal-model (R14-12)
+**Eliminates:** the JS half of Gate G1(b).
 
-- [ ] Fix the twin/state counting so `states_ok` matches expected for all 13 configs.
-- [ ] Align TLA+ `Classify` with A3 §4.12 (`mixed-classical-suffices`).
-- [ ] Acceptance: `python3 model.py --all` shows `matches_expected: true` for all 13.
+- `signature_variant.fromByteBuffer` rejects trailing bytes, so 2+ PQ signatures and all current-format block headers fail to decode (`types.js:1593-1595`).
+- `chain_parameters` extension list is 8 fields in the wrong order vs core's 18 (`operations.js:1402-1435` vs `chain_parameters.hpp:84-107`).
+- PQ-native ops and PQ signatures serialize under the legacy default; `_broadcast` drops `pq_signatures` (`types.js:1717,1747-1777`, `TransactionBuilder.js:1160`).
+- SLH-DSA representation split and base58 missing the pset byte; KEM sentinel `0xFF` vs core `0x00`.
 
-### 6.9 G09 replay (R14-14, RS-12-001 tooling half)
+**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest.
+**Re-audit:** `pqc-js-sdk-audit`, `pqc-interop-matrix`.
 
-- [ ] Make head verification non-circular; assert first/last ids, tx count, operation tags.
-- [ ] Add state-hash comparison against `tooling/state_hash_reference.py`.
-- [ ] Corruption test: flip one block in a copy of the log; replay must report the block number and offset and exit nonzero.
-- [ ] Update `docs/evidence/replay-scope.md` with the strengthened coverage statement and the synthetic-log caveat.
-- [ ] Acceptance: replay of the synthetic log passes; corrupted copy fails with block number and offset. Real-log item remains external.
+## P12 - python-sdk
 
-### 6.10 G10 supply-chain (R14-16)
+**Eliminates:** the Python half of Gate G1(b).
 
-- [ ] Make `release-sign.yml` self-consistent: every referenced artifact and tool path exists or is produced earlier in the job.
-- [ ] Extend `tooling/generate_cbom.py` with all used algorithms and backend versions.
-- [ ] Acceptance: actionlint clean; CBOM includes ML-DSA-87, ML-KEM-1024, SLH-DSA, AES-256-GCM, SHA-384, Argon2id with versions; `release_sign.py verify` on a dry-run manifest passes.
+- `Signed_Transaction.__init__` raises NameError (`signedtransactions.py:29`); `pq_signatures` never enters `self.data` (`:36-46`).
+- `PQGatedVector` omits the vector count prefix (`objects.py:211-215`).
+- SLH-DSA pset drift; `proposal_create` lacks the gated field before extensions (`operations.py:261-289`); `sign_transaction_pq` digest differs from core (`transactionbuilder.py:47-60,320-327`); `account_migrate_pq` address_keys use the classical key type (`operations.py:1326-1336`).
 
-### 6.11 G11 dual-verifier-build (R14-09, R14-11 dual tests)
+**Acceptance:** byte-for-byte agreement with core fixtures; Python signs and verifies against a core-produced digest; wallet v2 tests pass.
+**Re-audit:** `pqc-python-sdk-audit`, `pqc-wallet-v2-audit`, `pqc-interop-matrix`.
 
-- [ ] Configure `_build_dual` per I5.
-- [ ] Strengthen `pq_dual_verifier_test`: a stubbed secondary that always returns true must be detected via the disagreement path.
-- [ ] Acceptance: `_build_dual` builds; `pq_dual_verifier_test` passes; the stub case fails as expected.
+## P13 - formal-model
 
-### 6.12 G12 js-sdk (R14-10 JS, R14-13 JS)
+**Eliminates:** the AX-R18 prerequisite for authority-model assurance.
 
-- [ ] Re-audit the recorded JS claims; repair live ones (`signature_variant` trailing bytes, chain_parameters extension order, PQ-native op serialization, pset convention per I4).
-- [ ] Acceptance: targeted mocha suites green; interop fixtures match core (after G03); no live-node timeouts counted as failures or successes.
+- `model.py --all` exits 1; all 13 configs `states_ok=false` (Forge twin doubles states). Director reproduced.
+- TLA+ `Classify` diverges from A3 4.12 and the Python model for mixed-classical-suffices (`PQAuthority.tla:93`).
+- The Forge hook is a vacuous falsifier (changes no weight; `QuantumSafe` cannot fail).
 
-### 6.13 G13 py-sdk (R14-10 Python, R14-13 Python)
+**Acceptance:** `run.sh` exits 0 and prints matching Python/TLC counts for every config; Forge either falsifies a real invariant or is removed.
+**Re-audit:** `formal-verification-audit`.
 
-- [ ] Re-audit the recorded Python claims; repair live ones (`Signed_Transaction` NameError, pq_signatures serialization, PQGatedVector count prefix, pset convention per I4, account_migrate_pq address_keys type).
-- [ ] Acceptance: `pytest tests/test_pq*.py` green; interop fixtures match core (after G03).
+## P14 - replay-evidence
 
----
+**Eliminates:** the Gate G1(a)/AX-R23 prerequisite.
 
-## 7. Build isolation (mandatory)
+- Only a synthetic log exists (zero chain id, placeholder signatures); the head check compares the `--expect-head` argument to the same file's last id, with no chain replay (`replay_mainnet_log.py:262-281`); state hashes are never compared to `compute_state_hash()` or the Python reference (`:304-326`).
+- Coverage document describes the synthetic log, cites a stale node commit and claims dual-verifier checks the tool does not perform.
+- Replay workflow uses a missing fixture, omits `--expect-head`, and runs `make -j$(nproc)`.
 
-Parallel agents must never share a build tree. Each bitshares-core group configures its own directory (`/workspace/repos/bitshares-core/_build_gXX`) and builds with `nice -n 19 cmake --build . -j3`. Never use the shared `_build`, never `-j$(nproc)`. SDK groups use their repo's own test runner. Disk: if space is tight, delete a group's build dir after its evidence is captured.
+**Acceptance:** recorded mainnet segment replayed through witness_node; independently published head id matched; C++ and Python state hashes equal; regenerated coverage.
+**Re-audit:** `replay-soak-audit`, `acceptance-criteria-audit`.
 
----
+## P15 - release-supply
 
-## 8. External-evidence items (no code group)
+**Eliminates:** the AX-R19/AX-R20 supply-chain prerequisite.
 
-| Item | What closes it |
-|------|----------------|
-| R14-15 / R7-PR-01..04 | Real mainnet replay log; 30-day testnet; 80% witness PQ commitment; executed rollback rehearsal |
-| PO-02 | Exchange conformance report |
-| R14-17 | Genuine independent external audit |
-| RS-12-001 | Recorded mainnet block log from a witness node |
-| KR-08, KR-09 | Fork 2 / Phase 5 implementation (deferred by spec) |
+- No workflow produces dual LMS + ML-DSA-87 signatures; publish jobs reference a nonexistent `../build/release-signatures/dual-manifest.json`, a missing `tooling/verify_release.py`, and an unsupported `--manifest` flag.
+- LMS key state is a sealed file, not HSM-held; ML-DSA keys sit in SoftHSM.
+- SBOM hashes are placeholders; CBOMs omit AWS-LC/liboqs versions, KAT rows, and several used algorithms (secp256k1/ECDH, SHA-family, AES-256-CBC, LMS).
 
-These stay in `TODO.md`. They are not repairable by this plan and must not be checked off by inference.
+**Acceptance:** a signed artifact with both signatures verifies with a committed verifier; CBOM completeness scan clean.
+**Re-audit:** `pqc-release-supply-chain`, `pqc-cbom-inventory`.
 
----
+## P16 - governance-docs
 
-## 9. Review focus (inputs likely to bite, from reading the spec and code)
+**Eliminates:** the BSIP-readiness and claim-truthfulness prerequisite.
 
-1. A PQ-signed transaction built by the wallet but rejected by `verify_authority` (R14-02). The e2e test is the point of the exercise.
-2. An unblind operation claiming an arbitrary amount (R14-05). Test wrong amount, wrong blinding, wrong asset.
-3. A wallet file on disk after lock containing PQ private keys in clear (R14-04). Test by grep, not by inspection.
-4. An SLH-DSA key that round-trips in one codec and throws in another (R14-10). Test all four codecs.
-5. A state hash that matches only because both sides hash ids (R14-03). Test against the Python reference over contents.
+- Three divergent `bsip-index.json` copies; checker validates gates against its own registry; index cites undefined AX-C gates and omits cited AX-R gates; BSIP-137..144 cite no gate.
+- AGENTS.md/TODO.md/BSIP claims contradicted by code (test counts, missing files that exist, enforced budgets that are not enforced).
 
-## 10. Self-check before merging any group
+**Acceptance:** one index with `owning_package` + `acceptance_gates`, validated against Spec Section 6; every status claim matches an executable check.
+**Re-audit:** `bsip-readiness-review`, `protocol-claim-truthfulness-audit`, `deliverable-alignment-audit`.
 
-- [ ] The acceptance command was run fresh and its output pasted.
-- [ ] Every new test was shown to fail without the fix (red-green).
-- [ ] No file outside the group's ownership list was modified (`git diff --name-only` vs §4).
-- [ ] Evidence JSON has `auditor_model` and the group id.
-- [ ] No claim of "complete" for a finding marked EXTERNAL or UNREPRODUCIBLE.
+## P17 - external-gate
+
+**Eliminates:** nothing upstream; it is the final GO prerequisite.
+
+- Mainnet replay, JS/Python release plus 30-day testnet, 80% witness PQ commitment, two explorers, exchange conformance, rollback rehearsal, 7-day green nightly, and the independent AX-J5 audit are all unproven; the rollback log is an unexecuted template and no workflow history exists.
+
+**Acceptance:** each condition has published, independently checkable evidence; `production-readiness-gate` returns GO.
+**Re-audit:** `production-readiness-gate`, `acceptance-criteria-audit`, `external-audit-engagement`, `audit-director`.
