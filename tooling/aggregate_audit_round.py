@@ -95,6 +95,8 @@ def main() -> int:
     ap.add_argument("round_dir", nargs="?", default="build/audit-round-14")
     ap.add_argument("--overlay")
     ap.add_argument("--out")
+    ap.add_argument("--print-findings", choices=["Critical", "Important", "Minor"],
+                    help="print aggregated findings of this severity to stdout")
     args = ap.parse_args()
 
     round_dir = Path(args.round_dir)
@@ -122,6 +124,14 @@ def main() -> int:
         f"C={totals['Critical']} I={totals['Important']} M={totals['Minor']}, "
         f"baseline==post for all: {summary['baseline_equals_post_for_all_skills']}"
     )
+    if args.print_findings:
+        print()
+        for f in summary["aggregated_findings"]:
+            if f["severity"] == args.print_findings:
+                print(
+                    f'{f["id"]} | {f["source_skill"]} | {f["checklist_item"]} | '
+                    f'{f["finding"]} | {f["file:line"]} | FIX: {f["remediation"]}'
+                )
     return 0 if not problems else 2
 
 
