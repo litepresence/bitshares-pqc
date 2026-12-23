@@ -1352,3 +1352,24 @@ Artifacts: `build/SUMMARY_subq-savant-1.4-free_ses_d600bb85fffeQWJfmYqBrwcqAT.js
 - [ ] R14-22 (Critical) - Witness liveness at the PQ deadline. CRITICAL | difficulty 3. Evidence: R14-098 (maintenance erases every witness without a PQ key at deadline; default deadline applies even when PQ inactive; empty active_witnesses then divides by zero at db_witness_schedule.cpp:110). Fix: keep min_witness_count, gate the default deadline on activation, add a maintenance test. Depends on: none. Tags: liveness|consensus.
 - [ ] R14-23 (Critical) - Chain-data retrievability and supply reconciliation. CRITICAL | difficulty 5. Evidence: R14-048, R14-049, R14-050 (H2/G1 objects absent at tip; no cumulative_granted/routed counters; no stealth_reconcile_supplies or blinded_supply_shadow). Fix: land the object model and counters, or retarget the skill and record the decision. Depends on: R14-05. Tags: retrievability|supply.
 - [ ] R14-24 (Critical) - BSIP package and claim truthfulness. CRITICAL | difficulty 3. Evidence: R14-033..036 (three divergent bsip-index.json copies; checker validates against its own registry; index cites undefined AX-C gates and omits cited AX-R gates; BSIP-137..144 cite no gate) plus protocol-claim-truthfulness-audit Importants (AGENTS/TODO/BSIP claims contradicted by code: pq_signature_store_tests 19/19 vs 10 cases, state_hash_tests "missing" but exists, per-block budget "enforced" but is not). Fix: one index with owning_package+acceptance_gates, validate against Spec Section 6, correct all status claims. Depends on: none. Tags: docs|bsip|truthfulness.
+## Audit 2026-12-23 (final read-and-infer pass, fresh evidence)
+
+Confirmed still live by direct code reading and/or fresh test runs:
+- [ ] R14-01 CONFIRMED: operation_unit_tests/public_key_type_legacy_wire_serialization_test fails fresh ("error unpacking pq_public_key_type", serialization_tests.cpp:124). The earlier "15/15 pass" claim does not hold at current HEAD.
+- [ ] R14-02 CONFIRMED: three distinct PQ messages. Wallet signs pq_leg_digest (wallet_sign.cpp:540-547); authority check verifies SHA256(pq_leg_digest||key_ref) (transaction.cpp:236-243); block pre-verifier verifies SHA256(chain_id||pack(full trx)) (db_block.cpp:1362-1379). pq_authority_tests sign the verifier's own per-key message (pq_authority_tests.cpp:44-53), masking the mismatch.
+- [ ] R14-03 CONFIRMED: compute_state_hash packs const object& through FC_REFLECT(graphene::db::object,(id)) (object.hpp) so only object ids are hashed, not contents (db_block.cpp:1440-1478).
+- [ ] R14-04 CONFIRMED: encrypt_keys derives from literal "wallet-encryption-key" (wallet_sign.cpp:127-139) while unlock derives from the user password (wallet.cpp:1418-1430); plain_keys holds only classical keys, pq_private_keys/pq_memo_keys live outside the sealed blob (wallet_structs.hpp:39-43,227,231).
+- [ ] R14-05 CONFIRMED: unblind_to_pq_account_evaluator does no Pedersen/range verification, no asset binding, no supply debit; do_apply credits o.amount and deletes inputs (confidential_evaluator.cpp:224-300). Mints during the exit window.
+- [ ] R14-07 PARTIAL: block id and tx id caches are format-keyed (block.hpp:78, transaction.cpp:id()); object DB save/load keys only on get_object_version(), not pq_format (index.hpp:355-381).
+- [ ] R14-09 SOURCE-FIXED / ARTIFACT-UNVERIFIED: CMake default is ON (CMakeLists.txt:253), secondary backend is liboqs/AWS-LC with #error guard (pq_verifier.cpp:98-131), but ./_build CMakeCache has FC_PQ_REQUIRE_DUAL_VERIFIER=OFF and no FC_PQ_BACKEND_LIBOQS define. Rebuild with -DFC_PQ_REQUIRE_DUAL_VERIFIER=ON to verify at runtime.
+- [ ] R14-10 CONFIRMED: SLH-DSA pset byte 0x03/0x07 in wire codec (pq_key.hpp:60-70) vs 0x00/0x01 in string codec (pq_key.cpp:44-48).
+- [ ] R14-12 PARTIAL: model.py --all now runs all 13 configs with class/invariant/quantum_safe checks passing, but states_ok=false for all 13 (actual state counts are 2x expected; Forge twin doubles states).
+- [ ] R14-14 CONFIRMED: build/evidence/mainnet_block_log.jsonl is synthetic (gen_synthetic_block_log.py, chain_id all zeros); docs/evidence/replay-scope.md:22 says so; head check verifies a file against its own recorded head.
+- [ ] R14-16 PARTIAL: release-sign.yml now performs dual LMS+ML-DSA-87 sign and verify (lines 84-92); whether signed release artifacts exist is external evidence.
+- [ ] R14-15, R14-17 remain external-evidence items (cannot be closed by code reading).
+
+Positive evidence:
+- FC PQ KAT suite: 17/17 pass fresh (all_tests --run_test=pq_*).
+- Chain PQ suites pass fresh (chain_test --run_test=*pq_*): No errors detected.
+- Python PQ suite: 205 passed fresh (pytest tests/test_pq*.py).
+- JS PQ feature suites pass (memo, canary, wallet v2, brainkey interop, KDF vectors); remaining JS failures are live-node network timeouts.
