@@ -36,6 +36,11 @@ time. Items are checked off when resolved.
 ## Open Items
 
 [ ] FIXME-ses-20261219-224000 docs/wiki submodule pin 441d4731 unpublished (separate from R0-CM-01)
+[ ] FIXME-ses_d5a78489affezQ72AcLspfd09b-20261224-021500 fc git_revision.cpp not generated in linked worktree build
+    - Context: `cmake` configure of `/workspace/worktrees/g01-digest-verify` with `-DMANUAL_SUBMODULES=1` fails to generate `_build_g01/libraries/fc/git_revision.cpp` and `_build_g01/libraries/utilities/git_revision.cpp`. CMake's `GetGitRevisionDescription` mangles the absolute `gitdir` path in the manually-populated `libraries/fc/.git` (joins it under the source dir), so `get_git_head_revision` returns empty and the generated file contains `HEAD-HASH-NOTFOUND`, which does not compile (`HEAD` undeclared). Same for `libraries/utilities/git_revision.cpp`.
+    - Impact: blocks `chain_test` build for G01 (and any group building this worktree).
+    - Next step: after configure, overwrite both generated `git_revision.cpp` files with valid values (SHA `a8b12c1b9bb11a5504b69b11eafe1ae4c9b5c2ac`, ts `1797997787`) before building. Do NOT re-run configure after overwriting, or the bad file is regenerated. Not a source change; no repo files modified.
+    - Tags: deferred|environment
     - Context: `check_submodule_pins.py` reports `docs: 441d4731 UNPUBLISHED`. The docs submodule (wiki) pins `441d4731d7ea5b394300ee508b4185174595c702` which is not reachable on any litepresence remote. The `litepresence-docs` proxy remote (`http://github-git-auth:8084/litepresence/bitshares-core.wiki.git`) returned "Repository not found" — the wiki repo doesn't exist on the proxy server.
     - Impact: `check_submodule_pins.py --check` exits 1 due to docs submodule only. fc submodule (R0-CM-01) is resolved at pin `35e9299`.
     - Next step: Create the litepresence wiki repo or push the docs submodule commit to an accessible remote, then update the core gitlink.
