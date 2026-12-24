@@ -104,6 +104,42 @@ EXTENSION_OVERRIDES = {
     ])""",
     "chain_parameters::ext": """extension([
         {
+            name: "updatable_htlc_options",
+            type: optional(htlc_options)
+        },
+        {
+            name: "custom_authority_options",
+            type: optional(custom_authority_options_type)
+        },
+        {
+            name: "market_fee_network_percent",
+            type: optional(uint16)
+        },
+        {
+            name: "maker_fee_discount_percent",
+            type: optional(uint16)
+        },
+        {
+            name: "pq_signature_data_fee",
+            type: optional(uint32)
+        },
+        {
+            name: "maximum_signature_data_size",
+            type: optional(uint32)
+        },
+        {
+            name: "pq_serialization_active",
+            type: optional(bool)
+        },
+        {
+            name: "disabled_pq_schemes",
+            type: optional(uint32)
+        },
+        {
+            name: "pq_emergency_sunset",
+            type: optional(bool)
+        },
+        {
             name: "pq_authority_deadline",
             type: optional(uint32)
         },
@@ -112,19 +148,11 @@ EXTENSION_OVERRIDES = {
             type: optional(uint32)
         },
         {
-            name: "pq_emergency_sunset",
-            type: optional(bool)
-        },
-        {
-            name: "pq_serialization_active",
-            type: optional(bool)
-        },
-        {
             name: "pq_protected_profile_active",
             type: optional(bool)
         },
         {
-            name: "disabled_pq_schemes",
+            name: "pq_migration_percent",
             type: optional(uint32)
         },
         {
@@ -132,8 +160,20 @@ EXTENSION_OVERRIDES = {
             type: optional(uint32)
         },
         {
+            name: "pq_activation_block_num",
+            type: optional(uint32)
+        },
+        {
             name: "pq_confidential_disabled_time",
             type: optional(uint32)
+        },
+        {
+            name: "pq_canary_public_key",
+            type: optional(string)
+        },
+        {
+            name: "pq_canary_signature",
+            type: optional(string)
         }
     ])""",
     "asset_update_operation::ext": """extension([
@@ -196,11 +236,25 @@ EXTENSION_RE = re.compile(
     r"graphene_protocol::extension<graphene::protocol::([A-Za-z0-9_:]+)>"
 )
 
-# `extendable_operation_result` is `extension<extendable_operation_result_dtl>`
-# behind an alias, so the reflector prints the alias with no field list. Emit
-# the matching JS extension descriptor explicitly (field order must match
-# core's FC_REFLECT on extendable_operation_result_dtl).
-EXTRA_DEFINITIONS = """var extendable_operation_result = types.lazy(function () {
+# Structs referenced only by the extension overrides below are not registered
+# transitively by the reflector. Emit serializers for them here with field
+# order matching core's FC_REFLECT.
+EXTRA_DEFINITIONS = """var htlc_options = new Serializer("htlc_options", {
+    max_timeout_secs: uint32,
+    max_preimage_size: uint32,
+});
+
+var custom_authority_options_type = new Serializer(
+    "custom_authority_options_type",
+    {
+        max_custom_authority_lifetime_seconds: uint32,
+        max_custom_authorities_per_account: uint32,
+        max_custom_authorities_per_account_op: uint32,
+        max_custom_authority_restrictions: uint32,
+    }
+);
+
+var extendable_operation_result = types.lazy(function () {
     return extension([
         {
             name: "impacted_accounts",

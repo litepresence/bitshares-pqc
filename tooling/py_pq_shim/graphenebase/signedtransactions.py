@@ -10,6 +10,10 @@ class SignedTransaction(GrapheneObject):
     """Minimal signed transaction placeholder."""
 
 
+# Alias for bitsharesbase.signedtransactions import style.
+Signed_Transaction = SignedTransaction
+
+
 def encode_transaction(*args, **kwargs):
     return b""
 
