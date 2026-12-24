@@ -79,3 +79,4 @@ tag,operation,status
 77,limit_order_update_operation,frozen
 78,unblind_to_pq_account_operation,new
 79,account_migrate_pq_operation,new
+80,recovery_commitment_operation,new

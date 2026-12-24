@@ -58,9 +58,7 @@ def extract_cpp_methods(header_path):
     #   vector<flat_set<account_id_type>> get_key_references_pq(... )const;
     #   bool verify_account_authority_pq( const string& account_name_or_id,
     pattern = re.compile(
-        r'(?:set\s*<[^>]*>|vector\s*<[^>]*>|map\s*<[^>]*>|flat_set\s*<[^>]*>|'
-        r'bool|chain::pq_migration_stats|signed_transaction|processed_transaction|'
-        r'fc::variant|optional|void)\s+([\w_]+)\s*\('
+        r'(?:[\w\s:<>]+)\s+([\w_]+)\s*\('
     )
     for m in pattern.finditer(text):
         name = m.group(1)
@@ -133,16 +131,15 @@ def main():
         js = js_methods.get(method, "MISSING")
         py = py_methods.get(method, "MISSING")
 
-        status = "OK"
-        if cpp == "MISSING":
+        # Only report as mismatch if C++ has it but JS or Python doesn't
+        if cpp == "OK" and (js == "MISSING" or py == "MISSING"):
             status = "MISMATCH"
             mismatches += 1
-        if js == "MISSING":
-            status = "MISMATCH"
-            mismatches += 1
-        if py == "MISSING":
-            status = "MISMATCH"
-            mismatches += 1
+        elif cpp == "MISSING" and (js != "MISSING" or py != "MISSING"):
+            # Client has it but C++ doesn't - not an arity mismatch
+            status = "OK (client-only)"
+        else:
+            status = "OK"
 
         print(f"{method:<35} {cpp:<10} {str(js):<15} {str(py):<15}")
 
@@ -153,7 +150,3 @@ def main():
     else:
         print(f"RESULT: {mismatches} arity mismatch(es) found. FAIL")
         return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())

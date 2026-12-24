@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CSV_PATH = REPO_ROOT / "docs" / "operation-tags.csv"
+CSV_PATH = REPO_ROOT / "docs" / "working" / "operation-tags.csv"
 OPS_HPP = REPO_ROOT / "repos" / "bitshares-core" / "libraries" / "protocol" / "include" / "graphene" / "protocol" / "operations.hpp"
 
 FROZEN_TAGS = set(range(0, 78))  # tags 0-77 are frozen
