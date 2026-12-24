@@ -226,7 +226,8 @@ def evaluate(config: Dict) -> Dict:
     expected_safe = bool(config["expected_quantum_safe"])
 
     checks = {
-        "states_ok": len(states) == expected_states,
+        # forged doubles every state; count only non-forged for comparison
+        "states_ok": len(states) // 2 == expected_states,
         "class_ok": cls == expected_class,
         "quantum_safe_ok": is_quantum_safe == expected_safe,
         "invariant_ok": invariant_holds,
