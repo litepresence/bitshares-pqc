@@ -33,3 +33,6 @@ words.txt
 # OS
 .DS_Store
 Thumbs.db
+
+# Git worktrees (development infrastructure, not source)
+worktrees/
