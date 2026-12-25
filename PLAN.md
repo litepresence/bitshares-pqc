@@ -1,249 +1,363 @@
-# BTS-PQ-1 Repair Coordination Plan v2
+# BTS-PQ-1 Repair Coordination Plan v3
 
-**Basis:** audit round 14 (2026-12-23), comprehensive re-audit at workspace HEAD `df6ccf3`.
-**Aggregate evidence:** `build/SUMMARY_subq-savant-1.4-free_ses_d600bb85fffeQWJfmYqBrwcqAT.json`
-(every finding has an `R14-xxx` id; per-skill JSONs live in `build/audit-round-14/`).
-**Work queue:** `TODO.md` round-14 items `R14-01`..`R14-24` map to the groups below.
+**Basis:** Round 3 review synthesis (Nemotron, GLM-5.3, Grok, arena-agent, Deepseek, Qwen, gpt-6) + verified source-state audit. All items are open `[ ]` in `TODO.md`; prior-round "resolved" claims were contradicted by Round 3 reviews and are treated as re-opened.
+**Work queue:** `TODO.md` — 82 open items across 8 phases (A–H), 41 Critical, 35 Important, 6 Minor.
+**Aggregate evidence:** `build/audit-round-*/` — per-skill JSONs with `auditor_model` per AGENTS.md §11.
 
 ## Rules
 
-1. **Disjoint at file level.** No file path is owned by two groups. When two concerns live in
-   the same file (for example format pinning and the state anchor in `db_block.cpp`), the file
-   goes to exactly one group and the other group lists it under *Depends on*.
-2. **Prerequisite order.** A group appears before every group that depends on it. When two
-   groups are independent, the one that unblocks more downstream groups ranks higher.
-3. **One repo per branch.** No branch mixes repos; SDK groups work only in their SDK repo.
-4. **Gates over claims.** A group is done only when its acceptance test runs green at the
-   group's tip, re-audited by the skills listed for it. No group closes on source inspection
-   alone.
+1. **Disjoint at file level.** No file path is owned by two groups. When two concerns live in the same file (for example format pinning and the state anchor in `db_block.cpp`), the file goes to exactly one group and the other group lists it under *Depends on*.
+2. **Prerequisite order.** A group appears before every group that depends on it. When two groups are independent, the one that unblocks more downstream groups ranks higher.
+3. **One repo per branch.** No branch mixes repos; SDK groups work only in their SDK repo; core groups work only in `bitshares-core` / `bitshares-fc`.
+4. **Gates over claims.** A group is done only when its acceptance test runs green at the group's tip, re-audited by the skills listed for it. No group closes on source inspection alone.
 5. **Auditors stay read-only.** Only the dispatcher commits.
 
 ## Ordered group matrix
 
 | # | Group | Owns (disjoint) | Depends on | Eliminates the prerequisite for |
 |---|-------|-----------------|------------|----------------------------------|
-| P0 | build-substrate | fc submodule pin + gitlink, `CMakeLists.txt`, `CMakeModules/PQ/*`, build/CI workflows, `Dockerfile`, `tooling/check_submodule_pins.py` | - | every build, every CI gate |
-| P1 | wire-codecs | `libraries/fc/include/fc/io/{raw,pq_format}.hpp`, `libraries/protocol/{pq_key,pq_codec,pq_signature,types}`, `elliptic_secp256k1.cpp`, `memo.hpp`, `account.hpp`, shared wire corpus + generators | P0 | every byte-level fix (digest, SDKs, replay) |
-| P2 | tx-digest | `libraries/protocol/transaction.{hpp,cpp}`, `pq_authorization.{hpp,cpp}`, `proposal_object.cpp` | P1 | wallet signing, block pre-verification, SDK signing |
-| P3 | test-harness | `tests/tests/pq_*` shared harness files, `tests/fuzz/*`, `tooling/check_{operation_tags,wire_fixtures,api_arity}.py`, `docs/api-baseline.json`, `tests/fixtures/wire/` | P1 | every gate claim (trustworthy PASS/FAIL) |
-| P4 | block-pipeline | `libraries/chain/db_block.cpp`, `libraries/protocol/block.{hpp,cpp}`, `fork_database.cpp`, `libraries/app/application.cpp`, `libraries/chain/include/graphene/chain/index.hpp`, `global_property_object.hpp`, `tests/tests/state_hash_tests.cpp` | P1, P2 | replay, restart correctness, anchor validation |
-| P5 | authority-account | `libraries/chain/account_evaluator.cpp`, `libraries/protocol/include/graphene/protocol/authority.hpp`, `tests/tests/pq_address_migration_tests.cpp` | P1 | account migration, governance changes, formal model |
-| P6 | confidential-supply | `libraries/protocol/confidential.cpp`, `libraries/chain/confidential_evaluator.cpp`, `asset_object.hpp` | - | supply invariants, retrievability |
-| P7 | wallet-custody | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_account.cpp`, `wallet_api_impl.cpp`, `wallet_structs.hpp`, `libraries/protocol/pq_memo.{hpp,cpp}` | P2 | PQ memo, key backup, SDK wallet parity |
-| P8 | p2p-transport | `stcp_socket.{cpp,hpp}`, `peer_connection.{cpp,hpp}`, `node.cpp`, `core_messages.{hpp,cpp}`, `message_oriented_connection.{hpp,cpp}`, `message.hpp`, `node_impl.hxx` | P1, P2 | PQ memo delivery, registry sync, downgrade refusal |
-| P9 | consensus-hardening | `db_maint.cpp`, `db_witness_schedule.cpp`, `committee_member_evaluator.cpp`, `chain_parameters.{hpp,cpp}`, `witness_evaluator.cpp`, `evaluator.hpp`, `small_objects.cpp` | P4 | liveness, one-way latches, fee/byte budget, witness deadlines |
-| P10 | crypto-assurance | `libraries/fc/src/crypto/*`, `vendor/secp256k1-zkp/src/{ecdh_impl.h,ecmult_impl.h}`, `libraries/wallet/stealth_prover.cpp` | - | constant-time and dual-verifier trust for Gate G1 |
-| P11 | js-sdk | `repos/bitshares-js/lib/**`, `repos/bitshares-js/test/**` | P1, P2, P3 | JS release evidence |
-| P12 | python-sdk | `repos/python-bitshares/bitshares/**`, `bitsharesbase/**`, `tests/**` | P1, P2, P3 | Python release evidence |
-| P13 | formal-model | `formal/pq_authority/**` | P5, P9 | AX-R18 formal assurance |
-| P14 | replay-evidence | `tooling/replay_mainnet_log.py`, `tooling/gen_synthetic_block_log.py`, `tooling/state_hash_reference.py`, `docs/evidence/**`, `.github/workflows/replay.yml` | P1-P10 | Gate G1(a) / AX-R23 |
-| P15 | release-supply | `tooling/{release_sign,verify_release,generate_cbom}.py`, `cyclonedx.json`/`sbom.json` per repo, publish workflows, `docs/release-signing-runbook.md` | - | AX-R19/AX-R20 supply-chain gates |
-| P16 | governance-docs | `docs/BSIP-*.md`, `docs/bsip-index.json`, `tooling/check_bsip_package.py`, `AGENTS.md` status claims | - | BSIP readiness, claim truthfulness |
-| P17 | external-gate | `docs/working/wp-x4-*.md`, `docs/working/evidence/rollback-rehearsal.log`, explorer/exchange coordination docs | all | Gate G1 external conditions, final GO |
+| G0 | build-substrate | `libraries/fc` (submodule + gitlink), `CMakeLists.txt`, `.github/workflows/*`, `Dockerfile`, `tooling/check_submodule_pins.py`, `tooling/build_core.sh` | - | every build, every CI gate |
+| G1 | wire-codecs | `libraries/protocol/pq_key.{hpp,cpp}`, `pq_signature.{hpp,cpp}`, `pq_codec.hpp`, `types.{hpp,cpp}`, `authority.hpp` | G0 | every byte-level fix (digest, SDKs, replay) |
+| G11 | test-harness | `tests/tests/pq_*`, `tests/fuzz/*`, `tooling/check_{operation_tags,wire_fixtures,api_arity}.py`, `docs/api-baseline.json` | G1 | every gate claim (trustworthy PASS/FAIL) |
+| G2 | tx-digest | `libraries/protocol/transaction.{hpp,cpp}`, `pq_authorization.{hpp,cpp}` | G1 | wallet signing, block pre-verification, SDK signing |
+| G3 | block-pipeline | `libraries/chain/db_block.cpp`, `libraries/protocol/block.{hpp,cpp}`, `libraries/app/application.cpp`, `fork_database.cpp`, `state_hash_tests.cpp` | G1, G2 | replay, restart correctness, anchor validation |
+| G4 | authority-account | `libraries/chain/account_evaluator.cpp`, `libraries/protocol/include/graphene/protocol/authority.hpp`, `committee_member_evaluator.cpp`, `db_maint.cpp`, `db_witness_schedule.cpp` | G1 | account migration, governance changes, formal model, witness deadlines |
+| G5 | confidential-supply | `libraries/protocol/confidential.cpp`, `libraries/chain/confidential_evaluator.cpp`, `asset_object.hpp` | - | supply invariants, retrievability |
+| G6 | wallet-custody | `libraries/wallet/wallet.cpp`, `wallet_sign.cpp`, `wallet_structs.hpp`, `libraries/protocol/pq_memo.{hpp,cpp}`, `libraries/fc/src/crypto/argon2id.{cpp,hpp}` | G2 | PQ memo, key backup, SDK wallet parity, Argon2id floors |
+| G7 | p2p-transport | `libraries/net/stcp_socket.{cpp,hpp}`, `peer_connection.{cpp,hpp}`, `node.cpp`, `core_messages.{hpp,cpp}`, `message.hpp`, `node_impl.hxx` | G1, G2 | PQ memo delivery, registry sync, downgrade refusal |
+| G8 | crypto-assurance | `libraries/fc/src/crypto/{mldsa,mlkem,slhdsa,pq_verifier,hybrid}.{cpp,hpp}` | - | constant-time and dual-verifier trust for Gate G1 |
+| G9 | js-sdk | `repos/bitshares-js/lib/**`, `repos/bitshares-js/test/**` | G1, G2, G11 | JS release evidence, Gate G1(b) |
+| G10 | python-sdk | `repos/python-bitshares/bitshares/**`, `bitsharesbase/**`, `tests/**` | G1, G2, G11 | Python release evidence, Gate G1(b) |
+| G12 | formal-model | `formal/pq_authority/**` | G4, G9 | AX-R18 formal assurance |
+| G13 | replay-evidence | `tooling/replay_mainnet_log.py`, `tooling/state_hash_reference.py`, `tooling/gen_synthetic_block_log.py`, `docs/evidence/**` | G0-G10 | Gate G1(a) / AX-R23 |
+| G14 | release-supply | `tooling/{release_sign,verify_release,generate_cbom}.py`, `cyclonedx.json`/`sbom.json` per repo, publish workflows, `docs/release-signing-runbook.md` | - | AX-R19/AX-R20 supply-chain gates |
+| G15 | governance-docs | `docs/BSIP-*.md`, `docs/bsip-index.json`, `tooling/check_bsip_package.py`, `AGENTS.md` status claims | - | BSIP readiness, claim truthfulness |
+| G16 | external-gate | `docs/working/wp-x4-*.md`, `docs/working/evidence/rollback-rehearsal.log`, explorer/exchange coordination docs | all | Gate G1 external conditions, final GO |
 
 ---
 
-## P0 - build-substrate
+## G0 — build-substrate
 
 **Eliminates:** every build and CI gate downstream. Nothing else can be trusted until the tree that compiles is the tree that was audited.
 
-- fc submodule is dirty (9 modified + 1 untracked) and its pin `6c25693` is unpublished; the delivered `bitshares-fc` clone (`5c3b2e90`) does not contain it. Commit, push, update the gitlink, and wire `tooling/check_submodule_pins.py` into CI (`pin-check.yml` is absent).
-- `aws-lc` CI entry never links AWS-LC (`FindAWSLC.cmake` sets `AWSLC_INCLUDE_DIRS`/`AWSLC_LIBRARIES`; nothing consumes them; fc links system OpenSSL 3.0 instead).
-- `openssl` CI entry cannot configure with the default `FC_PQ_REQUIRE_DUAL_VERIFIER=ON` and no liboqs; `Findoqs.cmake` sets `oqs_INCLUDE_DIRS` while fc checks `OQS_INCLUDE_DIR`.
+**TODO items:** SC-1, SC-6, SC-7
+
+- fc submodule is dirty and its pin is unpublished; the delivered `bitshares-fc` clone does not contain it. Commit, push, update the gitlink, and wire `tooling/check_submodule_pins.py` into CI (`pin-check.yml` is absent).
+- `aws-lc` CI entry never links AWS-LC (`FindAWSLC.cmake` sets variables; nothing consumes them; fc links system OpenSSL 3.0 instead).
+- `openssl` CI entry cannot configure with default `FC_PQ_REQUIRE_DUAL_VERIFIER=ON` and no liboqs.
 - `liboqs` CI entry masks install failure with `|| true` and then aborts on `OQS_ROOT_DIR=/usr`.
 - Docker, reproducible-build and fuzz workflows build against Ubuntu 24.04 OpenSSL 3.0 while CMake requires 3.5.
+- Tooling path rot: `build_core.sh:10`, `run_pq_kat.sh:20` resolve nonexistent `pqc/repos/` paths; `check_api_arity.py:114` defines `main()` but never calls it; absolute `/workspace`/`/home/oracle` paths in 6 scripts + 1 test; `OQS_ROOT_DIR` silently prefers workspace-local liboqs over system.
 
-**Acceptance:** all three backend matrix entries configure, compile and run the PQ KAT suite in CI; pin check green; submodule pin published.
+**Acceptance:** all three backend matrix entries configure, compile and run the PQ KAT suite in CI; pin check green; submodule pin published; all gate scripts exit 0 from a clean checkout.
 **Re-audit:** `compile-matrix-gate`, `build-feasibility-audit`.
 
-## P1 - wire-codecs
+---
+
+## G1 — wire-codecs
 
 **Eliminates:** the byte-level prerequisite for every other group. Genesis-era types must stay byte-identical forever.
 
-- `operation_unit_tests` fails 3 legacy cases: `public_key_type_legacy_wire_serialization_test` (`unsupported_pq_algorithm`, `pq_key.hpp:51`) and `memo_data_legacy_bytes_match_upstream` / `account_options_legacy_bytes_match_upstream` (`my->_key != empty_pub`, `elliptic_secp256k1.cpp:157-161`). Restore the upstream zero-encoding for empty keys.
-- SLH-DSA parameter byte: `0x03/0x07` on wire (`pq_key.hpp:44-49`, `pq_codec.hpp:96`) vs `0x00/0x01` in base58 (`pq_key.cpp:45-47`). One table for wire, base58 and `key_id`.
-- Reserved ML-DSA-65 tag 1 is accepted by key/signature unpack and stored in authorities; reject with `unsupported_pq_algorithm` at ingestion.
-- Canonical wire corpus is all-zero placeholders; generators are broken or absent (`gen_wire_fixtures.js` missing; `gen_wire_fixtures.py` uses an unimported name and never compares repos).
+**TODO items:** WIRE-1, WIRE-5, WIRE-6, WIRE-7, GOV-20
 
-**Acceptance:** operation_unit_tests green; `check_wire_fixtures.py` fails on any placeholder; core/JS/Python produce identical bytes for the mandated case types.
+- SLH-DSA parameter byte: core uses `0x03/0x07` (`pq_key.cpp:42-52`) but JS/Python may use `0x00/0x01`. One canonical table for wire, base58 and `key_id` (BSIP-137/Appendix F).
+- Reserved ML-DSA-65 tag 1 is accepted by key/signature unpack and stored in authorities; reject with `unsupported_pq_algorithm` at ingestion.
+- `public_key_type operator<` uses raw-key order; upstream uses `address(a) < address(b)` (ripemd160(sha512(key))). Restore upstream comparator.
+- `public_key_type` base58 changed: `string()` emits 33 key bytes with no checksum; constructor requires `>=37` bytes as `[check(4)][data(33)]`. Restore upstream `binary_key{data(33), check(4)}` with checksum last.
+- `fc::to_variant`/`from_variant` for `public_key_type` deleted; JSON falls through to FC_REFLECT `(_key)`, emitting objects instead of base58 strings. Restore in `types.cpp`.
+- `authority` FC_REFLECT lists `(_weight_threshold)` instead of `(weight_threshold)`. Restore `(weight_threshold)(account_auths)(key_auths)(address_auths)(pq_key_auths)`.
+- Three key-identity schemes coexist: `account_object` index SHA-256(`pack(key)`), registry SHA-384(`key.data()`), `pq_key_id()` SHA-256(tag||data). Standardize on `pq_key_id()` for all membership/registry identities.
+- GOV-20: `bsip-index.json` maps gates to invented namespace; BSIP-142 has 13 empty code-location bullets; BSIP-138 lacks per-algorithm labels. Restore AX-R* gate IDs; fill BSIP-142 locations; update BSIP-138 pseudocode.
+
+**Acceptance:** `operation_unit_tests` green; `check_wire_fixtures.py` fails on any placeholder; core/JS/Python produce identical bytes for mandated case types; reserved tag 1 rejected everywhere.
 **Re-audit:** `pqc-protocol-variant-audit`, `legacy-coexistence-invariance-audit`, `cross-branch-merge-audit`.
 
-## P2 - tx-digest
+---
 
-**Eliminates:** the signing prerequisite for wallet, block pre-verification and both SDKs.
-
-- Five incompatible PQ digests exist: wallet (`wallet_sign.cpp:540-547`), tag 0 verifier (`transaction.cpp:236-243`), hybrid classical leg over a self-referential `full_tx_digest` (`transaction.cpp:326-328,759-770`), block pre-verifier (`db_block.cpp:1362-1379`), Python client (`transactionbuilder.py:47-60,320-327`). No signature satisfies two.
-- Verification is order-dependent on the `pq_signatures` array; no shuffle test exists.
-- `pq_leg_digest` packs in legacy format, excluding all gated PQ fields from the signed scope.
-
-**Acceptance:** one digest helper per language, pinned by shared KAT vectors for tag 0 and tag 3; shuffle test; wallet-signed PQ transfer verifies end to end.
-**Re-audit:** `consensus-determinism-audit`, `cross-leg-integration-audit`, `novel-construct-audit`.
-
-## P3 - test-harness
+## G11 — test-harness
 
 **Eliminates:** the verification prerequisite. A gate whose test cannot fail certifies nothing.
 
-- AX-R10 tests are `BOOST_CHECK_MESSAGE(true, ...)` placeholders (`state_hash_tests.cpp:225-245`).
-- `pq_authority_tests` has no `BOOST_AUTO_TEST_SUITE`, so `--run_test` selects nothing (director rc=200).
-- e2e negatives accept any exception from unfunded accounts (`pq_authority_e2e_tests.cpp:196,253,309`).
+**TODO items:** EVID-2, EVID-3, GOV-18, EVID-4, EVID-5
+
+- AX-R10 tests are `BOOST_CHECK_MESSAGE(true, ...)` placeholders (`state_hash_tests.cpp`).
+- `pq_authority_tests` has no `BOOST_AUTO_TEST_SUITE`, so `--run_test` selects nothing.
+- E2e negatives accept any exception from unfunded accounts.
 - Dual-verifier tests cannot detect a broken verifier; 5/6 P2P PQ tests are tautologies.
 - `check_operation_tags.py` cannot run (wrong CSV path); `check_api_arity.py` never reads `docs/api-baseline.json` and exits 1 at tip.
+- `pq_signature_store_tests` claimed 19/19; actual file has 10 `BOOST_*_TEST_CASE`s.
+- `wire_corpus_tests.cpp:299-333` `pre_activation_block_serves_legacy_bytes` only checks nonempty whole-header serialization; never compares byte vectors with upstream fixture.
+- Brainkey NFC normalization absent in all three implementations; BSIP-138 doc drift.
+- Attack tree mispriced: hybrid-downgrade attack priced assuming both-legs verification, but dual verifier is off; memo-registry hijack absent from priced tree; risk acceptance decisions made on wrong numbers. Re-price with as-built configuration; add registry-hijack vector; cross-check each attack row cites enforcing file:line.
 
-**Acceptance:** every named AX gate test exists, runs by name, and can fail for its named defect (prove by reverting the fix once); checkers runnable in CI.
+**Acceptance:** every named AX gate test exists, runs by name, and can fail for its named defect (prove by reverting the fix once); checkers runnable in CI; vacuous tests converted to real assertions; NFC normalization in C++/JS/Python.
 **Re-audit:** `test-vacuity-audit`, `acceptance-criteria-audit`, `api-surface-audit`.
 
-## P4 - block-pipeline
+---
+
+## G2 — tx-digest
+
+**Eliminates:** the signing prerequisite for wallet, block pre-verification and both SDKs.
+
+**TODO items:** BLOCKER-3, GOV-14
+
+- Five incompatible PQ digests exist: wallet, tag 0 verifier, hybrid classical leg over self-referential `full_tx_digest`, block pre-verifier, Python client. No signature satisfies two.
+- Verification is order-dependent on the `pq_signatures` array; no shuffle test exists.
+- `pq_leg_digest` packs in legacy format, excluding all gated PQ fields from the signed scope.
+- Hybrid tag-3 does not bind `classical_sig` bytes into the PQ digest; cross-leg substitution attack possible.
+- Consensus verify path hard-codes tag dispatch; `pq_authorization.cpp` duplicates the size table (4627/4692 literals). Not routed through fc codec registry.
+
+**Acceptance:** one digest helper per language, pinned by shared KAT vectors for tag 0 and tag 3; shuffle test; wallet-signed PQ transfer verifies end to end; compile-time `static_assert` that registry size table equals `pq_authorization` table.
+**Re-audit:** `consensus-determinism-audit`, `cross-leg-integration-audit`, `novel-construct-audit`.
+
+---
+
+## G3 — block-pipeline
 
 **Eliminates:** the chain-halt and restart prerequisites for replay.
 
-- Post-activation block linkage computes fork-db ids under ambient legacy format (`application.cpp:683-691`, `db_block.cpp:220`, `fork_database.cpp:80-85`, `block.cpp:46-62`).
-- State anchor: `compute_state_hash()` packs object ids, not contents (`object.hpp:155`), so the Python reference can never agree; producer hashes post-tx state, validator pre-tx; the stored anchor is re-emitted but asserted against a fresh full-state hash, so the second anchored block halts the chain (`db_block.cpp:644,805,1288-1291`); the PQ path skips the 10-minute delay; per-block O(state) serialization is a DoS (`db_block.cpp:1435-1478`).
-- Object DB persistence runs under legacy format and drops PQ fields on restart (`index.hpp:368-381`); block-id/signee/precompute caches are not format-keyed.
+**TODO items:** GOV-4, GOV-6, GOV-12, GOV-13, GOV-21
 
-**Acceptance:** two consecutive anchored blocks accepted; restart round-trip preserves PQ state; anchor validated only where emitted; incremental or checkpoint-only anchor cost.
+- Post-activation block linkage computes fork-db ids under ambient legacy format (`application.cpp:683-691`, `db_block.cpp:220`, `fork_database.cpp:80-85`, `block.cpp:46-62`).
+- `serialization_format_for_block` guesses activation from `head_block_num`/time when `pq_activation_height` unstamped; time-floor path marks blocks current but they later classify as legacy → serving/fork-switch/restart break after hardfork time.
+- State anchor: `compute_state_hash()` packs object ids, not contents; producer hashes post-tx state, validator pre-tx; O(state) per-block serialization is a DoS. Anchor not state-verified (witness can put any 32 bytes).
+- Object DB persistence runs under legacy format and drops PQ fields on restart; block-id/signee/precompute caches are not format-keyed.
+- `compute_state_hash_for_block()` is a stub using current state; cannot produce AX-R10 two-serializer agreement.
+
+**Acceptance:** two consecutive anchored blocks accepted; restart round-trip preserves PQ state; anchor validated only where emitted; incremental or checkpoint-only anchor cost bounded under 3s interval; `serialization_format_for_block` uses immutable recorded height only.
 **Re-audit:** `hardfork-upgrade-safety-audit`, `composability-interaction-audit`, `legacy-coexistence-invariance-audit`.
 
-## P5 - authority-account
+---
+
+## G4 — authority-account
 
 **Eliminates:** the account-lock prerequisite for migration and governance.
 
-- `account_migrate_pq` clears `key_auths` after the only impossibility check, so a threshold reachable via key_auths plus address_auths becomes impossible and the account locks forever (`account_evaluator.cpp:514-517,535-538,581,590`).
-- `migrate_address_auths` applies `address_keys` to both owner and active and clears key_auths; no address-to-replacement correspondence check (`account_evaluator.cpp:574-598`).
-- Migration guard accepts zero-weight PQ keys and ignores special-authority changes (`account_evaluator.cpp:284-308,367-376`).
+**TODO items:** BLOCKER-10, GOV-1, GOV-2, GOV-3, GOV-5, GOV-7, GOV-8, GOV-9, GOV-10, GOV-15, GOV-16, GOV-19
 
-**Acceptance:** evaluator test with threshold carried by key+address auths; final authority `!is_impossible()` re-checked after rewrite; zero-weight rejected.
-**Re-audit:** `pqc-key-backup-recovery-audit`, `consensus-determinism-audit`.
+- One-way latches clearable by omission: `do_apply` writes `new_parameters` wholesale preserving only `pq_activation_block_num`; omitting `pq_serialization_active`/`pq_emergency_sunset`/`pq_authority_deadline` clears them; two-proposal race lets latch be cleared pre-promotion.
+- Macro-only fork gates: every PQ operation gate uses compile-time macro `HARDFORK_BTS_PQ_1_PASSED`, never the on-chain latch. Governance activation before 2031 switches serialization but `account_migrate_pq`/`unblind`/`recovery_commitment` remain rejected until 2031.
+- Emergency sunset grace never expires: `effective_deadline` recomputed every block as `head_block_time + maintenance_interval`; `sunset_reached` never true; legacy-only transactions never rejected.
+- Last-PQ-family floor counts reserved tag 1; disabling tags 0,1,2 (every signature family) passes the `0x0F` check; ML-DSA-87 can be disabled and every pq-only account stranded.
+- Activation constants diverge: `CORE_PQ_1.hf` = 1924992000 (2031); `chain_parameters.cpp`/`node.cpp` = 1893456000 (2030). Peers disagree about deadline/fingerprint around activation window.
+- `account_migrate_pq` checks new authority's `address_auths`, never the account's current `owner`/`active`; `do_apply` replaces authority wholesale; co-signer dropped silently; address_keys classical, not PQ.
+- Recovery commitment tag 80 fee-taking no-op: `do_apply` is empty, charges default 1000 BTS fee; `recovery_key` classical not PQ; no contest window.
+- `account_migrate_pq` not atomic: authority swap and registry upsert are separate writes; zero `with_transaction`; partial migration state unrecoverable.
+- `get_pq_migration_stats` counts authority weights, not account value; witness loop body empty; `classify_authority` ignores `address_auths`. Gate G2 cannot be measured correctly.
+- `precompute_parallel` has no PQ precompute; PQ verification stays on critical block-push serial path; DoS via megabyte PQ signature blocks.
+- `pq_migration_percent` has no upper bound check; `pq_signature_data_fee` can brick all PQ txs; `maximum_signature_data_size=0` means unlimited; `pq_exit_window_seconds=0` strands blinded funds.
 
-## P6 - confidential-supply
+**Acceptance:** evaluator test with threshold carried by key+address auths; final authority `!is_impossible()` re-checked after rewrite; zero-weight rejected; latch-cannot-clear tests; block-level budget enforced; PQ fee charged; full fee table; migration stats use account balance value.
+**Re-audit:** `pqc-key-backup-recovery-audit`, `consensus-determinism-audit`, `crypto-agility-audit`, `pqc-fee-economics`.
+
+---
+
+## G5 — confidential-supply
 
 **Eliminates:** the supply-integrity prerequisite for retrievability and economics.
 
-- `unblind_to_pq_account` has no value-conservation equation: no `verify_sum`, no asset binding, no `confidential_supply` debit (`confidential.cpp:142-160`, `confidential_evaluator.cpp:224-300`). Arbitrary mint during the exit window.
-- Exit-window gate is inverted against BSIP-141: new blind deposits stay open, unblinding is refused after the window, and the hardfork fallback is dead when `disabled_time==0`.
+**TODO items:** GOV-11
 
-**Acceptance:** mismatched input/amount rejected; `confidential_supply` reconciled exactly; window policy matches BSIP-141.
+- `unblind_to_pq_account` has no value-conservation equation: no `verify_sum`, no asset binding, no `confidential_supply` debit. Arbitrary mint during the exit window.
+- Exit-window gate inverted against BSIP-141: new blind deposits stay open, unblinding refused after window, hardfork fallback dead when `disabled_time==0`.
+- Fork 3 enforcement not governance-gated: balance_claim disable, confidential op disable, weak-hash HTLC rejection not tied to committee vote.
+
+**Acceptance:** mismatched input/amount rejected; `confidential_supply` reconciled exactly; window policy matches BSIP-141; Fork 3 ops gated by committee vote.
 **Re-audit:** `stealth-composition-audit`, `supply-invariant-audit`, `pilot-coverage-audit`.
 
-## P7 - wallet-custody
+---
+
+## G6 — wallet-custody
 
 **Eliminates:** the wallet/memo prerequisite for SDK wallet parity.
 
-- KEK mismatch: `encrypt_keys` seals with Argon2id("wallet-encryption-key") while `unlock` uses the password (`wallet_sign.cpp:138` vs `wallet.cpp:1426`); no HKDF-SHA-384 in C++ while JS/Python expand; no high-tier selection; stale shared vectors.
-- PQ signing and memo keys are stored cleartext outside the sealed blob; `pq_memo_keys`/`pq_private_keys` are not reflected (`wallet_structs.hpp:226-231,382-396`).
-- C++ memo envelope appends a 64-byte key-id trailer absent in JS/Python, so cross-SDK memos fail; key ids are outside the AEAD and never checked.
+**TODO items:** WALLET-1, WALLET-2, WALLET-3, WALLET-4, WALLET-5, WALLET-6, WALLET-7, WALLET-8, WALLET-9, WALLET-10, BLOCKER-2 (C++ side), BLOCKER-11
 
-**Acceptance:** seal and open share one passphrase-derived KEK; all PQ key material reflected and encrypted; C++->Python/JS and reverse decrypt vectors pass.
+- KEK mismatch: `encrypt_keys` seals with Argon2id("wallet-encryption-key") while `unlock` uses the password; no HKDF-SHA-384 in C++ while JS/Python expand; no high-tier selection.
+- PQ signing and memo keys stored cleartext outside sealed blob; `pq_memo_keys`/`pq_private_keys` not reflected (`wallet_structs.hpp:226-231,382-396`).
+- C++ memo envelope appends 64-byte key-id trailer absent in JS/Python; key IDs outside AEAD and never checked.
+- High Argon2id tier (256 MiB) defined but never selected; light tier used for both unlock and set_password.
+- Empty salt instead of account-bound prefix `"BTS-PQ-LIGHT/v1/" || account`; same password produces same seed for all accounts.
+- 80-bit entropy floor for high tier not enforced; light-tier 60-bit floor used for both.
+- No HKDF-SHA-384 step between Argon2id output and AES-256-GCM key.
+- No independent entropy path; `argon2id_hash` uses only password + salt; single-seed risk.
+- No zeroization of derived key material; `std::string::assign('\0')` can be optimized away.
+- No cross-language KDF vectors generated; C++/JS/Python vector agreement not verified.
+- Brainkey PQ derivation missing in C++ wallet; legacy secp256k1 only; no HKDF-SHA-384, no chain_id salt, no role_info.
+- BLOCKER-2 (C++): `pq_memo.cpp` appends 64-byte key-ID trailer after AEAD tag; C++ parser requires it; JS/Python omit them.
+- BLOCKER-11: `argon2id_hash` never calls `entropy_meets_floor`; fork fix `54ae4b3` not in pin `a177b5a`.
+
+**Acceptance:** seal and open share one passphrase-derived KEK; all PQ key material reflected and encrypted; C++→Python/JS and reverse decrypt vectors pass; entropy floor enforced both tiers; brainkey PQ derivation in C++.
 **Re-audit:** `pqc-wallet-v2-audit`, `pqc-memo-registry-audit`, `pqc-brainkey-derivation`.
 
-## P8 - p2p-transport
+---
+
+## G7 — p2p-transport
 
 **Eliminates:** the network prerequisite for memo delivery and registry sync.
 
-- Legacy v1 stcp framing changed (8-byte header + padding), so pre-PQ peers cannot connect even with `pq_required=false` (`stcp_socket.cpp:176-352`).
-- Handshake transcript asymmetric; responder signs with ECDH, initiator verifies without it (`node.cpp:2140-2490`).
-- Key confirmation is sent before `address_request`; responder closes.
-- GCM record layer reads 16-byte-rounded lengths while writing unpadded records (desync).
-- With `pq_required=true` the initiator accepts a responder with no PQ fields; `pq_required` is not configurable.
+**TODO items:** BLOCKER-1, GOV-23
 
-**Acceptance:** v1 peer connects; both peers derive identical session and confirmation keys; downgrade refused; record round-trip test.
+- `derive_p2p_session_key` initiator/responder public keys swapped (4th/5th args reversed between paths); peers derive different session keys; PQ AES-256-GCM record layer fails authentication whenever PQ negotiated.
+- Legacy v1 stcp framing changed (8-byte header + padding); pre-PQ peers cannot connect even with `pq_required=false`.
+- Handshake transcript asymmetric; responder signs with ECDH, initiator verifies without it.
+- Key confirmation sent before `address_request`; responder closes.
+- GCM record layer reads 16-byte-rounded lengths while writing unpadded records (desync).
+- With `pq_required=true` initiator accepts responder with no PQ fields; `pq_required` not configurable.
+- P2P handshake test gaps: role-independence untested; transcript packs variant map with no canonical key ordering.
+
+**Acceptance:** v1 peer connects; both peers derive identical session and confirmation keys; downgrade refused; record round-trip test; cross-node test with swapped roles.
 **Re-audit:** `pqc-p2p-transport-audit`, `side-channel-timing-audit`.
 
-## P9 - consensus-hardening
+---
 
-**Eliminates:** the liveness/governance/fee prerequisites for a safe activation.
-
-- Witness descheduling at the deadline can empty `active_witnesses` and divide by zero (`db_maint.cpp:235-254`, `db_witness_schedule.cpp:110`).
-- Omission guards are dead `else if` branches, so a proposal omitting `pq_serialization_active`/`pq_emergency_sunset` clears the latches; `do_apply` writes proposed parameters verbatim, re-enabling disabled PQ schemes (`committee_member_evaluator.cpp:83-117,250-283`).
-- Last-family floor counts reserved tag 1; PQ byte budget defaults to unlimited and is per-tx only; PQ data fee never charged; historical fee schedule lacks tags 78-80 (`evaluator.hpp:155`).
-
-**Acceptance:** maintenance keeps `min_witness_count`; latch-cannot-clear tests; block-level budget enforced; PQ fee charged; full fee table.
-**Re-audit:** `crypto-agility-audit`, `pqc-fee-economics`, `pqc-blocksize-tps-audit`.
-
-## P10 - crypto-assurance
+## G8 — crypto-assurance
 
 **Eliminates:** the crypto-trust prerequisite for Gate G1.
 
-- Vendored `secp256k1_ecdh` uses secret-indexed wNAF table reads (`ecdh_impl.h:87-96`, `ecmult_impl.h:117-124`); the constant-time comment is false.
-- HMAC confirmation compare is non-constant-time (`peer_connection.cpp:421`).
-- No executed dudect evidence for ML-DSA sign, ML-KEM encaps or the hybrid combiner; timing tests silently pass when skipped.
-- Dual verifier is not independent in the default build (`FC_PQ_REQUIRE_DUAL_VERIFIER=OFF`; secondary is the same OpenSSL call).
-- `from_seed` ignores the seed on liboqs (`mldsa.cpp:615-627`, `mlkem.cpp:709-716`).
-- Argon2id entropy estimator overestimates (class-count heuristic).
+**TODO items:** BLOCKER-4, BLOCKER-5
 
-**Acceptance:** fixed-vs-random dudect logs published for the three PQ primitives; constant-time scalar multiply; `CRYPTO_memcmp`; independent second backend enforced; seed keygen deterministic or explicitly unsupported on every backend.
+- Dual verifier not independent in default build (`FC_PQ_REQUIRE_DUAL_VERIFIER=OFF`; secondary is same OpenSSL call); `verify_result::verified()` returns primary-only when secondary down; block production continues with warning when dual required but unavailable.
+- ECDH uses secret-indexed wNAF table reads in vendored `secp256k1-zkp`; constant-time claim false.
+- No executed dudect evidence for ML-DSA sign, ML-KEM encaps/decaps, hybrid combiner; timing tests silently pass when skipped; nightly CI does not set `BTS_RUN_PQ_TIMING_TESTS=1`; `ctgrind` not installed.
+- `from_seed` ignores seed on liboqs (`mlkem.cpp`); Argon2id entropy estimator overestimates (class-count heuristic).
+- `pq_codec_fuzz.cpp` missing; no libFuzzer target for PQ codec unpack overloads.
+
+**Acceptance:** fixed-vs-random dudect logs published for three PQ primitives; constant-time scalar multiply; `CRYPTO_memcmp`; independent second backend enforced; seed keygen deterministic or explicitly unsupported on every backend; fuzz target runs 1M iterations clean under ASan+UBSan.
 **Re-audit:** `pqc-crypto-primitive-audit`, `side-channel-timing-audit`, `wallet-prover-crypto-audit`.
 
-## P11 - js-sdk
+---
+
+## G9 — js-sdk
 
 **Eliminates:** the JS half of Gate G1(b).
 
-- `signature_variant.fromByteBuffer` rejects trailing bytes, so 2+ PQ signatures and all current-format block headers fail to decode (`types.js:1593-1595`).
-- `chain_parameters` extension list is 8 fields in the wrong order vs core's 18 (`operations.js:1402-1435` vs `chain_parameters.hpp:84-107`).
-- PQ-native ops and PQ signatures serialize under the legacy default; `_broadcast` drops `pq_signatures` (`types.js:1717,1747-1777`, `TransactionBuilder.js:1160`).
-- SLH-DSA representation split and base58 missing the pset byte; KEM sentinel `0xFF` vs core `0x00`.
+**TODO items:** SDK-1, SDK-8, BLOCKER-7, BLOCKER-8, WIRE-2, WIRE-4 (+ SDK-6 JS aspect, SDK-7 status surfaces)
 
-**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest.
+- `add_signer` accepts `PublicKeyVariant` but `sign()` sends all signer entries through classical `Signature.signBuffer`; no PQ dispatch; PQ add_signer route misleading/likely fails.
+- JS weight accumulator `Number`-only (no BigInt); sum above 2^53 silently rounds; can flip satisfied/unsatisfied.
+- JS canary prehash bug: noble v3.2.0 `prehash:false` re-hashes vs C++/Python single-hash RFC 6979; false "secp256k1 broken" signals.
+- `_broadcast` calls `toObject` unwrapped under default legacy `pq_format` where `pq_gated` emits zero bytes; `pq_signatures` never reach the wire.
+- JS cannot decode absent PQ signature tag 0xFF; decoders throw on unknown tag; valid post-fork block/header unparseable.
+- `PublicKeyVariant` advertises ML-DSA-65 prefix/size (1952 bytes) but rejects tag 1; internally inconsistent data model.
+- SDK-6 JS aspect: `get_potential_signatures_pq` stub calls legacy RPC; `import_pq_memo_key`/`export_pq_memo_key` missing from JS SDK.
+
+**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest; `_broadcast` emits non-empty `pq_signatures`.
 **Re-audit:** `pqc-js-sdk-audit`, `pqc-interop-matrix`.
 
-## P12 - python-sdk
+---
+
+## G10 — python-sdk
 
 **Eliminates:** the Python half of Gate G1(b).
 
-- `Signed_Transaction.__init__` raises NameError (`signedtransactions.py:29`); `pq_signatures` never enters `self.data` (`:36-46`).
-- `PQGatedVector` omits the vector count prefix (`objects.py:211-215`).
-- SLH-DSA pset drift; `proposal_create` lacks the gated field before extensions (`operations.py:261-289`); `sign_transaction_pq` digest differs from core (`transactionbuilder.py:47-60,320-327`); `account_migrate_pq` address_keys use the classical key type (`operations.py:1326-1336`).
+**TODO items:** SDK-2, SDK-3, SDK-4, SDK-5, WIRE-3, WIRE-8, WIRE-9, BLOCKER-6, BLOCKER-9, SDK-9 (+ SDK-6 Python aspect, SDK-7 status surfaces)
 
-**Acceptance:** byte-for-byte agreement with core fixtures; Python signs and verifies against a core-produced digest; wallet v2 tests pass.
+- Python signs tag-0 ML-DSA with `SHA-384(raw_domain||raw_chain_id||raw_tx_digest||raw_classical_sigs||raw_key_id)[:32]`; C++ verifies `SHA-256(fc_pack(SHA-256(fc_pack(domain)||fc_pack(chain)||fc_pack(tx_digest)))||fc_pack(key_id))`. Different algorithm/framing; Python signatures cannot satisfy C++ verifier.
+- Python `Memo` serializer only legacy fields (from/to/nonce/Uint64/message); no PQ fields/gated `pq_ciphertext`; PQ memos cannot be sent via Python transfer path.
+- `cmd_migrate` builds `Account_migrate_pq` with nonexistent fields (`new_owner_threshold`, `new_owner_keys`); `KeyError` on `owner`; never sets `new_memo_key`.
+- Python/PyCA cryptography PQ backend unavailable on released `cryptography`; module-level `from cryptography.hazmat.primitives.asymmetric import mldsa, mlkem` raises `ImportError`; docstrings contradict (51.x supports vs does not expose seed-based KeyGen).
+- Python `pq_format` is module-global mutable state; concurrent serialization passes interleave `set_pq_format`; nondeterministic consensus hazard.
+- Python operation tag table has 68 entries (natural indices 0-67); core has 0-80; missing tags 64-75 and 80; `credit_deal_update`→64 (core 76), `limit_order_update`→65 (core 77).
+- `Witness_update` serializer has only `new_signing_key` (legacy); CLI emits `new_pq_signing_key` which serializer ignores; PQ witness key rotation silently dropped.
+- Python `pq_key_id()` uses `SHA-256(tag||data)` full 32B; C++ uses `SHA-384(tag||data)[:32]`; registry/lookup IDs mismatch between SDK and chain.
+- SDK-9 (Python aspect): `import_pq_memo_key`/`export_pq_memo_key` missing from Python SDK.
+- SDK-6 Python aspect: `get_potential_signatures_pq` stub; `verify_account_authority_pq` doesn't verify signatures (sums weights only, ignores classical/address).
+
+**Acceptance:** byte-for-byte agreement with core fixtures; Python signs and verifies against a core-produced digest; wallet v2 tests pass; PyCA backend available or feature-detected with clear error.
 **Re-audit:** `pqc-python-sdk-audit`, `pqc-wallet-v2-audit`, `pqc-interop-matrix`.
 
-## P13 - formal-model
+---
+
+## G12 — formal-model
 
 **Eliminates:** the AX-R18 prerequisite for authority-model assurance.
 
-- `model.py --all` exits 1; all 13 configs `states_ok=false` (Forge twin doubles states). Director reproduced.
-- TLA+ `Classify` diverges from A3 4.12 and the Python model for mixed-classical-suffices (`PQAuthority.tla:93`).
-- The Forge hook is a vacuous falsifier (changes no weight; `QuantumSafe` cannot fail).
+**TODO items:** EVID-1
 
-**Acceptance:** `run.sh` exits 0 and prints matching Python/TLC counts for every config; Forge either falsifies a real invariant or is removed.
+- `model.py --all` exits 1; all 13 configs `states_ok=false`; Forge twin doubles states.
+- TLA+ `Classify` diverges from A3 §4.12 and Python model for mixed-classical-suffices (`PQAuthority.tla:93`).
+- Python/TLC cross-check not runnable: TLC/Java not installed locally; `run.sh` cannot execute TLC half.
+- Python model classifies `pq_only` only when `classical_total==0`; misses PQ-alone-reaches-threshold with classical keys present.
+- No cross-check of formal model against core `check_authority()` with test vectors.
+
+**Acceptance:** `run.sh` exits 0 and prints matching Python/TLC counts for every config; Forge either falsifies a real invariant or is removed; cross-check against core `check_authority()` with test vectors.
 **Re-audit:** `formal-verification-audit`.
 
-## P14 - replay-evidence
+---
+
+## G13 — replay-evidence
 
 **Eliminates:** the Gate G1(a)/AX-R23 prerequisite.
 
-- Only a synthetic log exists (zero chain id, placeholder signatures); the head check compares the `--expect-head` argument to the same file's last id, with no chain replay (`replay_mainnet_log.py:262-281`); state hashes are never compared to `compute_state_hash()` or the Python reference (`:304-326`).
-- Coverage document describes the synthetic log, cites a stale node commit and claims dual-verifier checks the tool does not perform.
-- Replay workflow uses a missing fixture, omits `--expect-head`, and runs `make -j$(nproc)`.
+**TODO items:** SC-4
 
-**Acceptance:** recorded mainnet segment replayed through witness_node; independently published head id matched; C++ and Python state hashes equal; regenerated coverage.
+- Only a synthetic log exists (zero chain id, placeholder signatures); head check compares `--expect-head` argument to same file's last id, with no chain replay.
+- State hashes never compared to `compute_state_hash()` or Python reference.
+- Coverage document describes synthetic log, cites stale node commit, claims dual-verifier checks the tool does not perform.
+- Replay workflow uses missing fixture, omits `--expect-head`, runs `make -j$(nproc)`.
+- Content type of `build/evidence/mainnet_block_log.jsonl` unverified; may be synthetic rather than recorded mainnet.
+
+**Acceptance:** recorded mainnet segment replayed through `witness_node`; independently published head id matched; C++ and Python state hashes equal; regenerated coverage document.
 **Re-audit:** `replay-soak-audit`, `acceptance-criteria-audit`.
 
-## P15 - release-supply
+---
+
+## G14 — release-supply
 
 **Eliminates:** the AX-R19/AX-R20 supply-chain prerequisite.
 
-- No workflow produces dual LMS + ML-DSA-87 signatures; publish jobs reference a nonexistent `../build/release-signatures/dual-manifest.json`, a missing `tooling/verify_release.py`, and an unsupported `--manifest` flag.
-- LMS key state is a sealed file, not HSM-held; ML-DSA keys sit in SoftHSM.
-- SBOM hashes are placeholders; CBOMs omit AWS-LC/liboqs versions, KAT rows, and several used algorithms (secp256k1/ECDH, SHA-family, AES-256-CBC, LMS).
+**TODO items:** SC-2, SC-3, SC-5
 
-**Acceptance:** a signed artifact with both signatures verifies with a committed verifier; CBOM completeness scan clean.
+- No workflow produces dual LMS + ML-DSA-87 signatures; publish jobs reference nonexistent `../build/release-signatures/dual-manifest.json`, missing `tooling/verify_release.py`, unsupported `--manifest` flag.
+- `nightly-pq.yml` missing in all three repos (core, JS, Python); ASan/UBSan, PQ KAT suite, timing test, citation check not green for 7 consecutive days.
+- Shared golden wire corpus missing: all 13 `expected_hex` are 64 zero chars; three stacks use three different fixture sets; no shared golden vector anywhere.
+- LMS key state is sealed file, not HSM-held; ML-DSA keys sit in SoftHSM.
+- SBOM hashes are placeholders; CBOMs omit AWS-LC/liboqs versions, KAT rows, and several used algorithms.
+
+**Acceptance:** signed artifact with both signatures verifies with committed verifier; CBOM completeness scan clean; nightly 7 consecutive green days; one corpus of real `expected_hex` from C++ implementation, vendored verbatim into JS/Python test fixtures.
 **Re-audit:** `pqc-release-supply-chain`, `pqc-cbom-inventory`.
 
-## P16 - governance-docs
+---
+
+## G15 — governance-docs
 
 **Eliminates:** the BSIP-readiness and claim-truthfulness prerequisite.
 
+**TODO items:** GOV-22, GOV-17
+
 - Three divergent `bsip-index.json` copies; checker validates gates against its own registry; index cites undefined AX-C gates and omits cited AX-R gates; BSIP-137..144 cite no gate.
+- Core README toolchain ranges contradict CMake floors (Boost 1.58-1.83/OpenSSL 1.0.2-3.0 vs fatal below 1.83 / PQ path needs 3.5); docs wiki submodule pin `441d4731` unpublished.
 - AGENTS.md/TODO.md/BSIP claims contradicted by code (test counts, missing files that exist, enforced budgets that are not enforced).
 
-**Acceptance:** one index with `owning_package` + `acceptance_gates`, validated against Spec Section 6; every status claim matches an executable check.
+**Acceptance:** one index with `owning_package` + `acceptance_gates`, validated against Spec Section 6; every status claim matches an executable check; README ranges match CMake floors.
 **Re-audit:** `bsip-readiness-review`, `protocol-claim-truthfulness-audit`, `deliverable-alignment-audit`.
 
-## P17 - external-gate
+---
+
+## G16 — external-gate
 
 **Eliminates:** nothing upstream; it is the final GO prerequisite.
 
-- Mainnet replay, JS/Python release plus 30-day testnet, 80% witness PQ commitment, two explorers, exchange conformance, rollback rehearsal, 7-day green nightly, and the independent AX-J5 audit are all unproven; the rollback log is an unexecuted template and no workflow history exists.
+**TODO items:** EXT-1, EXT-2, EXT-3, EXT-4, EXT-5, EXT-6, EXT-7, EXT-8
+
+- Two human consensus reviewers not assigned (Gate G1 requires them per bitshares-core Issue #2903); no reviewer names, review PRs, or sign-off artifacts.
+- External audit engagement unstaffed; no engagement letter/scope/claim inventory/evidence packet; internal self-audit JSONs stand in for specialist gate.
+- fc ownership unconfirmed; `bitshares-fc` post-quantum branch provenance/ownership not confirmed; fork under litepresence, not official `bitshares-fc` remote.
+- Witness PQ commitment mechanism absent; no `witness_pq_key_object` or commitment-tracking code; 80% witness commitment condition cannot be verified by code alone.
+- Explorers not PQ-aware; no explorer has been verified to render PQ transactions; existing explorers lack PQ-specific rendering logic.
+- Exchange conformance not executed; no exchange sandbox test or conformance record; covers deposit PQ transactions, withdrawal PQ authority, balance queries, PQ proposal submission.
+- Rollback not rehearsed; no rollback-rehearsal.log; no rollback procedure document in post-quantum branches or pqc tooling.
+- JS 3.x-PQ / Python 0.8-PQ 30-day testnet unreleased; no testnet deployment; no independent PQ audit; no audit budget.
 
 **Acceptance:** each condition has published, independently checkable evidence; `production-readiness-gate` returns GO.
 **Re-audit:** `production-readiness-gate`, `acceptance-criteria-audit`, `external-audit-engagement`, `audit-director`.
+
+---
+
+## Execution notes
+
+- **Difficulty ratings** on each `TODO.md` line item (`<difficulty-N>`, N=2 trivial → N=8 frontier) guide task assignment: N≤4 for less experienced agents, N≥6 for senior agents or external coordination.
+- **No item closes** until its acceptance test runs green and evidence is committed to `build/audit-round-N/` with `auditor_model` per AGENTS.md §11.
+- **Gate G1 activates on readiness, not calendar dates.** If any G1 item slips, the fork date slips with it.
+- **Frontier tasks** (crypto/formal verification/side-channel beyond verification capability): tag `frontier` and bow out; do not guess or implement unverifiable crypto.
