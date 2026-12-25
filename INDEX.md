@@ -96,6 +96,132 @@ When review findings conflict:
 3. Review consensus (2+ independent reviewers agree)
 4. Single-reviewer claims without executable evidence (treat as hypothesis)
 
+## FIXME.md Reconciliation (Round 3 vs checked items)
+
+FIXME.md has many `[x]` items that Round 3 reviews contradict. Items marked `[x]` but contradicted by Round 3 evidence:
+
+| FIXME item | Claimed status | Round 3 contradiction | Round 3 finding | Current status |
+|------------|---------------|----------------------|-----------------|----------------|
+| FIXME-ses-20261211-000116 | RESOLVED | Core appends 64B key-ID trailer; JS/Python omit them | Nemotron BLOCKER-2, arena FRESH-09 | Open (TODO BLOCKER-2) |
+| FIXME-ses-20261211-000117 | RESOLVED | core uses SHA-384(tag||data)[:32]; Python uses SHA-256(raw) | Nemotron BLOCKER-6, GLM AX-R3 | Open (TODO BLOCKER-6) |
+| FIXME-ses-20261211-000158 | RESOLVED | Python pq_key_id() uses SHA-256(raw bytes) without tag | Nemotron BLOCKER-6 | Open (TODO BLOCKER-6) |
+| FIXME-ses-20261211-000178 | RESOLVED | core pq_key_exact_size() only accepts 0x03/0x07 for SLH-DSA | WIRE-1 | Open (TODO WIRE-1) |
+| FIXME-ses-20261211-000242 | RESOLVED (deferred Fork 2) | C++ wallet brainkey PQ derivation still missing | WALLET-8, Qwen I20 | Open (TODO WALLET-8) |
+| FIXME-ses-20261211-000258 | RESOLVED | sunset guard is presence-only, not crypto-verified | GOV-6 | Open (TODO GOV-6) |
+| FIXME-ses-20261211-000259 | RESOLVED | 90% migration check not implemented anywhere | GOV-16 | Open (TODO GOV-16) |
+| FIXME-ses-20261211-000264 | RESOLVED | JS signed_transaction serializer missing pq_signatures | BLOCKER-8, SDK-1 | Open (TODO BLOCKER-8) |
+| FIXME-ses-20261211-000265 | RESOLVED | Python Signed_Transaction.detail() missing pq_signatures | BLOCKER-9, SDK-2 | Open (TODO BLOCKER-9) |
+| FIXME-ses-20261211-000293 | RESOLVED | C++ wallet brainkey PQ derivation missing | WALLET-8, Qwen I20 | Open (TODO WALLET-8) |
+| FIXME-ses-20261211-000294 | RESOLVED | sunset guard checks fork time not deadline | GOV-6 | Open (TODO GOV-6) |
+| FIXME-ses-20261211-000295 | RESOLVED | state hash O(state) per block, anchor not verified | GOV-12 | Open (TODO GOV-12) |
+| FIXME-ses-20261211-000296 | RESOLVED | ECDSA canary JS double-hash vs C++/Python single-hash | BLOCKER-7 | Open (TODO BLOCKER-7) |
+| FIXME-ses-20261211-000297 | RESOLVED | last-PQ-family floor counts reserved tag 1 | GOV-5 | Open (TODO GOV-5) |
+| FIXME-ses-20261211-000298 | RESOLVED | BSIP-141 exit window hardcoded to fork+365d | GOV-11 | Open (TODO GOV-11) |
+| FIXME-ses-20261211-000299 | RESOLVED | bsip-index.json BSIP-141 gate maps to G2 not Fork 3 | GOV-22 | Open (TODO GOV-22) |
+| FIXME-ses-20261211-000300 | RESOLVED | JS BTSKEM prefix mapped to ML-DSA-87 tag 0 | WIRE-4 | Open (TODO WIRE-4) |
+| FIXME-ses-20261211-000301 | RESOLVED | BSIP-146 dual verifier default build lacks second backend | BLOCKER-4 | Open (TODO BLOCKER-4) |
+| FIXME-ses-20261211-000303 | RESOLVED | C++ pq_key.hpp pack tag||data vs JS/Python varint(length)||data | WIRE-1/WIRE-3 | Open (TODO WIRE-1, WIRE-3) |
+| FIXME-ses-20261211-000304 | RESOLVED | C++ pq_signature_type tag||key_ref(32)||sig vs JS/Python missing key_ref | — | Open |
+| FIXME-ses-20261211-000305 | RESOLVED | JS signed_transaction serializer missing pq_signatures field | BLOCKER-8, SDK-1 | Open (TODO BLOCKER-8) |
+| FIXME-ses-20261211-000306 | RESOLVED | JS pq_memo.js nonce encoded as decimal string | SDK-3 | Open (TODO SDK-3) |
+| FIXME-ses-20261211-000307 | RESOLVED | JS BTSKEM prefix mapped to ML-DSA-87 tag 0 | WIRE-4 | Open (TODO WIRE-4) |
+| FIXME-ses-20261211-000308 | RESOLVED | No CI configuration anywhere | SC-3 | Open (TODO SC-3) |
+| FIXME-ses-20261211-000309 | RESOLVED | No 90% migration tracking code | GOV-16 | Open (TODO GOV-16) |
+| FIXME-ses-20261211-000310-000314 | RESOLVED | dudect timing tests FAILED (p-value = 0) | BLOCKER-5, GLM AX-R22 | Open (TODO BLOCKER-5) |
+| FIXME-ses-20261212-000001 | RESOLVED | node.cpp hello_message/P2P changes incomplete — sed corrupts file | arena FRESH-01, GLM F7 | Open |
+| FIXME-ses-20261212-000002 | OPEN | P2P PQ session key derived but never used by record layer | — | Open |
+| FIXME-ses_d8e29e78-20261214-034500 | OPEN | Default transaction size cap cannot carry PQ transaction | GOV-11 | Open (TODO GOV-11) |
+| FIXME-ses_d8e29e78-20261214-052500 | RESOLVED (progressed) | Block serving format helpers no longer dead code; P2P reception still blocked | GOV-4 | Partially resolved |
+| FIXME-ses_d8e29e78-20261214-164500 | RESOLVED | Current-format block cannot represent absent PQ witness signature | — | Resolved (absent tag 0xFF added) |
+| FIXME-ses_d8e29e78-20261214-164500 | RESOLVED | P2P block reception does not choose a format | GOV-4 | Open (TODO GOV-4) |
+| FIXME-ses_d8e29e78-20261214-164500 | RESOLVED | Two sources of truth for "PQ active" | GOV-2 | Resolved (serialization_format_for_block consults is_pq_serialization_active()) |
+| FIXME-ses_d8e29e78-20261214-164500 | OPEN | Fork-switch store now keys by data.id() — format divergence hazard | — | Open |
+| FIXME-ses-20261216-100000 | RESOLVED (fc part) | fc submodule gitlink pins non-public commit | arena R0-CM-01, GLM AR9-001, Deepseek R8-AD-31 | CONTADICTED — artifact audit confirms fc pin still unreachable |
+| FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-033217 | RESOLVED | JS serializer load blockers fixed | WIRE-5 | Partially resolved (authority width split remains) |
+| FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-033217 | RESOLVED | JS PQ wire interop fixture/tooling stale | — | Open (JS/Python wire mismatches remain) |
+| FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-044500 | RESOLVED | JS legacy ECC paths broken after @noble/secp256k1 v3 migration | — | Not addressed by Round 3 |
+| FIXME-ses_d69748878ffeLtYOHbckHy6OON-20261221-044500 | OPEN | JS full-suite residual failures outside G28 scope | SC-3 | Open (nightly not green) |
+
+## Audit Coverage Matrix
+
+Skills audited per round (from `build/audit-round-N/`):
+
+| Skill | R0 | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R10 | R11 | R12 | R14 | R15 |
+|-------|----|----|----|----|----|----|----|----|----|-----|-----|-----|-----|-----|
+| compile-matrix-gate | ✓ | | ✓ | | | | | | ✓ | | ✓ | ✓ | | |
+| build-feasibility-audit | ✓ | | ✓ | | | | | | ✓ | | | ✓ | | |
+| code-elegance-audit | ✓ | ✓ | | | ✓ | ✓ | | | ✓ | | | | | |
+| side-channel-timing-audit | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | | | | | | | |
+| pqc-crypto-primitive-audit | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | | ✓ | | | ✓ | | |
+| pqc-protocol-variant-audit | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | | ✓ | ✓ | ✓ | ✓ | | |
+| pqc-js-sdk-audit | | ✓ | | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-python-sdk-audit | | | ✓ | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-memo-registry-audit | | ✓ | | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-p2p-transport-audit | | ✓ | | ✓ | ✓ | | | | ✓ | ✓ | ✓ | ✓ | | |
+| pqc-release-supply-chain | | ✓ | | ✓ | ✓ | ✓ | | | ✓ | | | ✓ | | |
+| pqc-wallet-v2-audit | | ✓ | | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-key-backup-recovery-audit | | ✓ | | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-cbom-inventory | | ✓ | | ✓ | ✓ | ✓ | | | ✓ | | | ✓ | | |
+| pqc-fee-economics | | ✓ | ✓ | | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-interop-matrix | | ✓ | | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| pqc-brainkey-derivation | | | | ✓ | ✓ | | | | ✓ | | | ✓ | | |
+| api-surface-audit | | | ✓ | ✓ | | | | ✓ | ✓ | | | ✓ | | |
+| consensus-determinism-audit | | | ✓ | ✓ | | | ✓ | | ✓ | ✓ | | ✓ | | |
+| crypto-agility-audit | | | ✓ | | ✓ | | | | ✓ | | | ✓ | | |
+| deliverable-alignment-audit | | | ✓ | | ✓ | | | | ✓ | | | ✓ | | |
+| hardfork-upgrade-safety-audit | | | ✓ | | | | | | ✓ | ✓ | | ✓ | | |
+| legacy-coexistence-invariance-audit | | | ✓ | ✓ | | | | | ✓ | | | ✓ | | |
+| bsip-readiness-review | | | ✓ | | ✓ | | | | ✓ | | | ✓ | | |
+| formal-verification-audit | | ✓ | | ✓ | ✓ | | ✓ | | ✓ | | | ✓ | | |
+| attack-tree-redteam-audit | | | ✓ | | ✓ | ✓ | | | ✓ | | | ✓ | | |
+| replay-soak-audit | | | ✓ | | ✓ | | | | ✓ | | | ✓ | | |
+| acceptance-criteria-audit | | | | | | | | ✓ | | | | ✓ | | |
+| audit-director | | | | | | | | ✓ | | | | ✓ | | |
+| production-readiness-gate | | | | | | | | ✓ | ✓ | | | ✓ | | |
+| requesting-code-review | | | | | | | | ✓ | | | | | | |
+| verification-before-completion | | | | | | | | ✓ | ✓ | | | | | |
+| protocol-claim-truthfulness-audit | | | | | | | | | ✓ | | | ✓ | | |
+| repair-foreign-interference-audit | | | | | | | | | ✓ | | | ✓ | | |
+| chain-data-retrievability-audit | | | | | | | | | ✓ | | | ✓ | | |
+| mechanism-interaction-matrix-audit | | | | | | | | | ✓ | | | ✓ | | |
+| novel-concept-audit | | | | | | | | | ✓ | | | ✓ | | |
+| parameter-sensitivity-audit | | | | | | | | | ✓ | | | ✓ | | |
+| pilot-coverage-audit | | | | | | | | | ✓ | | | ✓ | | |
+| pqc-blocksize-tps-audit | | ✓ | | | | | | | | | | ✓ | | |
+| cross-branch-merge-audit | | | ✓ | | | | | | ✓ | | | ✓ | | |
+| code-elegance-audit | ✓ | ✓ | | ✓ | | ✓ | | | ✓ | | | | | |
+| complexity-audit | | | | | | ✓ | | | ✓ | | | | | |
+| composability-interaction-audit | | | | | | ✓ | | | ✓ | | | | | |
+| cpp-code-quality-audit | | | | | | ✓ | | | ✓ | | | | | |
+
+**Rounds 9, 15:** Only SUMMARY/progress files (no per-skill JSONs) — skill-level coverage not available.
+**Round 14:** All 49 skills audited (full coverage per `AGGREGATE.json`).
+
+## Unresolved contradictions between reviews
+
+| Defect | Qwen Review 3 claim | Nemotron/GLM/Deepseek claim | Status |
+|--------|-------------------|---------------------------|--------|
+| D0-D12 resolution | RESOLVED | Open Critical defects | Contested — trust Nemotron/GLM/Deepseek |
+| Hybrid digest implemented | RESOLVED (Qwen C4) | Dead code, inline path differs (Nemotron BLOCKER-3, GLM F4) | Contested |
+| Dual verifier complete | Not explicitly claimed | Fail-open, warn-only, same-OpenSSL-family (Nemotron BLOCKER-4, GLM AX-R7) | Contested |
+| fc submodule published | Not claimed | Pin unreachable, litepresence/bitshares-fc returns 404 (arena R0-CM-01, GLM AR9-001) | Contested |
+
+## How to use this index
+
+1. **Start at a review finding** → follow to `TODO.md` item → find `build/audit-round-N/` evidence → see fix commit
+2. **Start at an audit round** → find corresponding reviews → see if they agree or contradict
+3. **Start at a `TODO.md` item** → find all reviews that mention it → see the evidence trail
+4. **Check the Unresolved contradictions table** before treating any finding as settled
+
+## Source of truth hierarchy
+
+When review findings conflict:
+
+1. `build/audit-round-N/*.json` with `auditor_model` and recorded baselines (machine-readable, verifiable)
+2. Source code at `file:line` cited in the review (directly verifiable)
+3. Review consensus (2+ independent reviewers agree)
+4. Single-reviewer claims without executable evidence (treat as hypothesis)
+
 ## Maintenance
 
 Update this index when:
