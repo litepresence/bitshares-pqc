@@ -576,6 +576,16 @@ Round 3 audits found 715 of 745 TODO checkboxes marked `[x]` were paper closures
 6. **No checkbox without a test.** If an acceptance criterion (AX-x) exists for the item, the test must run and pass before the box is checked. Source inspection alone is insufficient.
 7. **Audit evidence carries `auditor_model`.** Every skill JSON in `build/audit-round-N/` must carry the exact model string per AGENTS.md §11, and baselines (`git rev-parse HEAD`) must be recorded before and after each round.
 
+### Commits ≠ Correctness (binding)
+
+Round 3 audits found that commit activity does not equal correct implementation. Individual primitives passed KATs, but cross-repo wire compatibility (memo layout, signature encoding, authority widths) was never verified end-to-end. Governance latches, emergency sunset, format serving, and migration deadlines were claimed as done but contain omission bypasses, macro-only gates, and sliding grace periods. Every agent must follow these rules:
+
+1. **Integration trumps unit.** A passing unit test on a primitive does not certify cross-repo interop. JS, Python, and core must produce byte-identical wire output for every shared construction (SLH-DSA keys/signatures, memo envelopes, authority widths, PQ signature envelopes). Verify with golden fixtures, not source inspection alone.
+2. **Broadcast ≠ construction.** Constructing a PQ signature or memo in an SDK does not mean it reaches the wire. Verify that PQ signatures are actually serialized into the broadcast payload and received by the node — not just that the SDK method returns without error.
+3. **Governance gates are code, not assumptions.** One-way latches, emergency sunset, format serving, and migration deadlines must be tested as executable code paths (omission bypasses, two-proposal races, sliding grace periods, macro-only gates). Do not assume they work because they were "designed" to work.
+4. **Source inspection is not a test.** Grepping for a symbol or reading a function body does not prove it runs correctly at runtime. Build, run, and assert behavior against real inputs before marking anything complete.
+5. **No cosmetic commits.** Changing test names, reformatting, or adding comments does not fix a defect. A fix must change the behavior under test — verify by reverting the fix and confirming the test fails.
+
 ### Escalation Path
 1. Skill checklists → `build/audit-round-N/<skill>.json`
 2. Dispatcher compiles findings → synthesizes repair TODOs
@@ -583,4 +593,4 @@ Round 3 audits found 715 of 745 TODO checkboxes marked `[x]` were paper closures
 4. Gate G1 must pass before mainnet activation (see AGENTS.md §10)
 
 ---
-*Last updated: 2026-12-25. Added TODO.md Verification Discipline section; update this section when processes change.*
+*Last updated: 2026-12-25. Added Commits ≠ Correctness section; update this section when processes change.*
