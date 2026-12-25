@@ -179,9 +179,29 @@ workspace/
 │       └── superpowers/                            # superpowers working specs
 │           ├── plans/                              # implementation plans (2026-12-*)
 │           └── specs/                              # design specs (wp-js-pq*-design.md)
-├── reviews/                                       # Source comparison documents (read-only)
-│   ├── Comparison Spec vs Pi314.md                # Rank 6: A1 (pi314x adoption)
-│   └── Comparison Spec vs Core Pull 2869.md       # Rank 5: A2 (PR #2869 adoption)
+├── INDEX.md                                       # Cross-reference index: reviews/ ↔ build/audit-round-N/ ↔ TODO.md items
+├── reviews/                                       # Source comparison documents (read-only) — external model reviews
+│   ├── INDEX.md                                   # Optional: per-review index (if created)
+│   ├── Comparison Spec vs Core Pull 2869.md       # Rank 5: A2 (PR #2869 adoption) — Qwen4-Max
+│   ├── Comparison Spec vs Pi314.md                # Rank 6: A1 (pi314x adoption) — Qwen4-Max
+│   ├── GLM Review 1.md                            # Deepening pass F1-F19 — GLM
+│   ├── GLM-5.3 Review 3.md                        # Round 10 JSON — GLM-5.3 (76 Critical / 149 Important / 97 Minor)
+│   ├── Nemotron_120B_Review_3.md                  # Round 3 self-audit — nemotron-3.5-super-vl-120b-a12b (7 Critical defects)
+│   ├── Qwen Review 1.md                           # C1-C11, I1-I19 — qwen3.7-max
+│   ├── Qwen Review 2.md                           # Second pass — qwen (broadcast stripping, key_id mismatch)
+│   ├── Qwen Review 3.md                           # Phase status D0-D13 — claude-opus-4-6
+│   ├── Grok Review 3.md                           # E2E wiring audit — Grok (6 seams, TODO honesty audit)
+│   ├── Deepseek Review 1.json                     # CORE-01..09, PY-01..03, JS-01..03 — not-exposed-in-session
+│   ├── Deepseek Review 2.md                       # PQC-AUD-001..004 — claude-sonnet-4-5
+│   ├── Deepseek Review 3.md                       # NO_GO, blocker topology, TODO truthfulness — claude-sonnet-4-5
+│   ├── gpt-6_Review 3.md                          # Intake/triage — GPT-6 (not an audit, no repo access)
+│   ├── Arena Review 1.json                        # 130 findings — arena-agent (no model string — §11 non-compliant)
+│   ├── arena-agent_ Review 3.md                   # FRESH-01..12, TODO truthfulness — arena-agent
+│   ├── AUDIT_SUMMARY_20261218_ca6c5d2.json        # Round 0-3 summary — nemotron-3-ultra-550b-a55b
+│   ├── GLM-5.3_Max_SUMMARY.json                   # Round 9 MAX master summary — zgo/glm-5.3 (65 findings)
+│   ├── FOLLOWUP_WIRING_FINDINGS Review 3.md       # FRESH-09..12 — source trace follow-up
+│   ├── END_TO_END_WIRING_TRACE Review 3.md        # E2E wiring trace — source trace
+│   └── TODO_VERIFICATION Review 3.md              # TODO.md truthfulness audit — source audit
 ├── repos/                                         # acquired upstream copies (read-only reference)
 │   ├── bitshares-core/                            # github.com/bitshares/bitshares-core (vendors fc, graphene)
 │   │   ├── libraries/fc/                          # cryptographic core (submodule: bitshares-fc)
