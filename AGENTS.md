@@ -564,6 +564,18 @@ Build overhead is a major time sink across 3 repos × C++ backends × test suite
 - **Funding = Zero** — all audits internal via skills
 - **Network is live, value-bearing** — every consensus change is irreversible
 
+### TODO.md Verification Discipline (binding)
+
+Round 3 audits found 715 of 745 TODO checkboxes marked `[x]` were paper closures: claimed passing tests never reproduced, deferred items marked complete, duplicate same-ID entries with contradictory statuses, and stale references to non-existent files and audit rounds. Every agent must follow these rules when checking or unchecking TODO items:
+
+1. **Every `[x]` requires evidence.** A checked item must cite: repo + commit SHA, exact command run, exit code, dated log or artifact hash, test name, and at least one relevant negative assertion. "Verified in audit round 0" without a file:line citation is not evidence.
+2. **Deferment is never completion.** If an item's text contains `DEFERRED`, `NOT_COVERED`, `qualified`, `documented as`, or `pending`, the item is still open. Check the box only when the original requirement is fully met.
+3. **No duplicate same-ID entries.** One canonical status record per finding ID: `OPEN`, `IMPLEMENTED_UNVERIFIED`, `VERIFIED`, or `DEFERRED`. Do not append a new checked closure with the same ID as an open item without reconciling the original.
+4. **No stale references.** Submodule pins must be reachable from upstream. CI workflow paths must exist. Test expectations must not be placeholders (e.g., all-zero `expected_hex`). Audit round directories must contain the JSON they are cited from.
+5. **Every reopened item cites its contradiction.** When reopening a previously checked item, cite the specific review finding (reviewer, finding ID, file:line) that contradicts the prior claim.
+6. **No checkbox without a test.** If an acceptance criterion (AX-x) exists for the item, the test must run and pass before the box is checked. Source inspection alone is insufficient.
+7. **Audit evidence carries `auditor_model`.** Every skill JSON in `build/audit-round-N/` must carry the exact model string per AGENTS.md §11, and baselines (`git rev-parse HEAD`) must be recorded before and after each round.
+
 ### Escalation Path
 1. Skill checklists → `build/audit-round-N/<skill>.json`
 2. Dispatcher compiles findings → synthesizes repair TODOs
@@ -571,4 +583,4 @@ Build overhead is a major time sink across 3 repos × C++ backends × test suite
 4. Gate G1 must pass before mainnet activation (see AGENTS.md §10)
 
 ---
-*Last updated: 2026-12-13. Update this section when processes change.*
+*Last updated: 2026-12-25. Added TODO.md Verification Discipline section; update this section when processes change.*
