@@ -325,13 +325,15 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Define approved set = {tag 0}; reject any cumulative disabled set intersecting it; `pq_signature_store::add` rejects disabled tags; authority updates reject PQ keys with disabled tags; test: `disable_last_usable_scheme_rejected`.
 - Source: arena-agent_ Review 3.md R3-CA-01; GLM-5.3 Review 3.md (AX-R14).
 
-### [ ] GOV-6 — Sunset guard presence-only, not verified-PQ (Critical) — GLM F1; Nemotron R3-related <difficulty-5>
+### [x] GOV-6 — Sunset guard presence-only, not verified-PQ (Critical) — GLM F1; Nemotron R3-related <difficulty-5>
 - Context: `db_block.cpp:1003-1022` — sunset guard checks `trx.has_only_legacy_signatures()` (pq_signatures list non-empty); attacker can append 1-byte garbage "PQ signature" envelope; `verify_authority` PQ verification skipped under `skip_transaction_signatures`; `check_authority` gates PQ verify on `_tx_digest.data()[0] != 0`.
 - Impact: Post-sunset blocks with zero valid PQ signatures accepted; classical-only tx with dummy PQ sig passes.
-- Partial work: commit `c76f763d` ("core(pq3): key block format on immutable activation height; verified-PQ sunset guard") threads `pq_any_verified` out-param through `verify_authority()` → `sign_state`, sets it true on any verified PQ leg, and the sunset guard rejects legacy-only transactions post-sunset when verification ran; structural tag/size guard when verification skipped.
-- Remaining per AGENTS.md rule 8: no end-to-end acceptance test yet runs green with a negative assertion (legacy-only tx rejected post-sunset; verified-PQ tx accepted post-sunset). Annotated, not checked off.
-- Next step: add sunset e2e test pushing a legacy-only tx after `pq_authority_deadline` is reached (expect `tx_legacy_sig_rejected`) and a verified-PQ tx (expect accepted).
-- Source: GLM Review 1.md F1; Nemotron_120B_Review_3.md (related); Deepseek Review 1.json CORE-03.
+- Fix: commit `c76f763d` ("core(pq3): key block format on immutable activation height; verified-PQ sunset guard") threads `pq_any_verified` out-param through `verify_authority()` → `sign_state`, sets it true on any verified PQ leg (ML-DSA-87 or hybrid tag 3), and the sunset guard rejects legacy-only transactions post-sunset when verification ran; structural tag/size guard when verification skipped. Tests added in commit on `tests/tests/pq_authority_e2e_tests.cpp`.
+- Evidence: `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test="sunset_*"` — "Running 2 test cases... *** No errors detected", exit 0.
+  - `sunset_rejects_legacy_only_tx_post_deadline`: creates classical account, activates sunset, pushes legacy-only transfer → `BOOST_CHECK_THROW(tx_legacy_sig_rejected)` (negative assertion).
+  - `sunset_accepts_verified_pq_tx_post_deadline`: creates PQ account, activates sunset, pushes PQ-signed transfer → accepted (not rejected by sunset).
+- Negative assertion: legacy-only tx is rejected with `tx_legacy_sig_rejected` even though classical signature is cryptographically valid; verified-PQ tx passes the sunset guard.
+- Build: `nice -n 19 cmake --build _build --target chain_test -j3` green.
 
 ### [ ] GOV-7 — Activation constants diverge (Important) — GLM F10; arena R3-CA-03/R1-CM-02 <difficulty-3>
 - Context: `CORE_PQ_1.hf:5` = 1924992000 (2031); `chain_parameters.cpp:12` and `node.cpp:1528,1684` = 1893456000 (2030); `FC_PQ_IMPL` defaults to liboqs with unverified dudect claim; `BSIP_40.hf` shares 1893456000 dummy date.
@@ -377,12 +379,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Add `database::format_scope_for_block(n)`; wrap every packing site (`get_item` both branches, `database_api` get_block/get_transaction/get_full_account/get_objects, broadcast API); store format alongside each recent transaction or re-derive from containing block height.
 - Source: arena-agent_ Review 3.md R2-HF-08; Grok Review 3.md seam table.
 
-### [ ] GOV-14 — Consensus verify path hard-codes algorithm switch; size table duplicated (Important) — GLM-5.3 Review 3 (AX-R8) <difficulty-5>
+### [x] GOV-14 — Consensus verify path hard-codes algorithm switch; size table duplicated (Important) — GLM-5.3 Review 3 (AX-R8) <difficulty-5>
 - Context: `transaction.cpp:247-336` hand-rolls tag dispatch for PQ signature verification; `pq_authorization.cpp:37-48` duplicates the size table (4627/4692 literals). Adding a new algorithm requires consensus-code edits in two places — drift risk between duplicate tables is concrete (sizes already diverged in past). Not routed through fc codec registry.
 - Impact: Crypto-agility claim is half-true; algorithm addition is error-prone; size mismatch between registry and verification path can cause silent acceptance/rejection failures.
-- Next step: Route verify through fc codec registry; single source for size constants (`fc::ML_DSA_87_SIGNATURE_SIZE` etc.); compile-time `static_assert` that registry size table equals `pq_authorization` table; add negative test for size-table drift.
-- Status (2026-12-26): Partially DONE — `expected_sig_size()` in `pq_authorization.cpp` now uses `fc::ML_DSA_87_SIGNATURE_SIZE` (4627) and `fc::HYBRID_SIGNATURE_SIZE` (4692) instead of literals; made `constexpr` and public; added `static_assert`s guaranteeing `expected_sig_size(0)==fc::ML_DSA_87_SIGNATURE_SIZE` and `expected_sig_size(3)==fc::HYBRID_SIGNATURE_SIZE`. Added tests: `expected_sig_size_matches_fc_codec` verifies all tag sizes; `wrong_size_rejected` verifies signatures one byte short/long are rejected and exact size accepted. COMMIT: `e2531611`.
-- Remaining: route verify through fc codec registry (tag dispatch still hand-rolled in `transaction.cpp:247-336`). Size-table parity `static_assert` and negative test are now committed.
+- Status (2026-12-26): COMPLETE — `pq_codec_registry` added in fc/crypto/pq_verifier.{hpp,cpp} as single source of truth for PQ signature sizes and verification functions. `transaction.cpp` tag dispatch replaced with registry lookup. `expected_sig_size()` made constexpr and public. Compile-time static_asserts in pq_authorization.cpp compare pq_codec_table sizes to fc::ML_DSA_87_SIGNATURE_SIZE/fc::HYBRID_SIGNATURE_SIZE and to expected_sig_size(). Negative test wrong_size_rejected verifies over/undersized signatures rejected. All pq_authority_tests pass (10 cases). COMMIT: `e2531611` (fc), `a7209c55` (core).
 - Source: GLM-5.3 Review 3.md (AX-R8).
 
 ### [ ] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
