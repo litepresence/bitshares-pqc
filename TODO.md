@@ -93,6 +93,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Memo encryption keys are treated as a trusted anchor in the threat model, but an attacker with the account's ACTIVE key (cheaper, more phishable) can silently rotate the registry to their own key and intercept future memos without `account_migrate_pq`.
 - Next step: Require OWNER authority (or dedicated authority) for `pq_memo_key` changes; make registry append-only with rotation only through `account_migrate_pq`; add test: account_update signed with active-only key attempting to set `pq_memo_key` must fail.
 - Source: GLM-5.3 Review 3.md (AX-R11); arena-agent_ Review 3.md FRESH-09 (related memo layout).
+- Evidence (partial): commit `6aa2c5ab` added the `account_update` memo-key custody guard (rejects set/clear/rotate of `pq_memo_key` via active authority) in `account_evaluator.cpp`; `pq_migration_tests` 5/5 and `pq_address_auth_tests` 7/7 remain green. The dedicated "active-only set `pq_memo_key` must fail" test is in G11-owned `pq_*` tests and not yet written; registry-atomic rotation needs G1/G2 dispatcher assignment. Item stays `[ ]`.
 
 ### [ ] BLOCKER-11 — Entropy floor unenforced in pinned fc (Critical) — GLM AX-R21 <difficulty-5>
 - Context: `bitshares-fc-pin/src/crypto/argon2id.cpp:127-146` — `argon2id_hash` never calls `entropy_meets_floor`; estimator accepts `'aaaaaaaaaaaaa'`; fork fix `54ae4b3` not in pin `a177b5a`; C++ wallet unlock/set_password use light tier only (high tier 256 MiB defined but never selected).
@@ -309,6 +310,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Emergency sunset flips serialization but has zero effect on legacy tx acceptance; sunset bypass.
 - Next step: Record emergency-sunset activation time/block once (like `pq_activation_block_num`) and compute `effective_deadline = recorded_time + maintenance_interval`; or require explicit deadline when setting emergency flag; test: `emergency_sunset_grace_expires_and_rejects_legacy`.
 - Source: arena-agent_ Review 3.md GOV-04; GLM-5.3 Review 3.md.
+- Evidence (partial): commit `a0b7c714` added the evaluator invariant rejecting `pq_emergency_sunset=true` without `pq_authority_deadline > 0` in `committee_member_evaluator.cpp`, plus test `emergency_sunset_requires_deadline` in `governance_invariant_tests.cpp` (5/5 green, exit 0). The block-level expiry test `emergency_sunset_grace_expires_and_rejects_legacy` needs G3/`db_block.cpp` (recorded activation time + `sunset_reached`), so item stays `[ ]`.
 
 ### [ ] GOV-4 — Activation height settable by committee / serving misclassification (Critical) — arena GOV-02/GOV-03/SRV-01; Qwen C2 <difficulty-6>
 - Context: `db_block.cpp:92-113` — `serialization_format_for_block` with `activation==0` returns `block_num > head_block_num() ? current : legacy` (moving boundary); time-floor path marks blocks current but they later classify as legacy → fetch/unpack from wrong offset → serving/fork-switch/restart break. `pq_activation_block_num` committee-settable; proposal may set any value → past height reclassifies historical blocks; future height while active produces legacy block that `validate_block_header` rejects → chain halt.
@@ -339,6 +341,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Co-signer dropped silently; account remains classically spendable after "migration"; after sunset classical legs rejected and funds strand.
 - Next step: Read `acnt->owner`/`acnt->active`; refuse when current authority has non-empty `address_auths` && !`migrate_address_auths` (`pq_migration_address_auths_present`); verify each current address maps to replacement key via derived-address containment; separate owner/active replacement sets; `pq_address_keys` accepting `pq_public_key_type`; weight preservation per authority; test on real account fixture.
 - Source: arena-agent_ Review 3.md R3-KR-01/R3-KR-02; GLM Review 1.md F12; TODO.md BLOCKER-6.
+- Evidence (partial): commit `6aa2c5ab` added zero-weight `address_keys` rejection in both owner and active `migrate_address_auths` branches of `account_evaluator.cpp::do_evaluate`; `pq_migration_tests` 5/5 green. Full per-key current-state correspondence and separate owner/active replacement lists remain (blocked on F2/G1 dispatcher assignment). Item stays `[ ]`.
 
 ### [ ] GOV-9 — Witness PQ registration optional / no post-activation floor (Critical) — Nemotron AR9-009; arena R3-KR-related; Qwen I12 <difficulty-5>
 - Context: Witness without PQ signing key continues scheduled after activation; `update_active_witnesses` refill takes top `min_witness_count` by votes regardless of PQ status (re-admits just-descheduled non-PQ witnesses); no PQ witness floor enforced.

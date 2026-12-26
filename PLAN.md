@@ -159,6 +159,7 @@
 - `pq_migration_percent` has no upper bound check; `pq_signature_data_fee` can brick all PQ txs; `maximum_signature_data_size=0` means unlimited; `pq_exit_window_seconds=0` strands blinded funds.
 
 **Acceptance:** evaluator test with threshold carried by key+address auths; final authority `!is_impossible()` re-checked after rewrite; zero-weight rejected; latch-cannot-clear tests; block-level budget enforced; PQ fee charged; full fee table; migration stats use account balance value.
+**Evidence (partial):** commit `a0b7c714` implemented GOV-3 emergency-sunset-deadline invariant + `emergency_sunset_requires_deadline` test (`governance_invariant_tests` 5/5, exit 0). Commit `6aa2c5ab` implemented N1 (BLOCKER-10 memo-key custody guard) and N5 (GOV-8 zero-weight `address_keys` rejection); `pq_migration_tests` 5/5 and `pq_address_auth_tests` 7/7 green. Remaining acceptance not met: block-level budget, PQ fee charged, full fee table, migration-stats-by-account-value (GOV-16), pending-state carry-forward (GOV-1, F1), approved scheme floor (GOV-5, F3), atomic migration (GOV-15, F2), witness refill (GOV-9, F5). Group stays open; no TODO/PLAN checkbox set.
 **Re-audit:** `pqc-key-backup-recovery-audit`, `consensus-determinism-audit`, `crypto-agility-audit`, `pqc-fee-economics`.
 
 ---

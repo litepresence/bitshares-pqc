@@ -596,6 +596,8 @@ Round 3 audits found 715 of 745 TODO checkboxes marked `[x]` were paper closures
 6. **No checkbox without a test.** If an acceptance criterion (AX-x) exists for the item, the test must run and pass before the box is checked. Source inspection alone is insufficient.
 7. **Audit evidence carries `auditor_model`.** Every skill JSON in `build/audit-round-N/` must carry the exact model string per AGENTS.md §11, and baselines (`git rev-parse HEAD`) must be recorded before and after each round.
 
+8. **Commit SHA without completion is not a checkmark.** If a commit exists for a TODO/PLAN item but the item's full acceptance criteria (all tests, negative assertions, cross-repo verification) are not met, annotate the item with the commit SHA(s) and what remains — do NOT change `[ ]` to `[x]`. A commit is evidence of partial work, not evidence of completion. Annotation without checking is the correct, honest state when frontier or cross-group dependencies block full closure.
+
 ### Commits ≠ Correctness (binding)
 
 Round 3 audits found that commit activity does not equal correct implementation. Individual primitives passed KATs, but cross-repo wire compatibility (memo layout, signature encoding, authority widths) was never verified end-to-end. Governance latches, emergency sunset, format serving, and migration deadlines were claimed as done but contain omission bypasses, macro-only gates, and sliding grace periods. Every agent must follow these rules:
