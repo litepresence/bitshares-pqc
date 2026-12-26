@@ -32,7 +32,7 @@ echo ""
 if [[ ! -x "${TEST_BIN}" ]]; then
     echo "Building all_tests..."
     cmake -S "${CORE_DIR}" -B "${BUILD_DIR}"
-    cmake --build "${BUILD_DIR}" -j3 --target all_tests
+    nice -n 19 cmake --build "${BUILD_DIR}" -j3 --target all_tests
 fi
 
 #-----------------------------------------------------------------------------
