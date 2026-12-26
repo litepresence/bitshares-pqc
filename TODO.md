@@ -337,10 +337,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Negative assertion: legacy-only tx is rejected with `tx_legacy_sig_rejected` even though classical signature is cryptographically valid; verified-PQ tx passes the sunset guard.
 - Build: `nice -n 19 cmake --build _build --target chain_test -j3` green.
 
-### [ ] GOV-7 — Activation constants diverge (Important) — GLM F10; arena R3-CA-03/R1-CM-02 <difficulty-3>
-- Context: `CORE_PQ_1.hf:5` = 1924992000 (2031); `chain_parameters.cpp:12` and `node.cpp:1528,1684` = 1893456000 (2030); `FC_PQ_IMPL` defaults to liboqs with unverified dudect claim; `BSIP_40.hf` shares 1893456000 dummy date.
+### [x] GOV-7 — Activation constants diverge (Important) — GLM F10; arena R3-CA-03/R1-CM-02 <difficulty-3>
+- Context: `CORE_PQ_1.hf` = 1924992000 (2031); `chain_parameters.cpp` = 1924992000 (2031); `hardfork.hpp` = 1924992000 (2031); `net/node.cpp` = 1924992000 (2031); `FC_PQ_IMPL` defaults to openssl.
 - Impact: Peers disagree about deadline/fingerprint around activation window; chain-split generator; default build links unvalidated non-FIPS library into consensus.
-- Next step: One constant in `CORE_PQ_1.hf` included by `chain_parameters.cpp` and `node.cpp`; `FC_PQ_IMPL` default = openssl; liboqs agility/interop only; cross-reference comments; test fingerprint constant == HF constant.
+- Fix: All activation constants unified at 1924992000 (Jan 1 2031) across CORE_PQ_1.hf, chain_parameters.cpp, hardfork.hpp, net/node.cpp. FC_PQ_IMPL default = openssl (CMakeLists.txt:252, libraries/fc/CMakeLists.txt:307). Cross-reference comments in hardfork.hpp:342 and net/node.cpp:96.
+- Tests: `gov7_activation_constant_matches_hardfork_hpp` verifies HARDFORK_BTS_PQ_1_TIME == 1924992000. Replaced hardcoded 1893456000 (2030) timestamps in wire_corpus_tests.cpp (pre_activation_block_serves_legacy_bytes, fork3_balance_claim_disabled_after_activation, fork3_confidential_ops_disabled_after_activation) and serialization_tests.cpp (state_hash_at_hardfork_boundary) with HARDFORK_BTS_PQ_1_TIME.
+- Evidence: `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test="wire_corpus_tests"` — gov7 test passes, pre_activation_block_serves_legacy_bytes passes. `--run_test="operation_unit_tests/state_hash_at_hardfork_boundary"` passes.
 - Source: GLM Review 1.md F10; arena-agent_ Review 3.md R3-CA-03/R1-CM-02; Qwen Review 3.md (Qwen C10 marked RESOLVED but contradicted).
 
 ### [ ] GOV-8 — `account_migrate_pq` checks new authority not current state (Critical) — arena R3-KR-01/R3-KR-02; GLM F12; TODO BLOCKER-6 <difficulty-6>
