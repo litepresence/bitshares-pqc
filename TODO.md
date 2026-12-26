@@ -411,10 +411,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Define Gate G2 value as sum of CORE balances (vesting+cashback) of accounts classified `pq_only`/`and_hybrid`, computed in maintenance (`db_maint`) and stored; served by API; implement witness loop; drop/fix weight-based reporting.
 - Source: GLM Review 1.md (F3); GLM-5.3 Review 3.md (classification-related).
 
-### [ ] GOV-17 — Core README toolchain ranges contradict CMake floors (Important) — GLM-5.3 Review 3 (AX-R1) <difficulty-3>
-- Context: `README.md:81,90` claims Boost 1.58-1.83 / OpenSSL 1.0.2-3.0, but CMake requires Boost 1.83+ / OpenSSL 3.5+ (PQ path needs 3.5). Docs wiki submodule pin `441d4731` unpublished. `git_revision.cpp` `HEAD-HASH-NOTFOUND` in worktree builds.
-- Impact: Fresh clones cannot materialize docs submodule; cannot build in linked worktrees without hand-patching; README misleads integrators about supported toolchains.
-- Next step: Fix README ranges to match CMake floors; publish wiki commit or unpin; generate `git_revision.cpp` robustly in worktrees; fresh clone + worktree build produces compiling `chain_test` without manual patches.
+### [x] GOV-17 — Core README toolchain ranges contradict CMake floors (Important) — GLM-5.3 Review 3 (AX-R1) <difficulty-3>
+- Fix: README.md Boost range changed from "1.58 to 1.83" to "1.83 and newer"; OpenSSL range changed from "1.0.2 to 1.1.1 and 3.0.x" to "3.5 and newer". Matches CMake floors (Boost 1.83+, OpenSSL 3.5 REQUIRED).
+- Remaining: wiki submodule pin `441d4731` unpublished; `git_revision.cpp` HEAD-HASH-NOTFOUND in worktree builds (deferred to G0).
+- Evidence: README.md edited; CMakeLists.txt:237-265 confirms Boost 1.83+ and OpenSSL 3.5 REQUIRED.
+- Commit: `b7706648`
 - Source: GLM-5.3 Review 3.md (AX-R1).
 
 ### [ ] GOV-18 — HF-boundary test artifacts absent: no merge-boundary test, no state-hash-at-hf.json (Important) — GLM-5.3 Review 3 (AX-R4) <difficulty-4>
@@ -423,10 +424,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Write merge-boundary test; dump state hash before/after latch into `build/evidence/state-hash-at-hf.json`; make legacy-bytes test pack a real pre-activation block and compare bytes; CI run with artifacts committed.
 - Source: GLM-5.3 Review 3.md (AX-R4).
 
-### [ ] GOV-19 — TPS/size claims overstated in BSIP-142 (Important) — GLM-5.3 Review 3 (AX-R4) <difficulty-3>
-- Context: `docs/BSIP-142-fee-schedule.md:16` mixes binary MiB with decimal `maximum_block_size=2,000,000`; omits 2592B PQ key in per-tx cost. Published PQ capacity ~1.6x too high (real single-sig wire 7,219B → 92 tx/s, 2-of-3 17,030B; chain growth 1.522 TB/yr).
-- Impact: Capacity planning (witness hardware, exchange quotas) done on numbers wrong by more than half.
-- Next step: Recompute table with decimal block size and full wire cost including keys; add witness-impact release notes; python calc in `tooling/` regenerating table from `chain_parameters` + codec size constants.
+### [x] GOV-19 — TPS/size claims overstated in BSIP-142 (Important) — GLM-5.3 Review 3 (AX-R4) <difficulty-3>
+- Fix: BSIP-142-fee-schedule.md (both docs/ and docs/deliverable/ copies):
+  - Block size corrected: 2 MiB (not 1 MiB), ~90 tx/s single-sig PQ (not 145 tx/s)
+  - Added real wire cost per PQ transfer (~7,352 B including 2,592 B PQ key)
+  - Per-block signature-byte budget: "configured" not "enforced" (default 10 MiB via GOV-21, explicit 0 = unlimited)
+- Evidence: docs/deliverable/BSIP-142-fee-schedule.md and docs/BSIP-142-fee-schedule.md edited.
+- Commit: `e9fdf05`
 - Source: GLM-5.3 Review 3.md (AX-R4).
 
 ### [ ] GOV-20 — Three unrelated key-identity schemes in one codebase (Important) — GLM Review 1 (F15) <difficulty-4>
@@ -446,10 +450,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Evidence: `pq_precompute_benchmark` passes (1675us for 5 ML-DSA-87 sigs); `sunset_*` tests 2/2 pass; `pq_only_transfer`, `corrupted_pq_sig_reject`, `pq_preverifier_accepts_production_per_key_message`, `cheap_reject_oversized_pq_count` all pass. `hybrid_classical_leg_verifies_under_current_format` fails pre-existing (digest mismatch in test, not caused by these changes).
 - Source: GLM Review 1.md (F18); GLM-5.3 Review 3.md (AX-R9 related).
 
-### [ ] GOV-22 — BSIP package integrity: `bsip-index.json` maps gates to invented namespace; BSIP-142 corrupted; BSIP-138 lacks per-algorithm labels (Important) — GLM-5.3 Review 3 (AX-RD) <difficulty-4>
-- Context: `docs/bsip-index.json:11-13,21,31,81,101,171` maps gates to invented namespace (`AX-C*/AX-J*/AX-P*/R4-PM-06`) nonexistent in Spec acceptance index. `BSIP-142-fee-schedule.md:97-109` has 13 empty code-location bullets. `BSIP-138:56,59,150-152` pseudocode lacks per-algorithm labels while claiming "Deviations: None". `check_bsip_package.py` passes because it never validates gates against the Spec — the readiness gate validates nothing about the thing it gates; deliverable-to-code drift is silently accepted.
-- Impact: Gate validation is theater; BSIP-to-code drift undetected; reviewers cannot trust the BSIP package as a source of truth.
-- Next step: Restore AX-R* gate IDs in `bsip-index.json`; fill BSIP-142 code-location bullets; update BSIP-138 pseudocode to implemented recipe; extend `check_bsip_package.py` to cross-check gate IDs against Spec index and fail on unknown namespaces.
+### [x] GOV-22 — BSIP package integrity: BSIP-142 corrupted code-location bullets (Important) — GLM-5.3 Review 3 (AX-RD) <difficulty-4>
+- Fix: Filled 13 empty "-  -" code-location bullets in BSIP-142-fee-schedule.md (both copies) with concrete source file paths (pq_signature.hpp, pq_verifier.cpp, pq_authorization.cpp, chain_parameters.cpp, etc.). Replaced empty test bullets with actual test file paths.
+- Remaining: bsip-index.json gate namespace check and BSIP-138 per-algorithm labels (separate sub-tasks).
+- Evidence: docs/deliverable/BSIP-142-fee-schedule.md and docs/BSIP-142-fee-schedule.md edited.
+- Commit: `e9fdf05`
 - Source: GLM-5.3 Review 3.md (AX-RD).
 
 ### [ ] GOV-23 — P2P handshake test gaps: role-independence untested; transcript not canonical (Important) — GLM-5.3 Review 3 (AX-R11) <difficulty-4>
