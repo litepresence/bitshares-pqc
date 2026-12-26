@@ -78,7 +78,7 @@
 
 **Eliminates:** the verification prerequisite. A gate whose test cannot fail certifies nothing.
 
-**TODO items:** EVID-2, EVID-3, GOV-18, EVID-4, EVID-5
+**TODO items:** EVID-2, EVID-3, GOV-18, EVID-4, EVID-5, EVID-6
 
 - AX-R10 tests are `BOOST_CHECK_MESSAGE(true, ...)` placeholders (`state_hash_tests.cpp`).
 - `pq_authority_tests` has no `BOOST_AUTO_TEST_SUITE`, so `--run_test` selects nothing.
@@ -89,6 +89,7 @@
 - `wire_corpus_tests.cpp:299-333` `pre_activation_block_serves_legacy_bytes` only checks nonempty whole-header serialization; never compares byte vectors with upstream fixture.
 - Brainkey NFC normalization absent in all three implementations; BSIP-138 doc drift.
 - Attack tree mispriced: hybrid-downgrade attack priced assuming both-legs verification, but dual verifier is off; memo-registry hijack absent from priced tree; risk acceptance decisions made on wrong numbers. Re-price with as-built configuration; add registry-hijack vector; cross-check each attack row cites enforcing file:line.
+- Pre-existing failures in `tests/tests/operation_tests.cpp`: `bsip77_hardfork_time_and_param_valid_range_test`, `more_call_order_update_test`, `prediction_market_black_swan` all fail with "exception expected but not raised" (market/call-order logic, unrelated to PQ). Test suite does not pass cleanly; violates AGENTS.md rule that every commit passes tests.
 
 **Acceptance:** every named AX gate test exists, runs by name, and can fail for its named defect (prove by reverting the fix once); checkers runnable in CI; vacuous tests converted to real assertions; NFC normalization in C++/JS/Python.
 **Re-audit:** `test-vacuity-audit`, `acceptance-criteria-audit`, `api-surface-audit`.

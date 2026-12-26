@@ -500,6 +500,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Re-price with as-built configuration; add registry-hijack vector; note dependency on dual verifier being on; cross-check each attack row cites enforcing file:line.
 - Source: GLM-5.3 Review 3.md (AX-R19); arena-agent_ Review 3.md (attack tree).
 
+### [ ] EVID-6 — Pre-existing test failures in operation_tests.cpp (Critical) — discovered during G1 WIRE-6 work <difficulty-4>
+- Context: `tests/tests/operation_tests.cpp` has three test cases that fail with "exception expected but not raised": `bsip77_hardfork_time_and_param_valid_range_test` (line 1250), `more_call_order_update_test` (line 1500), `prediction_market_black_swan` (line 2248). All are market/call-order logic failures unrelated to PQ wire-format changes. Discovered during G1 WIRE-6 `operator<` fix verification (full `operation_tests` run shows 3 failures; `operation_unit_tests` and `public_key_type_operator_less_uses_address_order` pass).
+- Impact: Test suite does not pass cleanly; blocks AGENTS.md rule that every commit compiles and passes the test suite. Pre-existing failures are not exempt — any file touched during work must compile cleanly and pass tests.
+- Next step: Investigate why expected exceptions are not raised in the three market/call-order test cases; fix or update assertions so the suite passes; run full `operation_tests` to confirm zero failures.
+- Source: Verified by direct test run on `bitshares-core @ c1ed21b0` with `_build_g08`; failures reproduce independent of G1 changes.
+
 ---
 
 ## PHASE H — External / governance conditions (cannot close by code alone)
