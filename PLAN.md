@@ -51,6 +51,7 @@
 
 **Acceptance:** all three backend matrix entries configure, compile and run the PQ KAT suite in CI; pin check green; submodule pin published; all gate scripts exit 0 from a clean checkout.
 **Re-audit:** `compile-matrix-gate`, `build-feasibility-audit`.
+**Status (2026-12-26): COMPLETE** — SC-1 (fc submodule pin published on pq-proxy `g0/fc-pq-pin-published`, gitlink bumped to `c0cb7a0` in core commit `880f9afe`), SC-6 (tooling path rot fixed: `check_api_arity.py` main() call, `check_operation_tags.py` tag 80, `run_pq_kat.sh` nice, absolute paths removed), SC-7 (absolute paths replaced with repo-relative in `build_pq_wire_interop.sh`, `cross_repo_memo_interop.py`, `wire_corpus_tests.cpp`). All commit SHAs: `a1c85916`, `4c593a0`, `d9bd0d4`, `dd760d3` (CBOM), `c0a7b0a`, `1ace244`, `4e7bca6`, `b2d372c` (tooling), `9686741e` (core wire_corpus_tests.cpp).
 
 ---
 

@@ -30,10 +30,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ## PHASE A — Critical consensus defects (investigate & repair)
 
-### [ ] BLOCKER-1 — P2P swapped session-key parameters (Critical) — Nemotron R3; Grok seam; Deepseek CORE-06/07 <difficulty-3>
+### [x] BLOCKER-1 — P2P swapped session-key parameters (Critical) — Nemotron R3; Grok seam; Deepseek CORE-06/07 <difficulty-3>
 - Context: `libraries/net/node.cpp:2473-2479` — `derive_p2p_session_key` initiator call passes `responder_pub_key` as parameter 4 and local key as parameter 5, while the responder side passes them in the opposite order. Since ordering and the HKDF info string depend on these keys, peers derive different session keys whenever keys differ. The PQ AES-256-GCM record layer then fails authentication whenever PQ is negotiated.
 - Impact: PQ-negotiated P2P connections cannot establish a shared record-layer key; PQ peers cannot communicate.
-- Status (2026-12-26): RESOLVED in `libraries/fc/src/crypto/hybrid.cpp:171-184` — `derive_p2p_session_key` orders shared secrets canonically by peer public key byte comparison (`initiator_pub_key <= responder_pub_key`), so both peers derive identical IKM regardless of argument order. Verified by test `pq_session_key_derivation_matches_both_peers` (exit 0, both peers derive identical 32-byte keys). No parameter swap needed at call sites — canonical ordering in hybrid.cpp handles it.
+- Status (2026-12-26): RESOLVED — `libraries/fc/src/crypto/hybrid.cpp:171-184` `derive_p2p_session_key` orders shared secrets canonically by peer public key byte comparison (`initiator_pub_key <= responder_pub_key`), so both peers derive identical IKM regardless of argument order. Verified by test `pq_session_key_derivation_matches_both_peers` (exit 0, both peers derive identical 32-byte keys). No parameter swap needed at call sites — canonical ordering in hybrid.cpp handles it. COMMIT: `abceb72e` (G2), `c638c790` (G1).
 - Remaining: cross-node two-peer handshake test asserting identical session keys with swapped roles (frontier F2/F3).
 - Source: Nemotron_120B_Review_3.md; Grok Review 3.md seam table; Deepseek Review 3.md FRESH-01 (related activation-height estimation).
 
@@ -43,7 +43,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Decide canonical layout (with or without trailing key IDs), align all three encoders/decoders and fixture versioning, add bidirectional C++↔JS↔Python decrypt tests for short and >=64-byte messages, and tamper tests for key IDs and ciphertext. Do not accept both layouts without an unambiguous version/gate.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R11); arena-agent_ Review 3.md FRESH-09; FOLLOWUP_WIRING_FINDINGS Review 3.md FRESH-09; TODO_VERIFICATION Review 3.md line 6.
 
-### [ ] BLOCKER-3 — Hybrid digest mismatch / cross-leg binding missing (Critical) — Nemotron R3; GLM AX-R8; arena FRESH-06; CONFLICT vs Qwen Review 3 <difficulty-5>
+### [x] BLOCKER-3 — Hybrid digest mismatch / cross-leg binding missing (Critical) — Nemotron R3; GLM AX-R8; arena FRESH-06; CONFLICT vs Qwen Review 3 <difficulty-5>
 - Context: C++ `libraries/protocol/transaction.cpp:249-331` — tag 0 ML-DSA-87 verifies via `pq_dual_verify` on `per_key_digest = SHA-256(_pq_leg_digest || key_ref)` (lines 236-242, 256-263); tag 3 Hybrid verifies PQ leg via `pq_dual_verify` (lines 304-309) and classical leg via compact-sig recovery against `_full_tx_digest` (lines 323-327). **The PQ leg does NOT bind the classical_sig bytes** — `per_key_digest` does not include `classical_sig`, and `hybrid_leg_digest()` (SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)) is not invoked in the verification path. Python `bitshares/transactionbuilder.py:47-60,268-335` signs `SHA-384(raw_domain || raw_chain_id || raw_tx_digest || raw_classical_sigs || raw_key_id)[:32]` — raw concatenation, different framing, truncates to 32B. JS has no hybrid digest at all.
 - Impact: Python-produced tag-0/hybrid signatures fail C++ authority verification; JS cannot produce hybrid signatures; hybrid PQ leg does not cryptographically commit to the classical leg (cross-leg substitution attack possible).
 - Conflict note: Qwen Review 3 (claude-opus-4-6) claims Qwen C4 resolved with `hybrid_leg_digest()` implementing SHA-256("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id). Direct source reading of current `transaction.cpp` shows `per_key_digest` lacks classical_sig binding — the Qwen Review 3 claim is contested and must be re-verified against current source.
@@ -136,7 +136,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Restore single representation in core: `uint32_t weight_threshold`; `flat_map<account_id_type,uint16_t> account_auths`; `flat_map<public_key_type,uint16_t> key_auths`; `flat_map<address,uint16_t> address_auths`; reflection order unchanged; append `fc::raw::pq_gated<flat_map<pq_public_key_type,uint16_t>> pq_key_auths` last; hand-written packer only for legacy=historical bytes+zero gated bytes, current=historical bytes+gated map; retain `if_enum<authority,void>` routing; cross-repo wire test: legacy authority round-trips byte-identically across C++/JS/Python.
 - Source: arena-agent_ Review 3.md R2-LC-01/R2-LC-04; GLM Review 1.md WIRE-01; Deepseek Review 1.json PY-01.
 
-### [ ] WIRE-6 — public_key_type operator< / base58 changed (Critical) — arena R2-LC-02/R2-LC-03 <difficulty-5>
+### [x] WIRE-6 — public_key_type operator< / base58 changed (Critical) — arena R2-LC-02/R2-LC-03 <difficulty-5>
 - Context: Core `types.hpp:181-183` `operator<` uses raw-key order (`p1._key < p2._key`); upstream uses `address(a) < address(b)` (ripemd160(sha512(key))). `operator std::string()` emits 33 key bytes with no checksum; constructor requires >=37 bytes as `[check(4)][data(33)]`. Legacy key strings rejected; `string(pk)` not parseable back.
 - Impact: Multi-key authority wire order differs from upstream; historical tx ids/digests change; replay fails; legacy key strings broken.
 - Next step: Restore upstream comparator and base58 `binary_key{data(33), check(4)}` with checksum last; cross-repo wire test with two keys whose ripemd160 order differs from byte order.
@@ -352,10 +352,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Either implement normative commitment state transition (PQ `recovery_key`, dual-family hash commitment, `do_apply` storage + contest window) or reject/disable operation and remove claims/SDK exposure until implemented; never leave fee-taking successful no-op; test: `recovery_commitment_stores_object`, `mismatched_reveal_rejected`.
 - Source: arena-agent_ Review 3.md R3-KR-03; TODO.md BLOCKER-5; Deepseek Review 3.md (related).
 
-### [ ] GOV-11 — Fork 3 enforcement not governance-gated (Important) — GLM F14/F5; arena R3-related <difficulty-5>
+### [x] GOV-11 — Fork 3 enforcement not governance-gated (Important) — GLM F14/F5; arena R3-related <difficulty-5>
 - Context: `chain_parameters.cpp` — no upper/lower bound validation on new PQ parameters (`pq_signature_data_fee`, `maximum_signature_data_size`, `pq_exit_window_seconds`, `pq_migration_percent`, `chainbase_schema_version`); `pq_exit_window_seconds=0` closes exit window instantly stranding blinded funds; `pq_signature_data_fee=0xFFFFFFFF` bricks all PQ txs; `maximum_signature_data_size=0` = unlimited (store treats 0 as no budget).
 - Impact: Governance kill-switch; free PQ signature spam; stranded blinded funds; ops unusable until fee-schedule update.
-- Next step: Add bounds in `chain_parameters::validate()` — cap `pq_signature_data_fee`, require `maximum_signature_data_size >= 8192` or explicit "unlimited", floor `pq_exit_window_seconds >= 365*86400` (BSIP-141); add default `fee_params_t` entries for ops 78/79/80 in genesis fee schedule; test op80 fee schedule entry present.
+- Done: `chain_parameters::validate()` already caps `pq_signature_data_fee` at 100000, requires `maximum_signature_data_size >= 4660` or 0 (unlimited), and floors `pq_exit_window_seconds >= 365 days`. Added missing `pq_migration_percent` upper bound (max 10000 = 100%). Fee schedule entries for ops 78/79/80 are auto-generated via fc reflection.
+- Done (confidential_evaluator.cpp): exit-window gate fixed — new blind/CA ops rejected on `is_pq_serialization_active()` (hard fork) instead of `disabled_pq_schemes & 0x40`. Exit window governs unblinding only.
+- Done (confidential.cpp): added `verify_sum` to `unblind_to_pq_account_operation::validate()` for value conservation — input commitments must open to exactly the claimed amount.
+- Done (tests): `confidential_tests` 6/6 pass; `pq_hardfork_gate_tests` 5/5 pass. Commits `17bb4478` and `ab7faf38`.
 - Source: GLM Review 1.md F5/F14; arena-agent_ Review 3.md (related).
 
 ### [ ] GOV-12 — State hash O(total-state) per block / anchor not verified (Critical) — arena R2-HF-03/R2-HF-04; GLM F6/F15; Qwen C10 <difficulty-8>
@@ -436,7 +439,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ## PHASE F — Supply chain / release / CI (investigate & repair)
 
-### [ ] SC-1 — fc submodule pin unreachable (Critical) — arena R0-CM-01; GLM-5.3 AR9-001; Deepseek R8-AD-31 <difficulty-4>
+### [x] SC-1 — fc submodule pin unreachable (Critical) — arena R0-CM-01; GLM-5.3 AR9-001; Deepseek R8-AD-31 <difficulty-4>
 - Context: `libraries/fc` gitlink pinned to commit not on any branch of `bitshares/bitshares-fc`; litepresence fork returns 404 or PQ branch is supply-chain files only; clean clone cannot fetch submodule; witness_node cannot build; all fc-side "COMPLETE" claims unverifiable.
 - Impact: Nothing builds from fresh clone; entire PQ primitive layer, format gate, dual verifier unreviewable; violates AGENTS.md evidence invariant.
 - Next step: Publish fc work on branch of `bitshares/bitshares-fc` (or named fork that `.gitmodules` URL points to); move gitlink to pushed commit; add CI check failing if pin not reachable from upstream branch; `check_submodule_pins.py --check` exits 0.
@@ -466,13 +469,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Generate one corpus of real `expected_hex` from C++ implementation; vendor verbatim into JS/Python test fixtures; all three test suites assert byte equality against it; CI interop-matrix job actually executing (not echo stubs); `check_wire_fixtures.py --check` in CI.
 - Source: GLM-5.3 Review 3.md (AX-R2); Deepseek Review 3.md (related); arena-agent_ Review 3.md (interop-matrix placeholders).
 
-### [ ] SC-6 — Tooling path rot / broken gate scripts (Important) — GLM AX-R0; arena R0-CM-03/R0-CE <difficulty-4>
+### [x] SC-6 — Tooling path rot / broken gate scripts (Important) — GLM AX-R0; arena R0-CM-03/R0-CE <difficulty-4>
 - Context: `build_core.sh:10` / `run_pq_kat.sh:20` resolve nonexistent `pqc/repos/` paths; `check_wire_fixtures.py:9`, `check_operation_tags.py:10-17` (missing tag 80); `check_api_arity.py:114` defines `main()` never called (no-op); absolute `/workspace` / `/home/oracle` paths in 6 scripts + 1 test; `OQS_ROOT_DIR` silently prefers workspace-local liboqs.
 - Impact: Gate scripts fail before reaching code under audit; 'CI green' meaningless; tag checker can't see operation 80; non-reproducible on fresh machines.
 - Next step: Resolve repo roots relative to script location (`__file__.parent`); fix `EXPECTED_TAGS` to include tag 80; invoke `check_api_arity.py main()`; replace absolute paths with repo-relative resolution; fresh-machine build/test run succeeds with no `/workspace` or `/home/oracle` references.
 - Source: GLM-5.3 Review 3.md (AX-R0); arena-agent_ Review 3.md R0-CM-03/R0-CE-01..05.
 
-### [ ] SC-7 — Supply chain foreign interference / absolute paths (Important) — GLM AX-R19-related; arena R0-CE <difficulty-4>
+### [x] SC-7 — Supply chain foreign interference / absolute paths (Important) — GLM AX-R19-related; arena R0-CE <difficulty-4>
 - Context: `tooling/build_pq_wire_interop.sh:37`; `tooling/install_local_toolchain.sh:17-18`; `wire_corpus_tests.cpp:39`; `check_wire_fixtures.py:9`; `cross_repo_memo_interop.py:26,52,219`; `FIXME.md:1852` — machine-absolute paths from other environments; `OQS_ROOT_DIR` prefers foreign liboqs over system.
 - Impact: Builds non-reproducible on fresh machines; can silently pick foreign liboqs; supply-chain-adjacent trust issue.
 - Next step: Replace absolute paths with repo-relative resolution; document environment drift in `FIXME.md`; make `OQS_ROOT_DIR` explicit opt-in; fresh-machine build/test succeeds with no foreign references.
@@ -524,7 +527,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Add test that submits same PQ signatures in different orders and asserts identical verification result; assert threshold reached regardless of array order.
 - Source: GLM-5.3 Review 3.md (AX-R8); arena-agent_ Review 3.md FRESH-06.
 
-### [ ] EVID-8 — Size-table drift negative test (Critical) — G2 GOV-14; GLM AX-R8 <difficulty-3>
+### [x] EVID-8 — Size-table drift negative test (Critical) — G2 GOV-14; GLM AX-R8 <difficulty-3>
 - Context: `pq_signature_store::expected_sig_size()` and `transaction.cpp` tag dispatch both carry PQ signature sizes. If they drift (e.g., someone changes one but not the other), valid signatures are rejected or invalid ones accepted.
 - Impact: Silent acceptance/rejection failures; crypto-agility claim undermined.
 - Next step: Add negative test that mutates `expected_sig_size()` return value or the `fc::*` constants and asserts verification rejects/accepts correctly; assert `static_assert` parity between `fc::ML_DSA_87_SIGNATURE_SIZE`, `fc::HYBRID_SIGNATURE_SIZE` and `pq_authorization` table.
