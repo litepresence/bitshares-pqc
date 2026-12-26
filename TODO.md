@@ -47,6 +47,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Python-produced tag-0/hybrid signatures fail C++ authority verification; JS cannot produce hybrid signatures; hybrid PQ leg does not cryptographically commit to the classical leg (cross-leg substitution attack possible).
 - Conflict note: Qwen Review 3 (claude-opus-4-6) claims Qwen C4 resolved with `hybrid_leg_digest()` implementing SHA-256("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id). Direct source reading of current `transaction.cpp` shows `per_key_digest` lacks classical_sig binding — the Qwen Review 3 claim is contested and must be re-verified against current source.
 - Next step: Pin one canonical hybrid digest construction (recommend SHA-384 over `"BTS-PQ-HYBRID/v1" || chain_id(32) || tx_digest(32) || classical_sig(65) || key_id(32)`), bind classical_sig into the PQ digest in C++, implement identically in JS/Python, add cross-repo golden vector, verify Python signature accepted by C++ `verify_authority`.
+- Status (2026-12-26): C++ side DONE — `pq_signature_store::hybrid_leg_digest()` canonicalized to `SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)` using `fc::sha256` params; `transaction.cpp` tag-3 case now calls `hybrid_leg_digest()` instead of inline nested construction; `chain_id` threaded through `sign_state`/`verify_authority()`; `sig_digest()` made public; all call sites updated (`proposal_object.cpp`, `database_api.cpp`, `minimize_required_signatures`). `pq_authority_tests` (8 cases incl. hybrid leg binding, tampered leg rejection, and-hybrid both-legs) pass. COMMIT: `abceb72e`.
+- Remaining (JS/Python SDKs — G9/G10 scope, one-repo-per-branch): implement canonical hybrid digest in `bitshares-js` and `python-bitshares`; add cross-repo golden vector; verify Python signature accepted by C++ `verify_authority`.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R8); arena-agent_ Review 3.md FRESH-06.
 
 ### [ ] BLOCKER-4 — Dual verifier not enforced / fail-open (Critical) — Nemotron R3; GLM AX-R7; arena FRESH-07/FRESH-11 <difficulty-5>
@@ -163,13 +165,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] SDK-1 — JS cannot PQ-sign at all (Critical) — Nemotron R3; GLM AX-RJ; arena FRESH-08; Deepseek JS-02/JS-03 <difficulty-6>
 - Context: `lib/chain/src/TransactionBuilder.js:924-941` — `add_signer` accepts `PublicKeyVariant` but `sign()` sends all signer entries through classical `Signature.signBuffer`; no hybrid envelope builder; `mldsa87Sign` exports only ML-DSA-87 sign; PQ add_signer route at least misleading, likely fails.
 - Impact: JS user adding a PQ key gets a silently classical-signed transaction; account then fails PQ authority verification; silent downgrade worse than an error.
-- Next step: Implement PQ signing path (ML-DSA-87 via existing `pq.js` primitive) and hybrid tag-3 envelope builder; fail loudly when a PQ signer cannot be PQ-signed; test: TransactionBuilder with PQ signer emits `pq_signatures` containing 4627B ML-DSA-87 signature and no 65B classical fallback for that key.
+- Next step: Implement PQ signing path (ML-DSA-87 via existing `pq.js` primitive) and hybrid tag-3 envelope builder using the canonical hybrid digest pinned in C++ (`SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)`, matching `pq_signature_store::hybrid_leg_digest()`); fail loudly when a PQ signer cannot be PQ-signed; test: TransactionBuilder with PQ signer emits `pq_signatures` containing 4627B ML-DSA-87 signature and no 65B classical fallback for that key; verify against core-produced digest.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-RJ); arena-agent_ Review 3.md FRESH-08; Deepseek Review 1.json JS-02/JS-03.
 
 ### [ ] SDK-2 — Python signs PQ over wrong digest (Critical) — Nemotron R3; GLM AX-RP; arena FRESH-06 <difficulty-5>
 - Context: `bitshares/transactionbuilder.py:300-334` — Python signs tag-0 ML-DSA with `SHA-384(raw domain||chain||tx id||classical signatures||key id)[:32]`; C++ tag-0 authority checks `SHA-256(fc_pack(SHA-256(fc_pack(domain)||fc_pack(chain)||fc_pack(tx digest)))||fc_pack(key id))`. Different algorithm/framing; Python signatures cannot satisfy this verifier.
 - Impact: 100% signature rejection for Python PQ signers even after broadcast stripping fixed.
-- Next step: Port core's exact per-key digest construction (`transaction.cpp:235-243` / `:289-301`) into `transactionbuilder.py`; golden test against core-produced signature pair both directions.
+- Next step: Port core's exact per-key digest construction (`transaction.cpp:235-243`) and hybrid canonical digest (`SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)`, matching `pq_signature_store::hybrid_leg_digest()` pinned in `abceb72e`) into `transactionbuilder.py`; golden test against core-produced signature pair both directions; verify Python signature accepted by C++ `verify_authority`.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-RP); arena-agent_ Review 3.md FRESH-06.
 
 ### [ ] SDK-3 — Python Memo lacks pq_ciphertext / nonce as decimal string (Critical) — Qwen C5; Deepseek PY-02; arena R4-W2-04 <difficulty-4>
@@ -364,6 +366,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Context: `transaction.cpp:247-336` hand-rolls tag dispatch for PQ signature verification; `pq_authorization.cpp:37-48` duplicates the size table (4627/4692 literals). Adding a new algorithm requires consensus-code edits in two places — drift risk between duplicate tables is concrete (sizes already diverged in past). Not routed through fc codec registry.
 - Impact: Crypto-agility claim is half-true; algorithm addition is error-prone; size mismatch between registry and verification path can cause silent acceptance/rejection failures.
 - Next step: Route verify through fc codec registry; single source for size constants (`fc::ML_DSA_87_SIGNATURE_SIZE` etc.); compile-time `static_assert` that registry size table equals `pq_authorization` table; add negative test for size-table drift.
+- Status (2026-12-26): Partially DONE — `expected_sig_size()` in `pq_authorization.cpp` now uses `fc::ML_DSA_87_SIGNATURE_SIZE` (4627) and `fc::HYBRID_SIGNATURE_SIZE` (4692) instead of literals; added `static_assert`s guaranteeing `fc::ML_DSA_87_SIGNATURE_SIZE == 4627` and `fc::HYBRID_SIGNATURE_SIZE == 4692`. COMMIT: `abceb72e`.
+- Remaining: route verify through fc codec registry (tag dispatch still hand-rolled in `transaction.cpp`); add compile-time `static_assert` comparing registry size table to `pq_authorization` table; add negative test for size-table drift (G11 test-harness scope — `tests/tests/pq_*`).
 - Source: GLM-5.3 Review 3.md (AX-R8).
 
 ### [ ] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
@@ -505,6 +509,24 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Test suite does not pass cleanly; blocks AGENTS.md rule that every commit compiles and passes the test suite. Pre-existing failures are not exempt — any file touched during work must compile cleanly and pass tests.
 - Next step: Investigate why expected exceptions are not raised in the three market/call-order test cases; fix or update assertions so the suite passes; run full `operation_tests` to confirm zero failures.
 - Source: Verified by direct test run on `bitshares-core @ c1ed21b0` with `_build_g08`; failures reproduce independent of G1 changes.
+
+### [ ] EVID-7 — Shuffle test for pq_signatures order-dependence (Critical) — G2 BLOCKER-3; GLM AX-R8; arena FRESH-06 <difficulty-4>
+- Context: Verification is order-dependent on the `pq_signatures` array; no shuffle test exists. An implementation that iterates signatures in array order could accept a transaction whose PQ weight depends on ordering, or reject a valid one when signatures are reordered.
+- Impact: Consensus nondeterminism — same transaction, different signature order, different validity outcome.
+- Next step: Add test that submits same PQ signatures in different orders and asserts identical verification result; assert threshold reached regardless of array order.
+- Source: GLM-5.3 Review 3.md (AX-R8); arena-agent_ Review 3.md FRESH-06.
+
+### [ ] EVID-8 — Size-table drift negative test (Critical) — G2 GOV-14; GLM AX-R8 <difficulty-3>
+- Context: `pq_signature_store::expected_sig_size()` and `transaction.cpp` tag dispatch both carry PQ signature sizes. If they drift (e.g., someone changes one but not the other), valid signatures are rejected or invalid ones accepted.
+- Impact: Silent acceptance/rejection failures; crypto-agility claim undermined.
+- Next step: Add negative test that mutates `expected_sig_size()` return value or the `fc::*` constants and asserts verification rejects/accepts correctly; assert `static_assert` parity between `fc::ML_DSA_87_SIGNATURE_SIZE`, `fc::HYBRID_SIGNATURE_SIZE` and `pq_authorization` table.
+- Source: GLM-5.3 Review 3.md (AX-R8).
+
+### [ ] EVID-9 — Cross-repo golden wire vector for PQ digest (Critical) — G2 BLOCKER-3; G9/G10; GLM AX-R2 <difficulty-4>
+- Context: Core/JS/Python each implement PQ digest differently. No shared golden vector exists to prove byte-identical signing/verification across repos.
+- Impact: Cross-repo interop unverifiable; every codec change breaks cross-language compatibility silently.
+- Next step: Generate one golden vector set from C++ `signed_transaction` + `hybrid_leg_digest()` (tag 0 ML-DSA-87 and tag 3 Hybrid); vendor verbatim into JS/Python test fixtures; all three test suites assert byte equality; CI interop-matrix job executes against them.
+- Source: GLM-5.3 Review 3.md (AX-R2); arena-agent_ Review 3.md (interop-matrix placeholders).
 
 ---
 
