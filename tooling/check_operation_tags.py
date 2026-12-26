@@ -13,7 +13,8 @@ OPS_HPP = REPO_ROOT / "repos" / "bitshares-core" / "libraries" / "protocol" / "i
 FROZEN_TAGS = set(range(0, 78))  # tags 0-77 are frozen
 EXPECTED_TAGS = {
     78: "unblind_to_pq_account_operation",
-    79: "account_migrate_pq_operation"
+    79: "account_migrate_pq_operation",
+    80: "recovery_commitment_operation",
 }
 
 
@@ -98,7 +99,7 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"operation-tags check OK: {len(cpp_tags)} tags (0-77 frozen, 78-79 new)")
+    print(f"operation-tags check OK: {len(cpp_tags)} tags (0-77 frozen, 78-80 new)")
     return 0
 
 
