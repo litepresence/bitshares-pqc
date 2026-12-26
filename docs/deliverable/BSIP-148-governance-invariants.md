@@ -66,10 +66,10 @@ The following are still allowed:
 
 ### Enforcement Point
 
-All invariants are checked in:
-`committee_member_evaluator::validate_pq_governance_change(const chain_parameters& next, const chain_parameters& current, bool after_sunset)`
+All invariants are checked inline in:
+`committee_member_evaluator::do_evaluate(const committee_member_update_global_parameters_operation& o)`
 
-This function is called by `committee_member_evaluator::do_evaluate()` before applying any parameter update.
+The one-way latch checks (Invariants 1-3) and the stranded-funds scan (Invariant 4) are performed in `do_evaluate()` before any parameter update is applied, at `repos/bitshares-core/libraries/chain/committee_member_evaluator.cpp:76-182`.
 
 ## Backward Compatibility
 
@@ -95,7 +95,7 @@ This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Task
 ### Code locations
 
 - `chain_parameters::ext` — `disabled_pq_schemes` bitmask and `pq_emergency_sunset` one-way latch
-- `validate_pq_governance_change()` — rejects disabling last PQ family or clearing the sunset latch
+- `committee_member_evaluator::do_evaluate()` — rejects disabling last PQ family or clearing the sunset latch (lines 76-182)
 - `committee_member_update_global_parameters_evaluator` — enforces one-way latch on `pq_emergency_sunset`
 
 ## Copyright

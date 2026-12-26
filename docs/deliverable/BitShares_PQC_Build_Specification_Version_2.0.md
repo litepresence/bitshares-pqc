@@ -1160,7 +1160,7 @@ An authority is the clearest case. Field order is threshold, `key_auths`, `addre
 
 Legacy authority, one secp256k1 key at weight 1, encoded in legacy format:
 ```
-01                      weight_threshold = 1
+01 00 00 00              weight_threshold = 1 (uint32 LE)
 01                      key_auths count = 1
 <33 bytes>              the secp256k1 key
 01                      its weight
@@ -1170,13 +1170,13 @@ Legacy authority, one secp256k1 key at weight 1, encoded in legacy format:
 
 The same authority encoded in current format, with no PQ keys:
 ```
-01 01 <33 bytes> 01 00   the legacy bytes above
+01 00 00 00 01 <33 bytes> 01 00   the legacy bytes above
 00                       pq_key_auths count = 0
 ```
 
 The same authority in current format, with one ML-DSA-87 key at weight 1:
 ```
-01 01 <33 bytes> 01 00   the legacy bytes above
+01 00 00 00 01 <33 bytes> 01 00   the legacy bytes above
 01                       pq_key_auths count = 1
 00                       pq algorithm tag 0, ML-DSA-87
 <2592 bytes>             the ML-DSA-87 public key
@@ -2240,13 +2240,13 @@ Legacy authority, one secp256k1 key at weight 1, encoded in legacy format:
 
 The same authority encoded in current format, with no PQ keys:
 ```
-01 01 <33 bytes> 01 00   the legacy bytes above
+01 00 00 00 01 <33 bytes> 01 00   the legacy bytes above
 00                       pq_key_auths count = 0
 ```
 
 The same authority in current format, with one ML-DSA-87 key at weight 1:
 ```
-01 01 <33 bytes> 01 00   the legacy bytes above
+01 00 00 00 01 <33 bytes> 01 00   the legacy bytes above
 01                       pq_key_auths count = 1
 00                       pq algorithm tag 0, ML-DSA-87
 <2592 bytes>             the ML-DSA-87 public key
