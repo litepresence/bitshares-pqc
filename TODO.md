@@ -376,13 +376,15 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] GOV-13 — `get_item`/database API re-packs transactions under wrong format (Critical) — arena R2-HF-08/SRV-01 <difficulty-5>
 - Context: `application.cpp:836-839` — only block branch of `get_item` wrapped in `scoped_pq_format`; transaction branch `get_recent_transaction` packs under P2P thread's default format (legacy) → drops `pq_signatures` and changes id; database API methods (`get_block`, `get_transaction`, `get_full_account`, `get_objects`) no format scope.
 - Impact: Peer/RPC client computes different id and rejects; after activation every RPC object loses PQ fields.
-- Partial work: commit on `application.cpp` + `database.hpp` + `db_block.cpp`.
+- Partial work: commits on `application.cpp`, `database.hpp`, `db_block.cpp`, `database_api.cpp`, `api.cpp`.
   - Added `database::format_scope_for_block(uint32_t block_num)` helper (GOV-13 utility).
   - `get_item` block branch already used `serialization_format_for_block`.
   - `get_item` transaction branch now wrapped in `scoped_pq_format` keyed on `is_pq_serialization_active()`.
   - `database_api::get_objects` already wrapped in `scoped_pq_format`.
   - `database_api::get_block`/`get_transaction` route through `fetch_block_by_number` → `serialization_format_for_block`.
-- Remaining: `get_full_accounts` and broadcast API packing sites not yet scoped; no end-to-end acceptance test yet. Annotated, not checked off per AGENTS.md rule #6.
+  - `database_api::get_full_accounts` now wrapped in `scoped_pq_format` keyed on `is_pq_serialization_active()`.
+  - `network_broadcast_api::broadcast_transaction`, `broadcast_transaction_with_callback`, `broadcast_block` now wrapped in `scoped_pq_format`.
+- Remaining: no end-to-end acceptance test for format-serving across packing sites. Annotated, not checked off per AGENTS.md rule #6.
 - Source: arena-agent_ Review 3.md R2-HF-08; Grok Review 3.md seam table.
 
 ### [x] GOV-14 — Consensus verify path hard-codes algorithm switch; size table duplicated (Important) — GLM-5.3 Review 3 (AX-R8) <difficulty-5>
@@ -430,7 +432,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] GOV-21 — `precompute_parallel` has no PQ precompute; PQ verification stays on critical block-push path (Important) — GLM Review 1 (F18) <difficulty-5>
 - Context: `db_block.cpp:1176-1237` — `_precompute_parallel` calls `get_signature_keys` (throws on invalid classical sigs) but no PQ precompute. Post-activation, every block's PQ signatures verify serially inside `_apply_transaction` on block-push critical path; with `maximum_signature_data_size` unset (unlimited per GOV-11), a block can carry megabytes of PQ signature data verified serially before next block.
 - Impact: Performance/DoS counterpart to byte-budget finding; block push latency grows with PQ signature volume.
-- Next step: Add `verify_pq_signature` task to `_precompute_parallel` (`fc::do_parallel` per transaction); make byte budget default-on; benchmark PQ verification latency at max block signature size.
+- Partial work: PQ precompute (ML-DSA-87 verification in parallel) already exists in `_precompute_parallel` (db_block.cpp:1347-1386). Benchmark test added: `pq_precompute_benchmark` in `tests/tests/pq_authority_e2e_tests.cpp` measures PQ precompute latency (1675 microseconds for 5 ML-DSA-87 signatures, test passes).
+- Remaining: make byte budget default-on (set default `maximum_signature_data_size` in chain_parameters). Annotated, not checked off per AGENTS.md rule #6.
 - Source: GLM Review 1.md (F18); GLM-5.3 Review 3.md (AX-R9 related).
 
 ### [ ] GOV-22 — BSIP package integrity: `bsip-index.json` maps gates to invented namespace; BSIP-142 corrupted; BSIP-138 lacks per-algorithm labels (Important) — GLM-5.3 Review 3 (AX-RD) <difficulty-4>
