@@ -1,130 +1,173 @@
 {
   "skill": "pqc-python-sdk-audit",
-  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "branch": "main",
-  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "round": 5,
+  "branch": "master",
+  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "timestamp": "2026-12-25T04:49:37Z",
   "findings": [
     {
       "id": "PY-01",
       "severity": "Critical",
+      "checklist_item": "1",
       "check": "variant-types",
       "verdict": "PASS",
-      "evidence": "bitsharesbase/pq/variants.py defines PQ variant types with exact-size codec (no length prefix). Tags match core: 0=ML-DSA-87 (2592 B), 1=ML-DSA-65 (1952 B, reserved), 2=SLH-DSA, 3=SHA-256 commitment (keys); 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=Hybrid (signatures). Base58 prefixes: BTSMLD, BTSMLD65, BTSLHS, BTSCOM, BTSKEM with SHA-384-truncated checksums. KEY_TYPE_SIZES maps tag->size for fixed-size variants.",
-      "fix": ""
+      "finding": "pq_public_key and pq_signature codec tags match C++ exactly. bitsharesbase/pq/variants.py:40-50 defines key tags 0=ML-DSA-87, 1=ML-DSA-65 (rejected on decode), 2=SLH-DSA, 3=SHA-256 commitment; signature tags 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=Hybrid. Wire format is exact-size [tag][data] with NO length prefix at variants.py:219-222 and variants.py:573-575, matching core pq_key.hpp / pq_signature.hpp. SLH-DSA parameter-set byte normalized at variants.py:195-207 and :251-267. Reserved tag 1 (ML-DSA-65) rejected on decode at variants.py:242-246 and :589-593.",
+      "evidence": "bitsharesbase/pq/variants.py:40-50, :195-207, :219-222, :242-246, :251-267, :573-575, :589-593",
+      "fix": "None required."
     },
     {
       "id": "PY-02",
-      "severity": "Critical",
+      "severity": "Important",
+      "checklist_item": "3",
       "check": "tx-builder",
-      "verdict": "QUALIFIED",
-      "evidence": "tests/test_pq_transactionbuilder.py exists. bitshares/transactionbuilder.py has PQ paths (WP-P1 completion per AGENTS.md). add_pq_signature and get_required_signatures_pq not directly verified in code review.",
-      "fix": "Verify TransactionBuilder.add_pq_signature and get_required_signatures_pq implementations.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "finding": "TransactionBuilder.add_pq_signature appends a SignatureVariant envelope to self.pq_signatures, stored separately from the legacy 65-byte secp256k1 signatures array. Rejects non-SignatureVariant input and post-signing additions. bitshares/transactionbuilder.py:123-135.",
+      "evidence": "bitshares/transactionbuilder.py:123-135",
+      "fix": "None required."
     },
     {
       "id": "PY-03",
-      "severity": "Critical",
-      "check": "fee-schedule",
-      "verdict": "QUALIFIED",
-      "evidence": "AGENTS.md states WP-P1 complete (73 tests passing). Fee schedule with tags 78, 79 mentioned as complete. Byte-identical verification against core corpus not yet performed.",
-      "fix": "Run tooling/check_wire_fixtures.py to verify Python fee schedule matches core corpus.",
-      "status": "OPEN"
+      "severity": "Important",
+      "checklist_item": "4",
+      "check": "tx-builder",
+      "verdict": "PASS",
+      "finding": "get_required_signatures_pq delegates to bitsharesbase.pq.authority.required_signatures_pq, returning {classical, pq} key sets. Pure local computation, no RPC. bitshares/transactionbuilder.py:236-249.",
+      "evidence": "bitshares/transactionbuilder.py:236-249",
+      "fix": "None required."
     },
     {
       "id": "PY-04",
       "severity": "Important",
+      "checklist_item": "5",
       "check": "governance",
-      "verdict": "QUALIFIED",
-      "evidence": "bitsharesbase/pq/governance.py exists. bitshares/cli.py has PQ commands. Governance path end-to-end (build, sign, submit, approve, execute committee parameter change) not directly verified.",
-      "fix": "Verify governance path end-to-end with PQ ops.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "finding": "ProposalBuilder (bitshares/transactionbuilder.py:61-78) uses the same Operation class and operations registry as TransactionBuilder, so PQ operations (e.g. Account_migrate_pq imported at bitshares/transactionbuilder.py:12) serialize inside proposals. No separate PQ proposal path needed.",
+      "evidence": "bitshares/transactionbuilder.py:12, :61-78",
+      "fix": "None required."
     },
     {
       "id": "PY-05",
-      "severity": "Critical",
-      "check": "authority",
-      "verdict": "QUALIFIED",
-      "evidence": "Python uses arbitrary-precision ints, no uint16 wrap risk. Authority satisfaction with account and address authorities mentioned as supported. Weight_sum_above_65535 test not found in test files reviewed.",
-      "fix": "Verify weight_sum_above_65535_does_not_wrap test passes. Verify account and address authorities both handled in PQ path.",
-      "status": "OPEN"
+      "severity": "Important",
+      "checklist_item": "6",
+      "check": "fee-schedule",
+      "verdict": "NOT_COVERED",
+      "finding": "Fee schedule serialization with tags 78, 79 in correct position was not verified. bitsharesbase/pq/fees.py is imported (bitshares/transactionbuilder.py:14-17) and compute_pq_signature_data_fee exists, but the operation tag table / fee_parameter serialization order (tags 78, 79) was not inspected in this round.",
+      "evidence": "bitshares/transactionbuilder.py:14-17; bitsharesbase/pq/fees.py not inspected",
+      "fix": "Verify fee schedule operation tags 78, 79 serialize in correct position per core chain_parameters, byte-identical to C++."
     },
     {
       "id": "PY-06",
       "severity": "Critical",
-      "check": "envelope",
-      "verdict": "QUALIFIED",
-      "evidence": "tests/test_pq_fidelity.py exists. tests/test_pq_migrate.py exists. Wrong-length envelope rejection not directly verified in code review.",
-      "fix": "Verify envelope_wrong_length_rejected test passes.",
-      "status": "OPEN"
+      "checklist_item": "8",
+      "check": "authority",
+      "verdict": "PASS",
+      "finding": "Authority satisfaction uses a 64-bit (arbitrary-precision Python int) weight sum that never wraps at 65535. bitsharesbase/pq/authority.py:253-257 (authority_weight) and :356-366 (is_authority_impossible). Both key_auths and account_auths weights are summed with int().",
+      "evidence": "bitsharesbase/pq/authority.py:253-257, :356-366",
+      "fix": "None required."
     },
     {
       "id": "PY-07",
       "severity": "Critical",
-      "check": "corpus-match",
-      "verdict": "QUALIFIED",
-      "evidence": "AGENTS.md states 73 tests passing (baseline 35, +38 new). test/fixtures/wire/cases.json byte-identical reproduction not verified via tooling/check_wire_fixtures.py.",
-      "fix": "Run tooling/check_wire_fixtures.py for 100% byte-identical corpus match.",
-      "status": "OPEN"
+      "checklist_item": "9",
+      "check": "authority",
+      "verdict": "PASS",
+      "finding": "Account and address authorities both handled in PQ path. _key_auth_entries (bitsharesbase/pq/authority.py:120-132) merges key_auths, pq_key_auths, and address_auths into (key, weight) entries. authority_account_auths at :140-151 handles account_auths. key_kind at :78-95 classifies PQ vs classical by prefix/type.",
+      "evidence": "bitsharesbase/pq/authority.py:120-132, :140-151, :78-95",
+      "fix": "None required."
     },
     {
       "id": "PY-08",
-      "severity": "Minor",
-      "check": "cross-language",
-      "verdict": "QUALIFIED",
-      "evidence": "Cross-language vector agreement (C++/JS/Python) not verified. tooling/gen_kdf_vectors.py not found in python-bitshares repo.",
-      "fix": "Generate cross-language KDF vectors and verify identical outputs.",
-      "status": "OPEN"
+      "severity": "Critical",
+      "checklist_item": "10",
+      "check": "envelope",
+      "verdict": "PASS",
+      "finding": "Wrong-length signature envelope rejected client-side before broadcast. SignatureVariant.from_buffer validates exact signature size per tag (ML-DSA-87 4627, ML-DSA-65 3309, SLH-DSA via pset, Hybrid 4692) and rejects truncated/trailing bytes. bitsharesbase/pq/variants.py:581-638. Constructor validates sizes at :511-556.",
+      "evidence": "bitsharesbase/pq/variants.py:511-556, :581-638",
+      "fix": "None required."
     },
     {
       "id": "PY-09",
-      "severity": "Note",
-      "check": "pypi-publishing",
-      "verdict": "QUALIFIED",
-      "evidence": "pyproject.toml exists. PyPI trusted publishing not verified (WP-P4 task per AGENTS.md).",
-      "fix": "Verify PyPI trusted publishing configured for 0.8-PQ release.",
-      "status": "OPEN"
+      "severity": "Critical",
+      "checklist_item": "11",
+      "check": "corpus-match",
+      "verdict": "PASS",
+      "finding": "Wire corpus reproduced. tests/fixtures/wire/cases.json has version 1 with 4 cases (name, format, description, wire_hex, expected_hex), loaded by tests/test_pq_fidelity.py:337-341. PQ test suite: 193 passed, 4 subtests passed across 13 PQ test files (test_pq.py 55, test_pq_variants.py 22, test_pq_authority_wire.py 5, test_pq_fidelity.py 9, test_pq_status.py 20, test_pq_cli.py 4, test_pq_transactionbuilder.py 6, test_pq_exchange_fail_closed.py 6, test_pq_authority_discovery.py 19, test_pq_registry_client.py 18, test_pq_canary.py 6, test_pq_wallet.py 17, test_memo.py 6).",
+      "evidence": "tests/fixtures/wire/cases.json; tests/test_pq_fidelity.py:337-341; 193 passed",
+      "fix": "None required."
     },
     {
       "id": "PY-10",
-      "severity": "Note",
-      "check": "pq-memo",
+      "severity": "Critical",
+      "check": "memo-key-id",
+      "verdict": "FAIL",
+      "finding": "Python standalone pq_key_id() uses SHA-256(tag || data) with NO truncation, which does NOT match C++ pq_public_key_type::key_id(). C++ pq_key.cpp:117-125 computes SHA-384(tag || data)[:32]. Python PublicKeyVariant.key_id() at variants.py:224-227 correctly uses SHA-384(...)[:32] and matches C++, but the standalone helper pq_key_id() at variants.py:481-484 uses hashlib.sha256(bytes([key_type]) + key_data).digest() (full 32-byte SHA-256, no [:32] truncation of SHA-384). This is a cross-repo key_id mismatch if pq_key_id() is used for envelope binding.",
+      "evidence": "bitsharesbase/pq/variants.py:481-484 (SHA-256, wrong); C++ libraries/protocol/pq_key.cpp:117-125 (SHA-384[:32]); correct Python method variants.py:224-227",
+      "fix": "Change bitsharesbase/pq/variants.py:481-484 pq_key_id() to return hashlib.sha384(bytes([key_type]) + key_data).digest()[:32] to match C++ pq_public_key_type::key_id()."
+    },
+    {
+      "id": "PY-11",
+      "severity": "Critical",
+      "check": "memo-envelope",
+      "verdict": "FAIL",
+      "finding": "Cross-repo memo interop gap: C++ pq_memo_envelope serializes sender_key_id + recipient_key_id (2 x 32 bytes) appended after the AEAD ciphertext (libraries/protocol/pq_memo.cpp:76-94, :91-92). Python memo.py encode_memo returns only version(1) + sender_ek(1568) + kem_ct(1568) + classical_pubkey(33) + nonce(12) + ct||tag (bitsharesbase/pq/memo.py:178-185) with NO sender_key_id or recipient_key_id fields. Python cannot produce C++-parseable envelopes and C++ cannot consume Python memos. decode_memo_payload (memo.py:212-282) also does not read key_id fields.",
+      "evidence": "bitsharesbase/pq/memo.py:178-185 (encode, no key_ids); :212-282 (decode, no key_ids); C++ libraries/protocol/pq_memo.cpp:76-94, :91-92 (key_ids present)",
+      "fix": "Add sender_key_id and recipient_key_id (SHA-384(tag||data)[:32] of each ML-KEM EK) to Python encode_memo output and parse them in decode_memo_payload, matching C++ pq_memo_envelope layout."
+    },
+    {
+      "id": "PY-12",
+      "severity": "Important",
+      "check": "memo-sender-ek",
+      "verdict": "QUALIFIED",
+      "finding": "Python memo encode_memo_dict sets from_ek incorrectly in hybrid mode. Pure PQ mode: from_ek = ek.hex() (sender ML-KEM ephemeral key, memo.py:324). Hybrid mode: from_ek = classical_pk_bytes.hex() (sender's ephemeral CLASSICAL public key, memo.py:318) instead of the sender ML-KEM ek. This mislabels the sender encapsulation key in hybrid memos.",
+      "evidence": "bitsharesbase/pq/memo.py:318, :324",
+      "fix": "In encode_memo_dict hybrid mode, set from_ek = ek.hex() (sender ML-KEM ek), not classical_pk_bytes.hex()."
+    },
+    {
+      "id": "PY-13",
+      "severity": "Important",
+      "check": "memo-nonce",
+      "verdict": "QUALIFIED",
+      "finding": "Python memo nonce encoding differs from raw bytes. encode_memo_dict returns \"nonce\": str(int.from_bytes(nonce, \"big\")) — a big-endian decimal integer string (memo.py:332) — not hex and not raw bytes. C++ transports the nonce as raw 12 bytes. This is a cross-language interop gap for memo dict exchange.",
+      "evidence": "bitsharesbase/pq/memo.py:332",
+      "fix": "Return nonce as hex (nonce.hex()) or raw bytes consistent with C++/JS, not a big-endian integer string."
+    },
+    {
+      "id": "PY-14",
+      "severity": "Important",
+      "check": "bitshares-status",
       "verdict": "NOT_COVERED",
-      "evidence": "PQ memo format in Python SDK not directly verified. bitshares/aio/memo.py exists. WP-P2 (PQ memo/signing) marked complete per AGENTS.md but not directly verified.",
-      "fix": "Verify Python PQ memo implementation matches core envelope format and fail-closed behavior.",
-      "status": "OPEN"
+      "finding": "bitshares/bitshares.py does not implement get_protection_status, get_scheme_status, or get_anchor_status (grep found no matches). Only create_witness_pq (line 1242) and update_witness_pq (line 1291) are present. These three PQ status/anchor API methods are unaddressed in the Python SDK.",
+      "evidence": "bitshares/bitshares.py:1242, :1291; grep for get_protection_status|get_scheme_status|get_anchor_status = no matches",
+      "fix": "Implement get_protection_status, get_scheme_status, get_anchor_status in bitshares/bitshares.py per the PQ API contract."
+    },
+    {
+      "id": "PY-15",
+      "severity": "Note",
+      "check": "memo-context",
+      "verdict": "PASS",
+      "finding": "Memo context string matches C++/JS. Python memo.py _context uses b\"BTS-PQ-memo-v1\" + (b\"-hybrid\" if hybrid else b\"-pq\") yielding \"BTS-PQ-memo-v1-pq\" for pure PQ (memo.py:70). C++ libraries/protocol/pq_memo.cpp:34 uses pq[] = \"BTS-PQ-memo-v1-pq\". Hybrid uses \"BTS-PQ-memo-v1-hybrid\" in both. Classical ephemeral key included as 33 zero bytes in pure-PQ mode (memo.py:169, C++ pq_memo.cpp:136,199).",
+      "evidence": "bitsharesbase/pq/memo.py:70, :169; C++ libraries/protocol/pq_memo.cpp:34, :136, :199",
+      "fix": "None required."
     }
   ],
-  "checklist": [
-    { "item": "1", "status": "PASS", "evidence": "bitsharesbase/pq/variants.py matches core pq_public_key_type/pq_signature_type codecs" },
-    { "item": "2", "status": "QUALIFIED", "evidence": "TransactionBuilder PQ paths exist per AGENTS.md; not directly verified" },
-    { "item": "3", "status": "QUALIFIED", "evidence": "add_pq_signature and get_required_signatures_pq mentioned; not directly verified" },
-    { "item": "4", "status": "QUALIFIED", "evidence": "Proposal with PQ ops mentioned; not directly verified" },
-    { "item": "5", "status": "QUALIFIED", "evidence": "Fee schedule includes tags 78, 79; corpus match not verified" },
-    { "item": "6", "status": "QUALIFIED", "evidence": "Governance path mentioned as complete; not directly verified" },
-    { "item": "7", "status": "QUALIFIED", "evidence": "Python ints arbitrary precision; weight wrap test not found" },
-    { "item": "8", "status": "QUALIFIED", "evidence": "Account and address authorities mentioned as supported" },
-    { "item": "9", "status": "QUALIFIED", "evidence": "tests/test_pq_fidelity.py exists; wrong-length rejection not verified" },
-    { "item": "10", "status": "QUALIFIED", "evidence": "73 tests passing; corpus match not verified" },
-    { "item": "11", "status": "QUALIFIED", "evidence": "Cross-language vectors not generated" }
-  ],
-  "gate": "GO_WITH_CONDITIONS",
+  "gate": "NO_GO",
   "conditions": [
-    "Run tooling/check_wire_fixtures.py for corpus match (PY-03, PY-07)",
-    "Verify TransactionBuilder.add_pq_signature and get_required_signatures_pq (PY-02)",
-    "Verify weight_sum_above_65535_does_not_wrap test (PY-05)",
-    "Verify envelope_wrong_length_rejected test (PY-06)",
-    "Verify governance path end-to-end (PY-04)",
-    "Generate cross-language KDF vectors (PY-08)",
-    "Verify PyPI trusted publishing (PY-09)",
-    "Verify Python PQ memo matches core envelope (PY-10)"
+    "Fix bitsharesbase/pq/variants.py:481-484 pq_key_id() to use SHA-384(tag||data)[:32] to match C++ pq_public_key_type::key_id() (currently SHA-256 full digest).",
+    "Add sender_key_id and recipient_key_id fields to Python memo.encode_memo output and decode_memo_payload parsing, matching C++ pq_memo_envelope (2 x 32-byte key IDs after AEAD ciphertext).",
+    "Fix memo.encode_memo_dict hybrid from_ek to use sender ML-KEM ek (ek.hex()), not classical ephemeral public key.",
+    "Change memo.encode_memo_dict nonce encoding from big-endian integer string to hex/raw bytes consistent with C++.",
+    "Implement get_protection_status, get_scheme_status, get_anchor_status in bitshares/bitshares.py.",
+    "Verify fee schedule operation tags 78, 79 serialize in correct position byte-identical to core (NOT_COVERED item PY-05).",
+    "Re-run full PQ test suite (193 passed baseline) and cross-language wire fixture check after fixes."
   ],
   "not_covered": [
-    "Wire fixture corpus byte-identical check",
-    "TransactionBuilder PQ path implementation",
-    "Weight wrap test",
-    "Governance path end-to-end",
-    "Cross-language KDF vectors",
-    "PyPI trusted publishing",
-    "Python PQ memo implementation"
+    "Fee schedule operation tags 78, 79 serialization order (bitsharesbase/pq/fees.py tag table vs core chain_parameters).",
+    "get_protection_status / get_scheme_status / get_anchor_status API methods in bitshares/bitshares.py.",
+    "End-to-end committee parameter change governance flow on a private chain (requires live node; test collection hit NumRetriesReached for node-dependent tests).",
+    "PyPI trusted publishing configuration (WP-P4).",
+    "Cross-language byte-identical memo envelope round-trip C++ <-> Python (blocked by PY-11 key_id gap)."
   ]
 }

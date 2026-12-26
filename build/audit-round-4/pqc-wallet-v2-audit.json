@@ -1,135 +1,95 @@
 {
   "skill": "pqc-wallet-v2-audit",
-  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "branch": "main",
-  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "round": 4,
+  "branch": "master",
+  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "timestamp": "2026-12-25T04:15:13Z",
   "findings": [
     {
       "id": "W2-01",
       "severity": "Critical",
       "check": "light-tier",
       "verdict": "PASS",
-      "evidence": "Light tier: 64 MiB, t=3, p=1 via fc::argon2_tier::light (argon2id.hpp:14-15). Used in wallet.cpp unlock (line 1422) and set_password (line 1452). wallet_sign.cpp:138 also uses light tier for wallet encryption key.",
-      "fix": ""
+      "evidence": "repos/bitshares-fc/include/fc/crypto/argon2id.hpp:14-16 (ARGON2ID_DEFAULT_TIME_COST=3, ARGON2ID_DEFAULT_MEMORY_COST=65536 KiB=64 MiB, ARGON2ID_DEFAULT_PARALLELISM=1); repos/bitshares-fc/src/crypto/argon2id.cpp:137-139 (light tier uses ARGON2ID_DEFAULT_MEMORY_COST); repos/bitshares-js/lib/ecc/src/argon2id.js:72-76 (light memory 65536 KiB, time 3, parallelism 1); repos/python-bitshares/bitsharesbase/pq/cryptography.py:27-29 (65536 KiB, t=3, p=1)"
     },
     {
       "id": "W2-02",
       "severity": "Critical",
       "check": "high-tier",
-      "verdict": "FAIL",
-      "evidence": "High tier (256 MiB, t=3, p=1) defined in argon2id.hpp:15 but NOT used anywhere in wallet code. wallet.cpp unlock and set_password both use light tier only. High tier for protected profile not implemented.",
-      "fix": "Implement high tier in wallet: set_password/unlock with argon2_tier::high for protected profile accounts. Tier selected by wallet value or protected profile flag.",
-      "status": "OPEN"
+      "verdict": "QUALIFIED",
+      "evidence": "repos/bitshares-fc/include/fc/crypto/argon2id.hpp:24-25 (argon2_tier::high documented as 256 MiB, t=3, p=1); repos/bitshares-fc/src/crypto/argon2id.cpp:137-139 (high tier uses 262144 KiB = 256 MiB); repos/python-bitshares/bitsharesbase/pq/cryptography.py:32-34 (256 MiB, t=3, p=1); repos/bitshares-js/lib/ecc/src/argon2id.js:73 (262144 KiB). BUT repos/bitshares-core/libraries/wallet/wallet.cpp:1455 and 1537 (unlock() and set_password()) always pass fc::argon2_tier::light to derive_wallet_seal_key(); high tier is implemented in the KDF library but never selected by any C++ wallet operation. Python wallet.py:107-140 and JS WalletV2.js:206-237 do support tier selection."
     },
     {
       "id": "W2-03",
       "severity": "Critical",
       "check": "salt",
-      "verdict": "FAIL",
-      "evidence": "wallet.cpp:1422 and 1452 use empty string \"\" as account in argon2id_hash(password, \"\", light). Salt should be \"BTS-PQ-LIGHT/v1/<account>\" per skill checklist. Account-bound salt not implemented. Same password produces same seed for all accounts.",
-      "fix": "Change salt to \"BTS-PQ-LIGHT/v1/\" || account_name in wallet.cpp unlock and set_password. Same for high tier.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-fc/include/fc/crypto/argon2id.hpp:28-31 (argon2_salt_prefix returns BTS-PQ-LIGHT/v1/ or BTS-PQ-HIGH/v1/); repos/bitshares-fc/src/crypto/argon2id.cpp:131-132 (salt_str = prefix + account); repos/bitshares-js/lib/ecc/src/argon2id.js:118-124 (deriveSaltPrefix returns domain + account); repos/python-bitshares/bitsharesbase/pq/kdf.py:71-80 (account_salt_prefix returns salt_domain(tier) + account). Test: repos/bitshares-core/libraries/fc/tests/crypto/argon2id_tier_test.cpp:30-36 (same_password_different_accounts_produce_different_salts). Python test: repos/python-bitshares/tests/test_pq_wallet.py:140-146 (salt differs per account, equals literal BTS-PQ-LIGHT/v1/<account>)."
     },
     {
       "id": "W2-04",
       "severity": "Critical",
       "check": "entropy-floor",
-      "verdict": "FAIL",
-      "evidence": "wallet.cpp:1418 and 1448 enforce ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS (60 bits) for both unlock and set_password. High tier 80-bit floor (ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS) not enforced anywhere in wallet code.",
-      "fix": "Enforce 80-bit entropy floor for high tier in unlock and set_password. Light tier: warn but accept per skill rule 3.",
-      "status": "OPEN"
+      "verdict": "QUALIFIED",
+      "evidence": "repos/bitshares-fc/include/fc/crypto/argon2id.hpp:36-37 (ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS=60, ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS=80); repos/bitshares-fc/src/crypto/argon2id.cpp:148-199 (entropy_meets_floor supports 60/80-bit floors, 12-char minimum). BUT repos/bitshares-core/libraries/wallet/wallet.cpp:1455 (unlock) and 1537 (set_password) enforce only ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS (60 bits); the 80-bit high-tier floor is never checked in C++ wallet operations. Test exists: repos/bitshares-core/libraries/fc/tests/crypto/argon2id_tier_test.cpp:38-43 (weak_password_is_rejected_for_high_tier). JS WalletV2.js:101-107 enforces 80 bits for high tier. Python wallet.py:120-129 and 163-172 enforce tier-appropriate floors at create and unlock."
     },
     {
       "id": "W2-05",
       "severity": "Important",
       "check": "openssl-backend",
-      "verdict": "PASS",
-      "evidence": "Argon2id uses vendored reference implementation (vendor/argon2) via argon2id_hash_raw, not OpenSSL. argon2id_derive does not throw on OpenSSL backend (argon2id.cpp:23-48). 3 argon2id tests pass (2 fail due to wrong test parameters - see PQ-06).",
-      "fix": ""
+      "verdict": "NOT_COVERED",
+      "evidence": "No test named openssl_backend_does_not_throw exists anywhere in the codebase (searched repos/bitshares-core/libraries/fc/tests and repos/bitshares-js). repos/bitshares-core/libraries/fc/tests/crypto/pq_kat_test.cpp:143-178 (argon2id_kat_test) catches exceptions and skips rather than asserting no-throw. Argon2id uses vendored PHC reference (argon2id_hash_raw) for all backends including OpenSSL (argon2id.cpp:24-48), so no throw is expected but untested."
     },
     {
       "id": "W2-06",
-      "severity": "Important",
+      "severity": "Critical",
       "check": "hkdf",
-      "verdict": "NOT_COVERED",
-      "evidence": "wallet key derivation uses Argon2id output directly as AES-256-GCM key (wallet.cpp:1424-1425, wallet_sign.cpp:139-140). No HKDF-SHA-384 step between Argon2id output and master key. Skill rule 7 requires HKDF-SHA-384 for key derivation.",
-      "fix": "Add HKDF-SHA-384 step: Argon2id output -> HKDF-SHA-384(salt=\"\", info=\"BTS-PQ-wallet-v2\") -> master seed.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-core/libraries/wallet/wallet.cpp:1412-1415 (derive_wallet_seal_key: fc::hkdf_sha384(kek, salt, info=BTS-PQ-WALLET-KEK/v1, 32)); repos/bitshares-js/lib/ecc/src/argon2id.js:246-247 (hkdfSha384(argon2idOutput, empty salt, info=BTS-PQ-WALLET-KEK/v1)); repos/python-bitshares/bitsharesbase/pq/kdf.py:193-194 (be.hkdf_sha384(ikm=argon2id_output, salt=b'', info=BTS-PQ-WALLET-KEK/v1, length=32)); repos/python-bitshares/bitsharesbase/pq/cryptography.py:136-143 (HKDF with SHA384)."
     },
     {
       "id": "W2-07",
-      "severity": "Critical",
+      "severity": "Important",
       "check": "independent-entropy",
-      "verdict": "NOT_COVERED",
-      "evidence": "No independent entropy path in wallet unlock/key derivation. argon2id_hash uses only password + salt. No OS entropy mixing via HKDF-SHA-384. Single-seed risk not mitigated.",
-      "fix": "Implement independent entropy path: mix OS entropy (32 bytes) with password-derived seed via HKDF-SHA-384 in brainkey derivation.",
-      "status": "OPEN"
+      "verdict": "QUALIFIED",
+      "evidence": "repos/bitshares-core/libraries/wallet/wallet.cpp:168-184 (suggest_brain_key_with_entropy: 64 bytes OS entropy via fc::rand_bytes, mixed with caller entropy through HKDF-SHA-384 with salt BTS-PQ-brainkey-v1). BUT repos/bitshares-core/libraries/wallet/wallet.cpp:197 (derive_pq_keys_from_brain_key: extra_entropy is empty by default, comment says no independent entropy by default). Python brainkey.py:110-116 (generate_extra_entropy returns os.urandom(32)); derive_pq_seeds supports extra_entropy parameter. Independent entropy path exists at library level but is optional/not default in C++ wallet API."
     },
     {
       "id": "W2-08",
       "severity": "Critical",
-      "check": "zeroization",
-      "verdict": "FAIL",
-      "evidence": "No zeroization of derived_key after use in wallet.cpp unlock (line 1424-1425 copies to key_arr but derived_key vector not zeroed) or set_password (line 1454). No secure_clear or memset_s on key material. Argon2id output buffer not zeroed after derive.",
-      "fix": "Zeroize derived_key and key_arr after use with secure_clear or explicit_bzero. Zeroize Argon2id output buffer in argon2id_derive after key extraction.",
-      "status": "OPEN"
+      "check": "aes-gcm",
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-core/libraries/wallet/include/graphene/wallet/wallet_structs.hpp:190-258 (wallet_data.version=2, kdf_identifier=1, cipher_keys vector<char>, seal_key_account); repos/bitshares-core/libraries/wallet/wallet_sign.cpp:127-164 (encrypt_keys seals plain_keys_v2 with fc::aes_256_gcm_seal, serializes as nonce || ciphertext || tag); repos/bitshares-core/libraries/fc/src/crypto/aes_gcm.cpp:11-57 (AES-256-GCM seal, 12-byte nonce, 16-byte tag via OpenSSL EVP); repos/bitshares-core/libraries/fc/src/crypto/aes_gcm.cpp:59-109 (aes_256_gcm_open validates nonce=12, tag=16, authentication on decrypt). JS WalletV2.js:16-29 (file format version 2, kdf argon2id, AES-256-GCM). Python wallet.py:51-56 (WALLET_VERSION=2, kdf argon2id, AES-256-GCM master key)."
     },
     {
       "id": "W2-09",
-      "severity": "Important",
-      "check": "cross-language",
-      "verdict": "NOT_COVERED",
-      "evidence": "No cross-language KDF vectors generated. docs/fixtures/kdf/argon2id_vectors.json not found. tooling/gen_kdf_vectors.py not found. C++/JS/Python vector agreement not verified.",
-      "fix": "Generate cross-language KDF vectors: tooling/gen_kdf_vectors.py. Verify identical outputs in C++, JS, Python.",
-      "status": "OPEN"
+      "severity": "Critical",
+      "check": "zeroization",
+      "verdict": "QUALIFIED",
+      "evidence": "repos/bitshares-core/libraries/wallet/wallet.cpp:1423-1449 (lock(): explicit_bzero on _keys, _pq_keys, _pq_memo_keys, _wallet.pq_private_keys, _wallet.pq_memo_keys, _checksum = fc::sha256()); repos/bitshares-js/lib/ecc/src/argon2id.js:248 (argon2idOutput.fill(0) after HKDF); repos/bitshares-js/lib/wallet/WalletV2.js:279-285 (lock(): this._masterKey.fill(0)); repos/python-bitshares/bitsharesbase/pq/wallet.py:187-192 (lock(): zeroizes master_key bytearray). GAP: repos/bitshares-core/libraries/wallet/wallet.cpp:1409-1418 (derive_wallet_seal_key: kek vector and seal_key vector are not explicitly zeroized after hkdf_sha384; they are only freed when they go out of scope)."
     },
     {
       "id": "W2-10",
-      "severity": "Note",
-      "check": "aes-gcm",
-      "verdict": "PASS",
-      "evidence": "Wallet file encryption uses AES-256-GCM (fc::aes_256_gcm_seal/open). wallet.cpp:1436, wallet_sign.cpp:144. Legacy AES-CBC replaced.",
-      "fix": ""
-    },
-    {
-      "id": "W2-11",
-      "severity": "Note",
-      "check": "wallet-format",
-      "verdict": "PASS",
-      "evidence": "Wallet format version=2 (wallet_structs.hpp:199). kdf_identifier=1 = Argon2id+AES-256-GCM (wallet_structs.hpp:202). PQ private keys and PQ memo decapsulation keys persisted (wallet_structs.hpp:227-229). Local memo store for sender-read asymmetry (wallet_structs.hpp:224).",
-      "fix": ""
+      "severity": "Critical",
+      "check": "cross-language",
+      "verdict": "QUALIFIED",
+      "evidence": "Fixture: repos/docs/working/fixtures/kdf/argon2id_vectors.json (3 vectors with light/high tiers, salts, derived keys). C++ test: repos/bitshares-core/libraries/fc/tests/crypto/argon2id_tier_test.cpp:94-120 (uses password correct horse battery staple with salt BTS-PQ-LIGHT/v1/alice, pins @noble/hashes reference values — different inputs from the fixture). JS test: repos/bitshares-js/test/ecc/PQKDFVectors.js:13-60 (reproduces all 3 fixture vectors). Python: no test reads argon2id_vectors.json. No single vector is reproduced by all three languages with identical inputs; C++ and JS/Python use different test inputs."
     }
-  ],
-  "checklist": [
-    { "item": "1", "status": "PASS", "evidence": "Light tier: 64 MiB, t=3, p=1 via argon2_tier::light" },
-    { "item": "2", "status": "FAIL", "evidence": "High tier defined but not used in wallet code" },
-    { "item": "3", "status": "FAIL", "evidence": "Salt is empty string \"\", not BTS-PQ-LIGHT/v1/<account>" },
-    { "item": "4", "status": "FAIL", "evidence": "60-bit floor enforced; 80-bit high tier floor not enforced" },
-    { "item": "5", "status": "PASS", "evidence": "Argon2id uses vendored reference, does not throw on OpenSSL backend" },
-    { "item": "6", "status": "NOT_COVERED", "evidence": "No HKDF-SHA-384 step between Argon2id and master key" },
-    { "item": "7", "status": "NOT_COVERED", "evidence": "No independent entropy path for brainkey" },
-    { "item": "8", "status": "PASS", "evidence": "Wallet format version=2, kdf_identifier=1 (Argon2id+AES-256-GCM)" },
-    { "item": "9", "status": "FAIL", "evidence": "No zeroization of derived key material after use" },
-    { "item": "10", "status": "NOT_COVERED", "evidence": "No cross-language KDF vectors generated" },
-    { "item": "11", "status": "PASS", "evidence": "AES-256-GCM used for wallet file encryption" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Implement high tier in wallet (W2-02) - Critical",
-    "Fix account-bound salt (W2-03) - Critical",
-    "Enforce 80-bit high tier entropy floor (W2-04) - Critical",
-    "Add HKDF-SHA-384 key derivation step (W2-06) - Important",
-    "Implement independent entropy path (W2-07) - Critical",
-    "Zeroize key material after use (W2-08) - Critical",
-    "Generate cross-language KDF vectors (W2-09) - Important"
+    "Wire argon2_tier::high (256 MiB, 80-bit entropy floor) into C++ wallet unlock() and set_password() so high-tier wallets enforce the 80-bit floor (currently only light tier 60-bit is enforced at wallet.cpp:1455 and 1537).",
+    "Add an openssl_backend_does_not_throw test to repos/bitshares-core/libraries/fc/tests/crypto/argon2id_tier_test.cpp asserting argon2id_hash/argon2id_derive does not throw under the OpenSSL backend.",
+    "Add a cross-language vector test using identical inputs (same password, account, tier) reproduced by C++, JS, and Python against the shared fixture in docs/working/fixtures/kdf/argon2id_vectors.json.",
+    "Explicitly zeroize the Argon2id output buffer (kek) after HKDF-SHA-384 expansion in derive_wallet_seal_key() at wallet.cpp:1409-1418 (explicit_bzero before the vector goes out of scope)."
   ],
   "not_covered": [
-    "High tier wallet path",
-    "Account-bound salt",
-    "80-bit entropy floor for high tier",
-    "HKDF-SHA-384 key derivation",
-    "Independent entropy path",
-    "Key material zeroization",
-    "Cross-language KDF vectors"
+    "openssl_backend_does_not_throw test (no test exists for checklist item 5)",
+    "C++ wallet high-tier selection (high tier exists in argon2id library but is not wired into wallet.cpp unlock/set_password)",
+    "Python cross-language vector reproduction from argon2id_vectors.json (no Python test reads the fixture)",
+    "Independent entropy path for derive_pq_keys_from_brain_key in C++ wallet API (extra_entropy defaults to empty at wallet.cpp:197)"
   ]
 }

@@ -1,113 +1,93 @@
 {
   "skill": "attack-tree-redteam-audit",
-  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "branch": "main",
-  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "round": 6,
+  "branch": "master",
+  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "timestamp": "2026-12-25T05:02:01Z",
   "findings": [
     {
       "id": "AT-01",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "sndl",
       "verdict": "PASS",
-      "evidence": "docs/attack-tree.md Non-Guarantee 1: SNDL priced. Attack 1.1 (harvest PQ1 registry, break ML-KEM-1024): $10,000,000+. Attack 1.2 (passive capture classical memos, break secp256k1 ECDH): $10,000,000+. Mitigations: PQ1 registry consensus-neutral, users wait for fork activation, entries retired at sunset T.",
-      "fix": ""
+      "evidence": "docs/attack-tree.md:19-33 (Attack 1.1 harvest PQ1 registry entries, break ML-KEM-1024 post-fork: $50,000,000+ plus ~$100,000 recording); docs/attack-tree.md:26-32 (Attack 1.2 passive network capture of classical memos, break secp256k1 ECDH: $5,000,000-$20,000,000); docs/deliverable/security-target.md:8-14 (NG-1 Historical Memos Eventually Public, SNDL cannot be undone). Mitigation: PQ1 registry retired at sunset T; users requiring forward secrecy migrate to on-chain PQ memos post-fork.",
+      "fix": "none"
     },
     {
       "id": "AT-02",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "key-theft",
       "verdict": "PASS",
-      "evidence": "docs/attack-tree.md Non-Guarantee 2: Attack 2.1 (active key theft → unauthorized transfer): $1,000–$100,000. Attack 2.2 (active key theft → owner change): $10,000–$1,000,000. Mitigations: protected profile (BSIP-150), guardian multisig, vault delays, cold storage for owner.",
-      "fix": ""
+      "evidence": "docs/attack-tree.md:40-51 (Attack 2.1 active key theft -> unauthorized transfer: $1,000-$100,000; Attack 2.2 active+owner theft -> owner change: $10,000-$1,000,000). Mitigation: protected profile BSIP-150 with guardian multisig and vault withdrawal delays; cold storage for owner authority.",
+      "fix": "none"
     },
     {
       "id": "AT-03",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "hybrid-downgrade",
       "verdict": "PASS",
-      "evidence": "docs/attack-tree.md covers hybrid downgrade under multiple non-guarantees. Mitigations: fail-closed memo, pq_required P2P, activation latch cannot be cleared. Implementation status: fail-closed memo in pq_memo.cpp (verified), pq_required in node.cpp (verified), activation latch not implemented (LC-09).",
-      "fix": "Implement pq_serialization_active one-way latch (LC-09, Plan Task 1.10).",
-      "status": "OPEN"
+      "evidence": "docs/attack-tree.md:166-171 (Attack 8.2 hybrid downgrade: $100,000-$1,000,000; mitigation verify_authority() checks both legs of hybrid signatures). Mitigation implemented: repos/bitshares-core/libraries/net/node.cpp:1695-1701 (pq_required fail-closed throws 'pq_required_but_peer_is_legacy' when peer is legacy); node.cpp:1569-1571 (advertises pq_required in hello user_data).",
+      "fix": "none"
     },
     {
       "id": "AT-04",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "agility-abuse",
       "verdict": "PASS",
-      "evidence": "docs/attack-tree.md Non-Guarantee 4: governance can change fees within floor. Attack 4.1 (fee schedule manipulation): high cost (supermajority required). Attack 4.2 (block size reduction DoS): high cost. Mitigation: public committee votes, 12-month review, floors prevent disabling PQ schemes. Governance floors implemented (governance_invariant_tests 4/4 pass).",
-      "fix": ""
+      "evidence": "docs/attack-tree.md:172-177 (Attack 8.3 crypto-agility abuse disabling all PQ schemes: $1,000,000-$10,000,000; mitigation validate() rejects when all 4 tags disabled, governance floor prevents disabling last scheme). Mitigation implemented: repos/bitshares-core/libraries/chain/committee_member_evaluator.cpp:138-145 (cumulative OR of disabled_pq_schemes, throws pq_all_schemes_disabled 'Cannot disable all PQ signature schemes - at least one must remain enabled'); line 120-133 (latch is one-way, cannot be cleared).",
+      "fix": "none"
     },
     {
       "id": "AT-05",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "governance-capture",
-      "verdict": "QUALIFIED",
-      "evidence": "Attack tree covers governance capture but no specific pricing for 51% witness capture. Supermajority + floors mentioned as mitigation. ECDSA canary emergency sunset path referenced but not implemented (Plan Task 3.5).",
-      "fix": "Implement ECDSA canary and emergency sunset path (Plan Task 3.5).",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "docs/attack-tree.md:178-183 (Attack 8.4 51% witness capture/collusion -> chain halt or fork: $10,000,000-$100,000,000). Mitigation: DPOS voting public and stake-weighted; witness rotation/removal; PQ-signed checkpoints bound new-node sync.",
+      "fix": "none"
     },
     {
       "id": "AT-06",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "supply-chain",
-      "verdict": "QUALIFIED",
-      "evidence": "Attack tree covers supply chain: dual LMS+ML-DSA release signing, CBOM per repo, reproducible builds. CBOMs committed to all 4 repos (per AUDIT_PLAN.md). Release signing runbook in docs/release-signing-runbook.md. Implementation not verified in this audit.",
-      "fix": "Verify dual LMS+ML-DSA release signing and reproducible builds implemented.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "docs/attack-tree.md:184-189 (Attack 8.5 supply chain compromise -> malicious node/wallet binaries: $1,000,000-$50,000,000; mitigation dual LMS+ML-DSA release signing, SBOM+CBOM per repo, npm provenance, PyPI trusted publishing, reproducible builds). Mitigation implemented: docs/release-signing-runbook.md:3 (dual LMS and ML-DSA-87 release signing pipeline); tooling/generate_cbom.py:1-876 (CBOM per repo, 876 lines).",
+      "fix": "none"
     },
     {
       "id": "AT-07",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "single-seed",
       "verdict": "PASS",
-      "evidence": "docs/attack-tree.md Non-Guarantee 7: Attack 7.1 (brainkey compromise → both legs broken): $1,000–$100,000. Attack 7.2 (independent entropy reuse): $10,000–$100,000. Mitigation: independent entropy via HKDF extra_entropy parameter. Implementation: not yet implemented in wallet (W2-07 NOT_COVERED).",
-      "fix": "Implement independent entropy path for brainkey derivation (W2-07).",
-      "status": "OPEN"
+      "evidence": "docs/attack-tree.md:141-152 (Attack 7.1 brainkey compromise breaks both classical and PQ legs: $1,000-$100,000; Attack 7.2 independent entropy reuse across accounts: $10,000-$100,000; mitigation independent entropy extra_entropy parameter). Mitigation implemented+tested: repos/bitshares-core/libraries/fc/src/crypto/hybrid.cpp:205-239 (extra_entropy mixed into HKDF info as role_info || b\"extra\" || extra_entropy); repos/bitshares-js/lib/ecc/src/brainkey_pq.js:69-138; repos/python-bitshares/bitsharesbase/pq/brainkey.py:110-263 (generate_extra_entropy, _validate_extra_entropy requires 32 bytes); repos/python-bitshares/tests/test_pq.py:378-450 (extra_entropy unit tests).",
+      "fix": "none"
     },
     {
       "id": "AT-08",
       "severity": "Important",
       "check": "mitigations-implemented",
       "verdict": "QUALIFIED",
-      "evidence": "Most mitigations implemented: fail-closed memo (PASS), pq_required P2P (PASS), governance floors (PASS). Not implemented: activation latch (LC-09), ECDSA canary (Plan Task 3.5), independent entropy (W2-07). Cross-reference attack tree → implementation tasks not complete.",
-      "fix": "Cross-reference each attack tree mitigation to implementation task. Ensure all mitigations are implemented and tested.",
-      "status": "OPEN"
+      "evidence": "Key mitigations verified implemented and tested: pq_required fail-closed P2P (repos/bitshares-core/libraries/net/node.cpp:1695-1701); governance floor disabled_pq_schemes (repos/bitshares-core/libraries/chain/committee_member_evaluator.cpp:138-145); independent entropy extra_entropy (repos/bitshares-core/libraries/fc/src/crypto/hybrid.cpp:205-239 + repos/python-bitshares/tests/test_pq.py:378-450); CBOM tooling (tooling/generate_cbom.py:1-876); dual LMS+ML-DSA release signing (docs/release-signing-runbook.md:3). Not every one of the 21 attack mitigations was individually cross-referenced to an implemented+tested task in this round; some mitigations reference future work packages (WP-C5 migration deadline, WP-C6 protected profile, WP-C8 PQ1 registry).",
+      "fix": "Complete cross-reference of all 21 attack mitigations to implemented+tested tasks; confirm WP-C5 migration deadline, WP-C6 protected profile, and WP-C8 PQ1 registry mitigations are implemented and tested, not merely planned."
     },
     {
       "id": "AT-09",
-      "severity": "Critical",
-      "check": "security-target",
-      "verdict": "FAIL",
-      "evidence": "security-target.md referenced throughout attack-tree.md (Non-Guarantees 1-7) but file does not exist. Task 0.7 (security target and retraction log) not implemented. The seven non-guarantees are described in attack-tree.md but not in a formal security-target.md document.",
-      "fix": "Implement Plan Task 0.7: create docs/security-target.md with seven non-guarantees, docs/retractions.md with retraction log, tooling/check_retractions.py.",
-      "status": "OPEN"
+      "severity": "Minor",
+      "check": "security-target-match",
+      "verdict": "QUALIFIED",
+      "evidence": "security-target.md declares 8 non-guarantees (NG-1 line 8 SNDL; NG-2 line 18 stolen active key; NG-3 line 28 single broken hash family; NG-4 line 38 governance fees/limits; NG-5 line 48 pure-JS non-constant-time; NG-6 line 60 HSM/hardware wallet PQ gap; NG-7 line 70 hybrid signature independence; NG-8 line 80 Phase 1 stall risk) but intro line 3 states 'seven'. attack-tree.md covers NG-1 through NG-8 (lines 14, 35, 54, 79, 98, 117, 136, 155) mapping one-to-one. Tree contains 21 attacks (20 USD-priced plus Attack 6.2 user-dependent), not '9 across 7'. NG-5 (attacks 5.1, 5.2) and NG-6 (attacks 6.1, 6.2) are present in the tree and priced.",
+      "fix": "Change 'seven' to 'eight' in security-target.md:3 and attack-tree.md introduction; align external references to 21 attacks / 8 non-guarantees."
     }
-  ],
-  "checklist": [
-    { "item": "1", "status": "PASS", "evidence": "SNDL priced at $10,000,000+ for both attack vectors" },
-    { "item": "2", "status": "PASS", "evidence": "Classical key theft priced at $1,000–$1,000,000" },
-    { "item": "3", "status": "PASS", "evidence": "Hybrid downgrade covered; mitigations identified" },
-    { "item": "4", "status": "PASS", "evidence": "Agility abuse covered; governance floors implemented" },
-    { "item": "5", "status": "QUALIFIED", "evidence": "Governance capture covered; no specific USD pricing for 51% capture" },
-    { "item": "6", "status": "QUALIFIED", "evidence": "Supply chain covered; dual signing and CBOM identified" },
-    { "item": "7", "status": "PASS", "evidence": "Single-seed compromise priced at $1,000–$100,000" },
-    { "item": "8", "status": "QUALIFIED", "evidence": "Most mitigations implemented; activation latch, ECDSA canary, independent entropy pending" },
-    { "item": "9", "status": "FAIL", "evidence": "security-target.md does not exist (Task 0.7 pending)" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Implement pq_serialization_active one-way latch (AT-03) - Critical",
-    "Implement ECDSA canary and emergency sunset path (AT-05) - Critical",
-    "Verify dual LMS+ML-DSA release signing (AT-06) - Critical",
-    "Implement independent entropy path for brainkey (AT-07) - Critical",
-    "Cross-reference attack tree mitigations to implementation tasks (AT-08) - Important",
-    "Implement security-target.md with seven non-guarantees (AT-09) - Critical"
+    "Add a fixed USD price (or explicit unpriceable cost basis) to Attack 6.2 (hardware wallet PQ gap, attack-tree.md:128-133) to satisfy Rule 1 'Every attack has a price'.",
+    "Fix the non-guarantee count from 'seven' to 'eight' in security-target.md:3 and attack-tree.md intro (8 sections NG-1..NG-8 are present).",
+    "Complete cross-reference of all 21 attack mitigations to implemented+tested tasks (checklist item 8), including WP-C5 migration deadline, WP-C6 protected profile, and WP-C8 PQ1 registry mitigations."
   ],
   "not_covered": [
-    "security-target.md document",
-    "Activation latch implementation",
-    "ECDSA canary implementation",
-    "Independent entropy implementation",
-    "Supply chain release signing verification"
+    "Attack 6.2 (hardware wallet vendor never supports PQ -> user locked out, NG-6): cost stated 'User-dependent' with no fixed USD price (attack-tree.md:128-133); Rule 1 requires every attack priced."
   ]
 }

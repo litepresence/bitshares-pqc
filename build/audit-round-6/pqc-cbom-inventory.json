@@ -1,112 +1,92 @@
 {
   "skill": "pqc-cbom-inventory",
-  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "branch": "main",
-  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "round": 6,
+  "branch": "master",
+  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "timestamp": "2026-12-25T05:06:31Z",
   "findings": [
     {
       "id": "CBOM-01",
       "severity": "Critical",
       "check": "core-cbom",
-      "verdict": "QUALIFIED",
-      "evidence": "repos/bitshares-core/cyclonedx.json exists (CycloneDX format). 16 components including AES-256-GCM, SHA-384, HKDF-SHA-384, Argon2id, SHA-256, SHA-512, SHA-1, HMAC-SHA-256, HMAC-SHA-384. Missing: ML-DSA-87, ML-KEM-1024, SLH-DSA, PQ key sizes, signature sizes, backend versions, KAT status.",
-      "fix": "Regenerate CBOM with complete algorithm inventory including PQ algorithms, key/signature sizes, backend versions, KAT status.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-core/cyclonedx.json: CycloneDX 1.6, 20 algorithm components including ML-DSA-87, ML-DSA-65, SLH-DSA-128s, SLH-DSA-256s, ML-KEM-1024, AES-256-GCM, SHA-384, HKDF-SHA-384, Argon2id, LMS, secp256k1/ECDH legacy, hybrid signature. Backend OpenSSL 3.5.10 + vendored argon2. Source: generate_cbom.py:227 (CORE_BACKEND), :228-290 (CORE_INVENTORY), :756-798 (emit to <repo>/cyclonedx.json).",
+      "fix": "None for content. Commit the regenerated file (see CBOM-09)."
     },
     {
       "id": "CBOM-02",
       "severity": "Critical",
       "check": "fc-cbom",
-      "verdict": "QUALIFIED",
-      "evidence": "repos/bitshares-fc/cyclonedx.json exists with same 16 components as core. Missing PQ algorithms, sizes, versions, KAT status.",
-      "fix": "Regenerate fc CBOM with complete PQ algorithm inventory.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-fc/cyclonedx.json: CycloneDX 1.6, 20 algorithm components, same inventory as core (fc/crypto primitives). Backend OpenSSL 3.5.10, AWS-LC/liboxs secondary noted in build. Source: generate_cbom.py:227-290, :530-560 (fc buildInfo).",
+      "fix": "None for content. Commit the regenerated file (see CBOM-09)."
     },
     {
       "id": "CBOM-03",
       "severity": "Critical",
       "check": "js-cbom",
-      "verdict": "QUALIFIED",
-      "evidence": "repos/bitshares-js/cyclonedx.json exists with 18 components including AES-256-CBC (legacy). Missing: @noble/secp256k1 version, PQ algorithms, KAT status.",
-      "fix": "Regenerate JS CBOM with complete algorithm inventory including @noble/secp256k1 version and PQ algorithms.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-js/cyclonedx.json: CycloneDX 1.6, 19 components. ML-DSA-87/65, SLH-DSA-128s/256s, ML-KEM-1024 via @noble/post-quantum 0.7.1; AES-256-GCM/SHA-384/HKDF-SHA-384 via Node.js crypto; Argon2id via argon2-browser 1.18.0 (WASM); LMS registry-only. Source: generate_cbom.py:295-356 (JS_INVENTORY), :561-577 (js buildInfo).",
+      "fix": "None for content. Commit the regenerated file (see CBOM-09)."
     },
     {
       "id": "CBOM-04",
       "severity": "Critical",
       "check": "py-cbom",
-      "verdict": "QUALIFIED",
-      "evidence": "repos/python-bitshares/cyclonedx.json exists with 14 components. Missing: pyca/cryptography version, PQ algorithms, liboqs-python, KAT status.",
-      "fix": "Regenerate Python CBOM with complete algorithm inventory including pyca/cryptography version and PQ algorithms.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "repos/python-bitshares/cyclonedx.json: CycloneDX 1.6, 18 components. ML-DSA-87/65, SLH-DSA-128s/256s, ML-KEM-1024, AES-256-GCM, SHA-384, HKDF-SHA-384 via pyca/cryptography 51.0.1 (AWS-LC FIPS 203/204); Argon2id via cryptography 51.0.1; LMS registry-only. Source: generate_cbom.py:360-418 (PY_INVENTORY), :578-589 (py buildInfo).",
+      "fix": "None for content. Commit the regenerated file (see CBOM-09)."
     },
     {
       "id": "CBOM-05",
       "severity": "Critical",
       "check": "algo-inventory",
-      "verdict": "FAIL",
-      "evidence": "No CBOM contains ML-DSA-87, ML-KEM-1024, or SLH-DSA algorithm entries. These are the primary PQ algorithms used in the codebase. Skill rule 2 requires all cryptographic constructions to be listed.",
-      "fix": "Add ML-DSA-87, ML-KEM-1024, SLH-DSA-128s, SLH-DSA-256s, Hybrid signature to all CBOMs.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "All 11 required algorithms present in every repo: ML-DSA-87/65, SLH-DSA-128s/256s, ML-KEM-1024, AES-256-GCM, SHA-384, HKDF-SHA-384, Argon2id, LMS, FIPS 203/204 specs. AD-9-140 source scan passed for all 4 repos ('all covered by CBOM'). No UNTESTED kat_status anywhere. Source: generate_cbom.py:434-474 (ALGO_SCAN_PATTERNS), :477-506 (scan_source_for_algorithms), :509-525 (validate_inventory_coverage).",
+      "fix": "None."
     },
     {
       "id": "CBOM-06",
       "severity": "Important",
       "check": "backend-versions",
-      "evidence": "CBOMs don't include exact backend versions: OpenSSL 3.5.10, AWS-LC, liboqs, Node.js version, Python version, pyca/cryptography version. Version strings are all v1.0.0 (placeholder).",
-      "fix": "Update CBOMs with exact backend versions from openssl version, node --version, python3 --version, pip show cryptography.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "buildInfo exact and matches live toolchain: openssl OpenSSL 3.5.10 (matches `openssl version` = OpenSSL 3.5.10 1 Dec 2026), boost 1.83, cxx_standard C++20, compiler g++ 14.2.0, cmake 3.31.6 (core/fc buildInfo, generate_cbom.py:531-545). JS: runtime Node.js 20.20.2 (matches `node --version` v20.20.2), pq_backend @noble/post-quantum 0.7.1, legacy_backend @noble/secp256k1 3.2.0, argon2_backend argon2-browser 1.18.0 (:561-577). Python: runtime Python 3.12.16 (matches `python3 --version`), pq_backend pyca/cryptography 51.0.1 (matches `pip show cryptography` = 51.0.1), aes_backend pyCryptodome 3.24.1 (:578-589).",
+      "fix": "None."
     },
     {
       "id": "CBOM-07",
-      "severity": "Critical",
+      "severity": "Important",
       "check": "kat-status",
-      "evidence": "No CBOM contains KAT status (PASS/FAIL/SKIP) for any algorithm x backend pair. Skill rule 4 requires KAT status table with no 'UNTESTED'.",
-      "fix": "Add KAT status per algorithm x backend: ML-DSA-87 on OpenSSL: PASS, ML-KEM-1024 on OpenSSL: PASS, etc.",
-      "status": "OPEN"
+      "verdict": "QUALIFIED",
+      "evidence": "KAT table present for every algorithm x backend, no UNTESTED: ML-DSA-87/OpenSSL PASS, ML-KEM-1024/OpenSSL PASS, AES-256-GCM PASS, SHA-384 PASS, HKDF-SHA-384 PASS, Argon2id PASS (core/fc) / SKIP (js/py), SLH-DSA-128s/256s SKIP (registry-only), LMS SKIP (registry-only). ML-DSA-65 uses kat_status 'RESERVED' (reserved/tag 1, not implemented) which is outside the PASS/FAIL/SKIP vocabulary of skill rule 4. SLH-DSA-128s marked SKIP while AGENTS.md WP-C1 claims it runs on the OpenSSL 3.5 provider with NIST ACVP vectors (would imply PASS). Source: generate_cbom.py:234 (ML-DSA-65 RESERVED), :239-241, :244, :255, :275-277; repos/*/cyclonedx.json cbom:kat_status properties.",
+      "fix": "Map ML-DSA-65 kat_status to SKIP or document RESERVED as reserved/not-implemented. Reconcile SLH-DSA-128s: set PASS if implemented per WP-C1, otherwise keep SKIP and clarify the registry-only role."
     },
     {
       "id": "CBOM-08",
-      "severity": "Critical",
+      "severity": "Important",
       "check": "key-sizes",
-      "evidence": "No CBOM contains key/signature sizes: ML-DSA-87 pk 2592 B, sig 4627 B; ML-KEM-1024 ek 1568 B, dk 3168 B, ct 1568 B, ss 32 B; SLH-DSA-128s pk 32 B, sig 7856 B; SLH-DSA-256s pk 64 B, sig 29792 B; Hybrid sig 4692 B; Legacy pk 33 B, sig 65 B.",
-      "fix": "Add keySize and signatureSize fields matching Spec Appendix F to all CBOMs.",
-      "status": "OPEN"
+      "verdict": "QUALIFIED",
+      "evidence": "All 11 required algorithms match Appendix F / FIPS 203/204/205 exactly, no drift: ML-DSA-87 pk 2592/sig 4627; ML-KEM-1024 ek 1568/dk 3168/ct 1568/ss 32; SLH-DSA-128s pk 32/sig 7856; SLH-DSA-256s pk 64/sig 29792; AES-256-GCM key 32/nonce 12/tag 16; SHA-384 digest 48; HKDF-SHA-384 output 48; Argon2id output 32. Source: generate_cbom.py:191-216 (size constants), repos/*/cyclonedx.json cbom:size_* properties. Qualification: 'Hybrid signature' entry carries sizes={} (Appendix F lists hybrid sig 4692 B) and 'secp256k1/ECDH (legacy)' carries sizes={} (Appendix F lists legacy pk 33 B, sig 65 B); those size fields are absent from the CBOM entries (:266-271, :287-289).",
+      "fix": "Add signature_size 4692 to the Hybrid signature entry; add public_key_size 33 and signature_size 65 to the secp256k1/ECDH legacy entry."
     },
     {
       "id": "CBOM-09",
-      "severity": "Important",
+      "severity": "Critical",
       "check": "committed",
-      "evidence": "CBOM files exist in repos/ directory (gitignored per AGENTS.md). Not committed to workspace root or to individual repos. Skill rule 9 requires each repo to have CBOM committed.",
-      "fix": "Commit CBOM.json to each repo root (or docs/). Not in gitignored repos/ directory.",
-      "status": "OPEN"
+      "verdict": "QUALIFIED",
+      "evidence": "CBOMs exist in each repo root (cyclonedx.json) and git history shows commits adding them: core 0c66ac48, fc 8d799b1, js 88c092a, py 316a10b. However regeneration showed committed core (+234 lines) and fc (+217 lines) CBOMs were STALE vs generate_cbom.py — missing LMS, secp256k1/ECDH (legacy), AES-256-CBC (legacy), SLH-DSA family entries (rule 5: algorithm used in code missing from CBOM). JS/Python had only 1-line timestamp drift. Files regenerated to match generator (now 20/20/19/18 components) but NOT committed. Source: git -C repos/<repo> diff --stat cyclonedx.json; generate_cbom.py:794 (out_path).",
+      "fix": "Commit regenerated cyclonedx.json in all 4 repos (core and fc restore the 4 missing entries; js/py commit timestamp drift)."
     }
-  ],
-  "checklist": [
-    { "item": "1", "status": "QUALIFIED", "evidence": "bitshares-core/cyclonedx.json exists but missing PQ algorithms, sizes, versions, KAT" },
-    { "item": "2", "status": "QUALIFIED", "evidence": "bitshares-fc/cyclonedx.json exists but missing PQ algorithms, sizes, versions, KAT" },
-    { "item": "3", "status": "QUALIFIED", "evidence": "bitshares-js/cyclonedx.json exists but missing PQ algorithms, sizes, versions, KAT" },
-    { "item": "4", "status": "QUALIFIED", "evidence": "python-bitshares/cyclonedx.json exists but missing PQ algorithms, sizes, versions, KAT" },
-    { "item": "5", "status": "FAIL", "evidence": "ML-DSA-87, ML-KEM-1024, SLH-DSA missing from all CBOMs" },
-    { "item": "6", "status": "FAIL", "evidence": "Backend versions are v1.0.0 placeholders, not exact versions" },
-    { "item": "7", "status": "FAIL", "evidence": "No KAT status (PASS/FAIL/SKIP) in any CBOM" },
-    { "item": "8", "status": "FAIL", "evidence": "No key/signature sizes matching Appendix F in any CBOM" },
-    { "item": "9", "status": "FAIL", "evidence": "CBOMs in gitignored repos/ directory, not committed" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Regenerate all CBOMs with complete PQ algorithm inventory (CBOM-01 to CBOM-04) - Critical",
-    "Add ML-DSA-87, ML-KEM-1024, SLH-DSA algorithms to all CBOMs (CBOM-05) - Critical",
-    "Add exact backend versions to all CBOMs (CBOM-06) - Important",
-    "Add KAT status per algorithm x backend to all CBOMs (CBOM-07) - Critical",
-    "Add key/signature sizes matching Appendix F (CBOM-08) - Critical",
-    "Commit CBOMs to repo root, not gitignored repos/ (CBOM-09) - Important"
+    "Commit regenerated cyclonedx.json for bitshares-core and bitshares-fc (committed CBOMs were stale, missing LMS/secp256k1/AES-256-CBC/SLH-DSA entries; git diff +234/+217 lines); include JS/Python timestamp-drift commits.",
+    "Resolve ML-DSA-65 kat_status 'RESERVED' (outside PASS/FAIL/SKIP vocabulary) — map to SKIP or document as reserved/not-implemented.",
+    "Add hybrid signature size (sig 4692 B) and legacy pk 33 B / sig 65 B to CBOM size fields per Appendix F.",
+    "Reconcile SLH-DSA-128s kat_status SKIP (registry-only) with WP-C1 claim it runs on OpenSSL 3.5 provider with ACVP vectors — set PASS if implemented, else keep SKIP and clarify role."
   ],
-  "not_covered": [
-    "Complete PQ algorithm inventory in CBOMs",
-    "Exact backend versions",
-    "KAT status per algorithm x backend",
-    "Key/signature sizes per Appendix F",
-    "CBOM committed outside gitignored repos/"
-  ]
+  "not_covered": []
 }

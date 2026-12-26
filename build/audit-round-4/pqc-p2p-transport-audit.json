@@ -1,119 +1,141 @@
 {
   "skill": "pqc-p2p-transport-audit",
-  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "branch": "main",
-  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "round": 4,
+  "branch": "master",
+  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "timestamp": "2026-12-25T04:06:32Z",
   "findings": [
     {
       "id": "PT-01",
-      "severity": "Critical",
-      "check": "bidir-kem",
-      "verdict": "NOT_COVERED",
-      "evidence": "No bidirectional ML-KEM-1024 encapsulation found in stcp_socket.cpp, node.cpp, or core_messages.cpp. pq_session_secret is set via set_pq_session_secret()/rekey_with_pq_secret() (stcp_socket.cpp:397-405, 350-395) but the KEM encapsulation itself (initiator encapsulates to responder key, responder encapsulates to initiator key) is not implemented in the files reviewed. peer_connection.cpp was not reviewed.",
-      "fix": "Implement bidirectional ML-KEM-1024 in P2P handshake: initiator reads responder's PQ memo key from hello user_data, encapsulates; responder reads initiator's key, encapsulates; both derive shared session secret.",
-      "status": "OPEN"
+      "checklist_item": "1",
+      "severity": "Minor",
+      "check": "downgrade",
+      "verdict": "QUALIFIED",
+      "evidence": "message_oriented_connection.cpp:170-172 (legacy 8-byte header, no version byte); stcp_socket.cpp (no version byte logic; _using_pq_gcm set by rekey_with_pq_secret only); core_messages.hpp:95 (pq_key_confirmation_message_type = 5098)",
+      "finding": "No v2 frame version byte exists. The skill requires a v2 frame that starts with a version byte v1 never emits. The implementation keeps the legacy 8-byte frame byte-identical and negotiates PQ entirely via hello user_data (pq_version, pq_format). The equivalent security property is achieved (legacy peers stay on legacy framing; PQ peers negotiate via hello), but the mechanism differs from the skill's described version-byte approach.",
+      "fix": "Add a version byte to the PQ frame header, or document in the branch README that hello user_data pq_version/pq_format is the negotiation mechanism in place of a frame version byte (deviation note per spec precedence)."
     },
     {
       "id": "PT-02",
+      "checklist_item": "2",
       "severity": "Critical",
-      "check": "lexicographic-order",
-      "verdict": "NOT_COVERED",
-      "evidence": "derive_p2p_session_key in hybrid.cpp:163-203 orders secrets lexicographically by public key bytes (lines 175-184). However, this function is not called from stcp_socket.cpp or node.cpp handshake code. The P2P session key derivation path is not connected to the handshake state machine.",
-      "fix": "Wire derive_p2p_session_key into the P2P handshake: both peers order shared secrets lexicographically by public key bytes before HKDF-SHA-384 combination.",
-      "status": "OPEN"
+      "check": "bidir-kem",
+      "verdict": "PASS",
+      "evidence": "node.cpp:2270-2281 (on_connection_accepted_message: initiator decapsulates responder's kem_ct_to_initiator into pq_ss_r2i, then encapsulates to responder_ek into pq_ss_i2r and kem_ct_to_responder); core_messages.hpp:293 (address_request_message.pq_kem_ct_to_responder)",
+      "finding": "Initiator encapsulates to responder's ML-KEM-1024 key. Reads responder's PQ memo key from connection_accepted.pq_memo_key (not hello user_data as the skill states — the responder's key is not present in the initiator's hello). Decapsulates kem_ct_to_initiator to obtain ss_r2i, encapsulates to responder's key to obtain ss_i2r, sends kem_ct_to_responder in address_request_message.",
+      "fix": "None. Note: skill item 2 says key is read from hello user_data, but implementation correctly reads it from connection_accepted (the responder's key is only known after the responder sends connection_accepted)."
     },
     {
       "id": "PT-03",
+      "checklist_item": "3",
       "severity": "Critical",
-      "check": "transcript-sig",
+      "check": "bidir-kem",
       "verdict": "PASS",
-      "evidence": "node.cpp:1717-1768 verifies PQ transcript signature unconditionally when peer advertises pq_version or sends pq_transcript_sig. Uses fc::pq_dual_verify with pq_identity_key (ML-DSA-87) from hello user_data. Invalid signature disconnects peer when pq_required or peer_advertises_pq.",
-      "fix": ""
+      "evidence": "node.cpp:2106-2226 (on_hello_message responder path: encapsulates to peer_ek from hello user_data pq_memo_key into kem_ct_to_initiator and pq_ss_r2i); core_messages.hpp:241 (connection_accepted_message.pq_memo_key), core_messages.hpp:245 (kem_ct_to_initiator)",
+      "finding": "Responder encapsulates to initiator's ML-KEM-1024 key. Reads initiator's PQ memo key from hello user_data[\"pq_memo_key\"] (node.cpp:1884-1903). Encapsulates with ML-KEM-1024 into kem_ct_to_initiator, derives ss_r2i. Both directions covered: initiator→responder via address_request, responder→initiator via connection_accepted.",
+      "fix": "None."
     },
     {
       "id": "PT-04",
+      "checklist_item": "4",
       "severity": "Critical",
-      "check": "downgrade",
-      "verdict": "PASS",
-      "evidence": "node.cpp:1681-1692: when pq_required=true and peer sends no PQ transcript signature, connection rejected with \"pq_required_but_peer_is_legacy\". node.cpp:1693-1714: when pq_required=true and peer_format != our_format, rejected with \"pq_format_mismatch\". No silent fallback to classical.",
-      "fix": ""
+      "check": "lexicographic-order",
+      "verdict": "FAIL",
+      "evidence": "node.cpp:2473-2479 (initiator call in on_connection_accepted_message) vs node.cpp:2473-2479 (responder call in on_address_request_message); hybrid.cpp:163-203 (derive_p2p_session_key ordering by initiator_pub_key <= responder_pub_key)",
+      "finding": "CRITICAL: The initiator and responder pass swapped public keys as initiator_pub_key/responder_pub_key to derive_p2p_session_key. On the initiator side (node.cpp:2477-2478), param 4 (initiator_pub_key) = originating_peer->pq_peer_encapsulation_key = responder's key (set at node.cpp:2276), and param 5 (responder_pub_key) = local pq_encapsulation_key = initiator's own key. These are swapped relative to the responder side (node.cpp:2477-2478), where param 4 = peer's key = initiator's key and param 5 = local key = responder's key. Because derive_p2p_session_key orders ss_first/ss_second by initiator_pub_key <= responder_pub_key and builds info = \"BTS-PQ-P2P/v1\" || initiator_pub_key || responder_pub_key, the two peers compute different orderings and different info strings when their keys differ, deriving DIFFERENT session keys. The PQ AES-256-GCM record layer will fail authentication and drop the connection whenever PQ is negotiated.",
+      "fix": "Swap parameters 4 and 5 in the derive_p2p_session_key call at node.cpp:2473-2479 on the initiator side (on_connection_accepted_message) so initiator_pub_key = _node_configuration.pq_encapsulation_key->data() (local/initiator key) and responder_pub_key = originating_peer->pq_peer_encapsulation_key (peer/responder key), matching the responder side at on_address_request_message."
     },
     {
       "id": "PT-05",
-      "severity": "Important",
-      "check": "hello-order",
-      "verdict": "PASS",
-      "evidence": "hello_message field order matches upstream: user_agent, core_protocol_version, inbound_address, inbound_port, outbound_port, node_public_key, signed_shared_secret (fc::ecc::compact_signature), chain_id, user_data (core_messages.hpp:201-211). PQ data in user_data only.",
-      "fix": ""
+      "checklist_item": "5",
+      "severity": "Critical",
+      "check": "lexicographic-order",
+      "verdict": "FAIL",
+      "evidence": "Same root cause as PT-04: node.cpp:2473-2479 initiator call passes swapped keys vs responder call at same lines; hybrid.cpp:174-203",
+      "finding": "CRITICAL: Consequence of PT-04. Because the initiator swaps initiator_pub_key/responder_pub_key, swapping initiator/responder roles does NOT produce an identical derived key. The direction_order_does_not_matter property is violated: the peer with the lexicographically smaller key has its outgoing secret placed in a different IKM position depending on which node computes it.",
+      "fix": "Same fix as PT-04: swap parameters 4 and 5 in the initiator's derive_p2p_session_key call at node.cpp:2473-2479."
     },
     {
       "id": "PT-06",
-      "severity": "Important",
-      "check": "format-fingerprint",
+      "checklist_item": "6",
+      "severity": "Critical",
+      "check": "downgrade",
       "verdict": "PASS",
-      "evidence": "node.cpp:1561 sets user_data[\"pq_version\"] = \"1\". node.cpp:1699-1700 reads peer_format from user_data[\"pq_format\"]. Format fingerprint mismatch rejected with pq_format_mismatch (node.cpp:1708).",
-      "fix": ""
+      "evidence": "node.cpp:1695-1706 (pq_required gate: no silent fallback; rejects with pq_required_but_peer_is_legacy); node.cpp:1884-1903 (pq_memo_key absent → pq_peer_encapsulation_key cleared, no KEM attempted when pq_required=false); p2p_node_tests.cpp:1253-1291 (legacy_peer_stays_connected_when_not_required)",
+      "finding": "When pq_required=false, a legacy peer (no pq_memo_key, no pq_transcript_sig in hello) is accepted and no PQ handshake is attempted. The classical connection proceeds normally. Test legacy_peer_stays_connected_when_not_required passes.",
+      "fix": "None."
     },
     {
       "id": "PT-07",
-      "severity": "Important",
-      "check": "aes-gcm-record",
+      "checklist_item": "7",
+      "severity": "Critical",
+      "check": "downgrade",
       "verdict": "PASS",
-      "evidence": "stcp_socket.cpp:95-168: AES-256-GCM length-prefixed record layer active after rekey_with_pq_secret. stcp_socket.cpp:350-395: rekey_with_pq_secret derives directional send/recv keys via HKDF-SHA-384 with role-specific labels (initiator-send/responder-send), resets nonce counters, switches to _using_pq_gcm = true.",
-      "fix": ""
+      "evidence": "node.cpp:1695-1706 (if pq_required && !peer_sent_pq_sig → reject with reason_string \"pq_required_but_peer_is_legacy\"); node.cpp:1897-1901 (invalid pq_memo_key + pq_required → disconnect pq_handshake_failed); p2p_node_tests.cpp:1293-1341 (legacy_peer_refused_when_required)",
+      "finding": "When pq_required=true and the peer sends no PQ transcript signature, the connection is closed with reason_string \"pq_required_but_peer_is_legacy\" (node.cpp:1701). No silent fallback to classical. Test legacy_peer_refused_when_required passes.",
+      "fix": "None. Note: the pq_required gate checks for pq_transcript_sig presence but not pq_memo_key presence; a peer with an ML-DSA signing key but no ML-KEM encapsulation key would pass the gate but skip the KEM handshake. This is a misconfiguration edge case, tracked as a condition."
     },
     {
       "id": "PT-08",
+      "checklist_item": "8",
       "severity": "Important",
-      "check": "confirmation-msg",
-      "verdict": "QUALIFIED",
-      "evidence": "pq_key_confirmation_message defined in core_messages.hpp:298-307 with payload HMAC-SHA-256(pq_session_secret, \"confirm\"). FC_REFLECT_TYPENAME at line 497. However, the confirmation message send/receive handshake (both peers sending confirmation after key establishment) not found in node.cpp or stcp_socket.cpp.",
-      "fix": "Implement pq_key_confirmation_message exchange: both peers send confirmation after session key establishment, verify HMAC before switching to GCM record layer.",
-      "status": "OPEN"
+      "check": "format-fingerprint",
+      "verdict": "PASS",
+      "evidence": "node.cpp:1707-1728 (on_hello_message: pq_format mismatch → reject with \"pq_format_mismatch\"); node.cpp:2177-2198 (on_connection_accepted_message: pq_format mismatch → reject with \"pq_format_mismatch\"); node.cpp:1551-1575 (generate_hello_user_data sets pq_format from activation latch)",
+      "finding": "Peer with different user_data[\"pq_format\"] and pq_required=true is rejected with reason_string \"pq_format_mismatch\" (not an unlinkable error). The format fingerprint is derived from the PQ activation height latch (R9-021) so both peers agree. Checked on both hello (responder side) and connection_accepted (initiator side).",
+      "fix": "None."
     },
     {
       "id": "PT-09",
-      "severity": "Note",
-      "check": "hard-coded-sizes",
+      "checklist_item": "9",
+      "severity": "Critical",
+      "check": "hello-order",
       "verdict": "PASS",
-      "evidence": "ML-KEM-1024 sizes from fc::ML_KEM_1024_ENCAP_KEY_SIZE (1568) and fc::ML_KEM_1024_CIPHERTEXT_SIZE (1568) constants. Shared secret 32 bytes from fc::ML_KEM_1024_SHARED_SECRET_SIZE. No hard-coded PQ sizes in P2P code.",
-      "fix": ""
+      "evidence": "core_messages.cpp:76-85 (FC_REFLECT_DERIVED_NO_TYPENAME hello_message: user_agent, core_protocol_version, inbound_address, inbound_port, outbound_port, node_public_key, signed_shared_secret, chain_id, user_data); core_messages.hpp:197-233 (struct field order matches)",
+      "finding": "hello_message field order matches upstream exactly: user_agent, core_protocol_version, inbound_address, inbound_port, outbound_port, node_public_key, signed_shared_secret, chain_id, user_data. No PQ fields in the reflected struct. PQ data (pq_version, pq_memo_key, pq_identity_key, pq_transcript_sig, pq_format) is carried in user_data only.",
+      "fix": "None."
     },
     {
       "id": "PT-10",
-      "severity": "Note",
-      "check": "p2p-tests",
+      "checklist_item": "10",
+      "severity": "Critical",
+      "check": "hello-order",
       "verdict": "PASS",
-      "evidence": "p2p_node_tests 4/4 pass. Tests cover P2P node operations but may not cover PQ handshake specifically.",
-      "fix": "Add PQ handshake test cases to p2p_node_tests or separate test file."
+      "evidence": "core_messages.hpp:209 (fc::ecc::compact_signature signed_shared_secret); core_messages.hpp:219-230 (constructor takes compact_signature)",
+      "finding": "signed_shared_secret is fc::ecc::compact_signature (65 bytes), not a variant. Legacy peers read it correctly via the classical ECDH signature verification in on_hello_message (node.cpp:1663-1688).",
+      "fix": "None."
+    },
+    {
+      "id": "PT-11",
+      "checklist_item": "11",
+      "severity": "Important",
+      "check": "hello-order",
+      "verdict": "QUALIFIED",
+      "evidence": "node.cpp:1551-1575 (generate_hello_user_data sets pq_format, pq_memo_key, pq_identity_key, pq_required, pq_version); node.cpp:4675-4683 (send_hello_message adds pq_transcript_sig); core_messages.hpp:245 (kem_ct_to_initiator in connection_accepted), core_messages.hpp:293 (pq_kem_ct_to_responder in address_request)",
+      "finding": "hello user_data carries pq_version, pq_memo_key, pq_identity_key, pq_transcript_sig, pq_format. However, pq_kem_ephemeral is NOT in hello user_data — the KEM ciphertexts travel in typed message fields: connection_accepted.kem_ct_to_initiator (responder→initiator) and address_request.pq_kem_ct_to_responder (initiator→responder). The skill lists pq_kem_ephemeral as a user_data key; the implementation uses typed fields instead. Functionally equivalent but deviates from the skill's listed key set.",
+      "fix": "Either add pq_kem_ephemeral to hello user_data, or document in the branch README that KEM ciphertexts travel in typed message fields (connection_accepted.kem_ct_to_initiator, address_request.pq_kem_ct_to_responder) rather than user_data."
+    },
+    {
+      "id": "PT-12",
+      "checklist_item": "transcript-sig",
+      "severity": "Critical",
+      "check": "transcript-sig",
+      "verdict": "QUALIFIED",
+      "evidence": "node.cpp:4677-4681 (send_hello_message signs hello-only transcript via compute_p2p_pq_transcript(hello)); node.cpp:1747-1755 (responder verifies initiator's hello-only transcript signature); node.cpp:2140-2150 (responder signs partial transcript: hello + responder fields + ECDH secret, missing initiator's KEM CT); node.cpp:2219-2229 (initiator verifies responder's partial transcript signature)",
+      "finding": "PQ transcript signatures are verified when pq_required or peer advertises pq_version (mandatory in v2 when PQ is in use). However, each peer signs a PARTIAL transcript, not the full handshake transcript. The initiator's hello signature covers hello only. The responder's connection_accepted signature covers hello + responder's memo key + responder's KEM CT + identity key + ECDH secret, but NOT the initiator's KEM CT (kem_ct_to_responder, sent later in address_request). The full transcript (both KEM CTs + ECDH secret) is computed later (node.cpp:2285-2291, node.cpp:2463-2468) and used as HKDF salt, but is not signed by either peer.",
+      "fix": "Sign the full transcript (including both KEM ciphertexts and the ECDH secret) so the transcript signature binds both directions as the skill requires. Alternatively, document that partial transcripts are authenticated and the full transcript is bound via HKDF salt + key confirmation HMAC."
     }
   ],
-  "checklist": [
-    { "item": "1", "status": "NOT_COVERED", "evidence": "No bidirectional KEM encapsulation in handshake code reviewed" },
-    { "item": "2", "status": "NOT_COVERED", "evidence": "Lexicographic ordering in hybrid.cpp but not wired to handshake" },
-    { "item": "3", "status": "PASS", "evidence": "Transcript signature verified in node.cpp:1717-1768" },
-    { "item": "4", "status": "PASS", "evidence": "pq_required_but_peer_is_legacy and pq_format_mismatch rejections in node.cpp" },
-    { "item": "5", "status": "PASS", "evidence": "hello_message field order matches upstream" },
-    { "item": "6", "status": "PASS", "evidence": "user_data[\"pq_version\"] = \"1\" set; pq_format read and compared" },
-    { "item": "7", "status": "PASS", "evidence": "Sizes from fc constants, no hard-coded values" },
-    { "item": "8", "status": "QUALIFIED", "evidence": "pq_key_confirmation_message defined but exchange handshake not implemented" },
-    { "item": "9", "status": "PASS", "evidence": "p2p_node_tests 4/4 pass" },
-    { "item": "10", "status": "NOT_COVERED", "evidence": "both_peers_derive_the_same_key test not found" },
-    { "item": "11", "status": "NOT_COVERED", "evidence": "direction_order_does_not_matter test not found" },
-    { "item": "12", "status": "NOT_COVERED", "evidence": "legacy_peer_stays_connected_when_pq_not_required test not found" },
-    { "item": "13", "status": "NOT_COVERED", "evidence": "legacy_peer_is_refused_when_pq_required test not found" }
-  ],
-  "gate": "GO_WITH_CONDITIONS",
+  "gate": "NO_GO",
   "conditions": [
-    "Implement bidirectional ML-KEM-1024 in P2P handshake (PT-01) - Critical",
-    "Wire lexicographic secret ordering into handshake (PT-02) - Critical",
-    "Implement pq_key_confirmation_message exchange handshake (PT-08) - Important",
-    "Add PQ handshake test cases (PT-10) - Note"
+    "Fix the swapped initiator_pub_key/responder_pub_key in derive_p2p_session_key call at node.cpp:2473-2479 (initiator side, on_connection_accepted_message) — this is a Critical defect causing both peers to derive different session keys (PT-04, PT-05).",
+    "Strengthen the pq_required gate (node.cpp:1695) to also require pq_memo_key presence, not just pq_transcript_sig, to prevent a peer with a signing key but no KEM key from bypassing the KEM handshake (PT-07 edge case).",
+    "Add a test that verifies both peers derive identical session keys — current tests both_peers_derive_same_key (p2p_node_tests.cpp:1161) and direction_order_doesnt_matter (p2p_node_tests.cpp:1205) only check that connection_accepted contains pq_memo_key; they do not verify key derivation equality.",
+    "Address transcript-sig finding (PT-12): sign the full transcript or document the partial-transcript design with a deviation note.",
+    "Resolve version-byte finding (PT-01): add a frame version byte or document the hello user_data negotiation mechanism as a deviation."
   ],
-  "not_covered": [
-    "Bidirectional KEM encapsulation",
-    "Lexicographic secret ordering in handshake",
-    "PQ key confirmation exchange",
-    "PQ handshake test cases"
-  ]
+  "not_covered": []
 }

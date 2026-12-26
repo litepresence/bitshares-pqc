@@ -1,72 +1,59 @@
 {
   "skill": "formal-verification-audit",
-  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "branch": "main",
-  "tip": "ca6c5d2df58a82c67af212fe1d2c470927610c5b",
+  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "round": 6,
+  "branch": "master",
+  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
+  "timestamp": "2026-12-25T04:58:10Z",
   "findings": [
     {
       "id": "FV-01",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "python-bfs",
       "verdict": "PASS",
-      "evidence": "formal/pq_authority/model.py implements BFS state space exploration with State=(used_classical, used_pq). Transitions: classical sig, PQ sig, hybrid sig (both legs). reachable_states() explores all reachable states. values_reached() computes closed-form count. Configs directory with 13 configurations.",
-      "fix": ""
+      "evidence": "formal/pq_authority/model.py:42-98 implements breadth-first reachable_states() over (used_classical, used_pq, used_account, forged) with classical/PQ/account/hybrid/forge transitions; model.py:210-249 evaluate() returns distinct-state count per config. Ran `python3 model.py --all` from formal/pq_authority: all 13 configs matches_expected=true, states_ok=true, invariant_ok=true, quantum_safe_ok=true, class_ok=true, exit code 0.",
+      "fix": "none"
     },
     {
       "id": "FV-02",
-      "severity": "Critical",
+      "severity": "Important",
       "check": "tla-spec",
-      "verdict": "QUALIFIED",
-      "evidence": "formal/pq_authority/PQAuthority.tla exists as TLA+ spec. TLC model checker not installed in this environment (run.sh checks for tla2tools.jar or tlc command). Cross-check cannot be executed without TLC.",
-      "fix": "Install TLC (tla2tools.jar v1.8.0) and Java runtime. Run formal/pq_authority/run.sh to verify Python and TLC counts match.",
-      "status": "OPEN"
+      "verdict": "NOT_COVERED",
+      "evidence": "formal/pq_authority/PQAuthority.tla:23-79 specifies the same state machine as model.py (variables lines 28-29; transitions AddClassicalSig/AddPqSig/AddAccountSig/AddHybridSig/Forge lines 43-79; Init line 33; Next line 79). model.py:252-269 emit_tla_config() writes the TLC .cfg per config. TLC could not be executed locally: `java` is not on PATH, no vendor/tla2tools.jar, no /usr/share/java/tla2tools.jar. CI covers this: .github/workflows/ci.yml:84-98 installs Temurin JDK 21 and downloads tla2tools.jar v1.8.0 pinned by SHA-256 60f4f0a3d591b159868005c3a00c76859b4cd709a8a7817a414b6e9380f0875f; ci.yml:100-101 runs ./formal/pq_authority/run.sh. External environment limitation — TLC distinct-state count not produced in this session.",
+      "fix": "Install JDK 21 and pinned tla2tools.jar v1.8.0 (sha256 60f4f0a3d591b159868005c3a00c76859b4cd709a8a7817a414b6e9380f0875f) per .github/workflows/ci.yml:93-98 or README.md:13-30, then run ./formal/pq_authority/run.sh."
     },
     {
       "id": "FV-03",
-      "severity": "Critical",
+      "severity": "Important",
       "check": "run-sh-cross-check",
       "verdict": "QUALIFIED",
-      "evidence": "formal/pq_authority/run.sh implements cross-check: runs Python BFS and TLC, parses distinct-state counts, diffs them. Exits non-zero on mismatch. CI integration not verified (not in .github/workflows).",
-      "fix": "Add run.sh to CI pipeline (nightly or per-PR). Verify CI fails on disagreement.",
-      "status": "OPEN"
+      "evidence": "formal/pq_authority/run.sh:79-122 loops configs/*.json, runs the Python model, runs TLC (`tlc2.TLC` via java -cp jar), parses the '[0-9]+ distinct states found' line, diffs python vs tlc counts (lines 108-117), exits non-zero on mismatch (die line 116) and zero on success (implicit exit 0 after line 124). CI gates on it: .github/workflows/ci.yml:100-101 `run: ./formal/pq_authority/run.sh` (GitHub Actions fails a run step on non-zero exit). Live cross-check could not complete locally because TLC is not installed (see FV-02); the Python side is verified: 13/13 configs match_expected=true via `python3 model.py --all`, exit 0.",
+      "fix": "Run ./formal/pq_authority/run.sh end-to-end once JDK+TLC jar are installed (see FV-02 fix); confirm exit code 0 and output 'Python and TLC state counts match for all configs (13 configurations checked)'."
     },
     {
       "id": "FV-04",
-      "severity": "Critical",
+      "severity": "Note",
       "check": "noclassicalonlyspend",
       "verdict": "PASS",
-      "evidence": "model.py has reachable_states() which enumerates all states. NoClassicalOnlySpend invariant would be checked by verifying that when threshold > classical_weight AND threshold > pq_weight, no state has used_classical >= threshold OR used_pq >= threshold alone. The configs include 'and-hybrid' cases where neither leg alone suffices.",
-      "fix": "Add explicit NoClassicalOnlySpend assertion in model.py and as TLA+ invariant.",
-      "status": "OPEN"
+      "evidence": "formal/pq_authority/model.py:155-182 Python no_classical_only_spend(): early-returns True when not (threshold > classical AND threshold > pq AND threshold > account); skips forged states; rejects any single-leg state reaching threshold. formal/pq_authority/PQAuthority.tla:98-103 TLA+ NoClassicalOnlySpend invariant (holds when not all legs below threshold, or forged, or no single leg reaches threshold); line 115 Inv conjuncts NoClassicalOnlySpend. Ran model.py --all: invariant_ok=true for all 13 configs.",
+      "fix": "none"
     },
     {
       "id": "FV-05",
-      "severity": "Important",
+      "severity": "Note",
       "check": "configs-exhaustive",
-      "verdict": "QUALIFIED",
-      "evidence": "13 configs in formal/pq_authority/configs/: and-hybrid-boundary, and-hybrid-original, and-hybrid-single-key, and-hybrid-unequal, classical-only, empty, equality, impossible, mixed-both-suffice, mixed-classical-suffices, mixed-pq-suffices, pq-only-unsatisfiable, pq-only. Coverage of all weight/threshold combinations not verified.",
-      "fix": "Verify configs list every weight/threshold combination that can occur on chain.",
-      "status": "OPEN"
+      "verdict": "PASS",
+      "evidence": "formal/pq_authority/configs/ contains 13 JSON files covering every category: classical_only (classical-only.json); pq_only (pq-only.json, pq-only-unsatisfiable.json, equality.json, mixed-both-suffice.json, mixed-pq-suffices.json); mixed (mixed-classical-suffices.json, impossible.json, mixed-both-suffice.json); and_hybrid (and-hybrid-boundary.json, and-hybrid-original.json, and-hybrid-single-key.json, and-hybrid-unequal.json); boundaries (equality.json C=P=T=60; and-hybrid-boundary.json C+P=T=3); impossible (impossible.json, pq-only-unsatisfiable.json); empty (empty.json); non-dividing step (mixed-pq-suffices.json classical_total=10/step=20; pq-only-unsatisfiable.json pq_total=10/step=20). All 13 declare expected_states, expected_class, expected_quantum_safe and are validated by model.py --all (matches_expected=true, exit 0).",
+      "fix": "none"
     }
-  ],
-  "checklist": [
-    { "item": "1", "status": "PASS", "evidence": "model.py implements BFS with reachable_states()" },
-    { "item": "2", "status": "QUALIFIED", "evidence": "PQAuthority.tla exists; TLC not installed for cross-check" },
-    { "item": "3", "status": "QUALIFIED", "evidence": "run.sh implements cross-check; CI integration not verified" },
-    { "item": "4", "status": "QUALIFIED", "evidence": "NoClassicalOnlySpend implicitly covered by configs; explicit assertion not found" },
-    { "item": "5", "status": "QUALIFIED", "evidence": "13 configs exist; exhaustiveness not verified" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Install TLC and run formal/pq_authority/run.sh (FV-02) - Critical",
-    "Add run.sh to CI pipeline (FV-03) - Important",
-    "Add explicit NoClassicalOnlySpend assertion (FV-04) - Critical",
-    "Verify configs exhaustiveness (FV-05) - Important"
+    "Install JDK 21 and pinned tla2tools.jar v1.8.0 (sha256 60f4f0a3d591b159868005c3a00c76859b4cd709a8a7817a414b6e9380f0875f) per .github/workflows/ci.yml:93-98, then run ./formal/pq_authority/run.sh; gate upgrades to GO when python and TLC distinct-state counts match for all 13 configs and exit code is 0."
   ],
   "not_covered": [
-    "TLC cross-check execution",
-    "CI integration",
-    "Explicit NoClassicalOnlySpend invariant",
-    "Configs exhaustiveness"
+    "TLC distinct-state count execution for all 13 configs — no Java runtime or TLC jar present in this environment (external environment limitation); covered by CI gate at .github/workflows/ci.yml:84-101"
   ]
 }
