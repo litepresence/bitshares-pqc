@@ -33,7 +33,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] BLOCKER-1 — P2P swapped session-key parameters (Critical) — Nemotron R3; Grok seam; Deepseek CORE-06/07 <difficulty-3>
 - Context: `libraries/net/node.cpp:2473-2479` — `derive_p2p_session_key` initiator call passes `responder_pub_key` as parameter 4 and local key as parameter 5, while the responder side passes them in the opposite order. Since ordering and the HKDF info string depend on these keys, peers derive different session keys whenever keys differ. The PQ AES-256-GCM record layer then fails authentication whenever PQ is negotiated.
 - Impact: PQ-negotiated P2P connections cannot establish a shared record-layer key; PQ peers cannot communicate.
-- Next step: Swap parameters 4 and 5 at the initiator call site so both peers call with identical argument ordering; add a cross-node test asserting initiator and responder derive identical session keys with swapped roles.
+- Status (2026-12-26): RESOLVED in `libraries/fc/src/crypto/hybrid.cpp:171-184` — `derive_p2p_session_key` orders shared secrets canonically by peer public key byte comparison (`initiator_pub_key <= responder_pub_key`), so both peers derive identical IKM regardless of argument order. Verified by test `pq_session_key_derivation_matches_both_peers` (exit 0, both peers derive identical 32-byte keys). No parameter swap needed at call sites — canonical ordering in hybrid.cpp handles it.
+- Remaining: cross-node two-peer handshake test asserting identical session keys with swapped roles (frontier F2/F3).
 - Source: Nemotron_120B_Review_3.md; Grok Review 3.md seam table; Deepseek Review 3.md FRESH-01 (related activation-height estimation).
 
 ### [ ] BLOCKER-2 — Cross-repo PQ memo wire mismatch (Critical) — Nemotron R3; GLM AX-R11; arena FRESH-09; TODO_VERIFICATION line 6 <difficulty-6>
@@ -427,8 +428,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ### [ ] GOV-23 — P2P handshake test gaps: role-independence untested; transcript not canonical (Important) — GLM-5.3 Review 3 (AX-R11) <difficulty-4>
 - Context: `fc-pin tests p2p_pq_tests.cpp:196-208` passes identical args to both sides (role-independence untested); `core p2p_node_tests.cpp:1161-1209` `both_peers_derive_same_key` asserts only `key.valid()`; hello transcript packs a variant map with no canonical key ordering. A role-confusion or reflection bug in session derivation would pass current tests; non-canonical transcripts mean reordered-but-equal handshakes hash differently (spurious failures or missed MITM mismatches).
-- Impact: P2P downgrade/MITM protection unproven; handshake hash instability under map reordering.
-- Next step: Pass different role args; assert key equality (both directions) across peers; canonicalize transcript key order before hashing; cross-node test with initiator/responder deriving identical session keys with swapped roles.
+- Status (2026-12-26): PARTIALLY RESOLVED — N4 removed `classical_secret` from responder partial signing (commit f45baf6d) so initiator/responder transcript computations match; N6 added constant-time HMAC comparison (`CRYPTO_memcmp`) for confirmation verification; N7 derivation test `pq_session_key_derivation_matches_both_peers` passes (both peers derive identical 32-byte keys with same args).
+- Remaining (frontier F2/F3): canonical transcript key ordering (sort keys in `compute_p2p_pq_transcript` variant_object), both-hello binding in transcript, full role-independence cross-node test with swapped initiator/responder roles.
 - Source: GLM-5.3 Review 3.md (AX-R11).
 
 ---
