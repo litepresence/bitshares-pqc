@@ -106,17 +106,16 @@
 - Verification is order-dependent on the `pq_signatures` array; no shuffle test exists (EVID-7).
 - `pq_leg_digest` packs in legacy format, excluding all gated PQ fields from the signed scope.
 - Hybrid tag-3 does not bind `classical_sig` bytes into the PQ digest; cross-leg substitution attack possible (BLOCKER-3 — C++ side DONE in `abceb72e`, JS/Python pending).
-- Consensus verify path hard-codes tag dispatch; `pq_authorization.cpp` duplicates the size table (4627/4692 literals). Not routed through fc codec registry (GOV-14 — partially DONE: `expected_sig_size()` uses `fc::*` constants + static_asserts, but fc codec registry routing and registry-size parity assert pending).
+- Consensus verify path hard-codes tag dispatch; `pq_authorization.cpp` duplicates the size table (4627/4692 literals). Not routed through fc codec registry (GOV-14 — partially DONE: `expected_sig_size()` uses `fc::*` constants + static_asserts + negative test committed in `e2531611`; fc codec registry routing still pending).
 
-**Status (2026-12-26):** C++ side of BLOCKER-3 and GOV-14 complete — commit `abceb72e`. Canonical `hybrid_leg_digest()` pinned to `SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)`; `transaction.cpp` tag-3 case calls it instead of inline nested construction; `chain_id` threaded through `sign_state`/`verify_authority()`; `sig_digest()` made public; `expected_sig_size()` uses `fc::ML_DSA_87_SIGNATURE_SIZE`/`fc::HYBRID_SIGNATURE_SIZE`; `static_assert`s for 4627/4692 sizes. `pq_authority_tests` (8 cases) pass.
+**Status (2026-12-26):** C++ side of BLOCKER-3 and GOV-14 partially complete — commit `e2531611`. Canonical `hybrid_leg_digest()` pinned to `SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)`; `transaction.cpp` tag-3 case calls it instead of inline nested construction; `chain_id` threaded through `sign_state`/`verify_authority()`; `sig_digest()` made public; `expected_sig_size()` is now `constexpr` and public, uses `fc::ML_DSA_87_SIGNATURE_SIZE`/`fc::HYBRID_SIGNATURE_SIZE`; `static_assert`s guarantee `expected_sig_size(0)==fc::ML_DSA_87_SIGNATURE_SIZE` and `expected_sig_size(3)==fc::HYBRID_SIGNATURE_SIZE`. Tests: `expected_sig_size_matches_fc_codec` verifies all tag sizes; `wrong_size_rejected` verifies over/undersized signatures rejected. `pq_authority_tests` (8 cases) pass.
 
 **Remaining:**
 - JS canonical hybrid digest + hybrid tag-3 envelope builder (SDK-1, G9)
 - Python canonical hybrid digest + per-key digest port (SDK-2, G10)
 - Cross-repo golden wire vector for tag 0 and tag 3 (EVID-9, G11)
 - Shuffle test for pq_signatures order-dependence (EVID-7, G11)
-- Size-table drift negative test (EVID-8, G11)
-- Route verify through fc codec registry; static_assert registry size table == pq_authorization table (GOV-14 remainder, G2)
+- Route verify through fc codec registry (GOV-14 remainder, G2) — tag dispatch still hand-rolled in `transaction.cpp:247-336`; size-table parity static_assert and negative test are committed.
 
 **Acceptance:** one digest helper per language, pinned by shared KAT vectors for tag 0 and tag 3; shuffle test; wallet-signed PQ transfer verifies end to end; compile-time `static_assert` that registry size table equals `pq_authorization` table.
 **Re-audit:** `consensus-determinism-audit`, `cross-leg-integration-audit`, `novel-construct-audit`.
