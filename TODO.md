@@ -376,7 +376,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] GOV-13 — `get_item`/database API re-packs transactions under wrong format (Critical) — arena R2-HF-08/SRV-01 <difficulty-5>
 - Context: `application.cpp:836-839` — only block branch of `get_item` wrapped in `scoped_pq_format`; transaction branch `get_recent_transaction` packs under P2P thread's default format (legacy) → drops `pq_signatures` and changes id; database API methods (`get_block`, `get_transaction`, `get_full_account`, `get_objects`) no format scope.
 - Impact: Peer/RPC client computes different id and rejects; after activation every RPC object loses PQ fields.
-- Next step: Add `database::format_scope_for_block(n)`; wrap every packing site (`get_item` both branches, `database_api` get_block/get_transaction/get_full_account/get_objects, broadcast API); store format alongside each recent transaction or re-derive from containing block height.
+- Partial work: commit on `application.cpp` + `database.hpp` + `db_block.cpp`.
+  - Added `database::format_scope_for_block(uint32_t block_num)` helper (GOV-13 utility).
+  - `get_item` block branch already used `serialization_format_for_block`.
+  - `get_item` transaction branch now wrapped in `scoped_pq_format` keyed on `is_pq_serialization_active()`.
+  - `database_api::get_objects` already wrapped in `scoped_pq_format`.
+  - `database_api::get_block`/`get_transaction` route through `fetch_block_by_number` → `serialization_format_for_block`.
+- Remaining: `get_full_accounts` and broadcast API packing sites not yet scoped; no end-to-end acceptance test yet. Annotated, not checked off per AGENTS.md rule #6.
 - Source: arena-agent_ Review 3.md R2-HF-08; Grok Review 3.md seam table.
 
 ### [x] GOV-14 — Consensus verify path hard-codes algorithm switch; size table duplicated (Important) — GLM-5.3 Review 3 (AX-R8) <difficulty-5>
