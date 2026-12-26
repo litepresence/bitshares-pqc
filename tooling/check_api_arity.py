@@ -150,3 +150,7 @@ def main():
     else:
         print(f"RESULT: {mismatches} arity mismatch(es) found. FAIL")
         return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
