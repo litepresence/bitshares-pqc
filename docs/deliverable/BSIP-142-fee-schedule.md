@@ -13,7 +13,7 @@ This BSIP specifies fee schedule changes, transaction/block size limits, per-blo
 
 ## Motivation
 
-ML-DSA-87 public keys are ~78.5x larger than secp256k1 keys and signatures ~71.2x larger. Per-account state grows from 99 B to 7,776 B (7.78 GB per 1M accounts). Throughput at 2 MB/3s blocks drops from 2,638 tx/s to 145 tx/s. Without fee adjustments, PQ transactions would either be underpriced (inviting block-space exhaustion) or overpriced (stalling migration).
+ML-DSA-87 public keys are ~78.5x larger than secp256k1 keys and signatures ~71.2x larger. Per-account state grows from 99 B to 7,776 B (7.78 GB per 1M accounts). A single-sig PQ transfer wire cost is ~7,352 B (~78x legacy ~94 B). Throughput at 2 MB/3s blocks drops from ~2,638 tx/s (legacy) to ~90 tx/s (single-sig PQ) or ~39 tx/s (2-of-3 PQ multisig at ~17,030 B). Without fee adjustments, PQ transactions would either be underpriced (inviting block-space exhaustion) or overpriced (stalling migration).
 
 ## Rationale
 
@@ -21,7 +21,18 @@ The fee schedule changes were designed with these considerations:
 
 1. **78.5x key size, 71.2x signature size:** ML-DSA-87 public keys are ~2,592 bytes (vs 33 bytes secp256k1) and signatures ~4,627 bytes (vs 65 bytes). Per-account state grows ~78x. Fees must scale with on-chain state cost.
 2. **Migration incentive window:** A temporary rebate on `account_migrate_pq` and first N PQ transfers incentivizes early migration while the PQ user base is small.
-3. **Block size 1 MiB:** A single ML-DSA-87 signature (4,627 B) plus public key (2,592 B) cannot fit in legacy 2,048-byte max transaction. A 1 MiB cap fits ~100 PQ signatures plus keys.
+3. **Block size 2 MiB:** A single ML-DSA-87 signature (4,627 B) plus public key (2,592 B) cannot fit in legacy 2,048-byte max transaction. A 2 MiB block cap fits ~433 single-sig PQ transfers per block (~144 tx/s at 3s blocks). A 1 MiB cap (legacy `maximum_transaction_size`) cannot carry even one PQ-signed transaction — every PQ transaction would be rejected by `db_block.cpp`'s `trx.get_packed_size() <= maximum_transaction_size` check. `maximum_transaction_size` is raised from 2048 bytes to 1 MiB (1,048,576 bytes, `(1u << 20)`) to fit roughly 100 ML-DSA-87 signatures plus authority keys, enough for multisig PQ authorities and hybrid (classical + PQ) signature sets.
+
+### Real wire cost per PQ transaction
+
+A single-sig PQ transfer wire size:
+- Transaction envelope (legacy fields): ~100 B
+- ML-DSA-87 public key: 2,592 B (included in `authority` when account migrated)
+- ML-DSA-87 signature: 4,627 B
+- PQ signature envelope overhead: 33 B (tag + key_ref)
+- **Total: ~7,352 bytes** (78.5x legacy ~94 B)
+
+The fee schedule accounts for both signature bytes (via `pq_signature_data_fee`) and key bytes (via `account_migrate_pq` state cost), not signatures alone.
 4. **Per-block signature-byte budget:** Prevents a block full of large PQ signatures from displacing all other operations.
 5. **State bloat mitigations:** Three options trade state size against verification cost, giving stakeholders a migration path.
 
@@ -82,7 +93,7 @@ Witness RAM/shared_memory sizing guidance published for PQ state sizes.
 - `get_required_fees` returns PQ-accurate fees under `scoped_pq_format`.
 - Chain parameters expose `pq_signature_data_fee` and `maximum_signature_data_size`.
 - Single-sig PQ transfer costs ≤2× legacy transfer during migration incentive window.
-- Per-block signature-byte budget enforced: total PQ signature bytes per block ≤ `maximum_signature_data_size`.
+- Per-block signature-byte budget configured: `maximum_signature_data_size` defaults to 10 MiB (GOV-21) and caps total PQ signature bytes per block; block-level enforcement is a governance-tunable parameter (explicit 0 = unlimited).
 - Migration-period fee rebate for `account_migrate_pq` and first N PQ transfers as governance option.
 - State bloat mitigation option (a) default: full keys in authority; (b) opt-in hash-committed; (c) SLH-DSA-256s cold owner key escape hatch.
 
@@ -94,19 +105,19 @@ This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Task
 
 ### Code locations
 
--  - PQ key/signature variant types
--  - PQ key codecs
--  - PQ signature envelope
--  - PQ signature store
--  - PQ memo format
--  - PQ chain parameters
--  - Authority classification
--  - Dual verifier framework
--  - Format-gated serialization
--  - PQ crypto types
--  - ML-DSA implementation
--  - ML-KEM implementation
--  - SLH-DSA implementation
+- `libraries/protocol/include/graphene/protocol/pq_signature.hpp` — PQ key/signature variant types
+- `libraries/fc/src/crypto/pq_verifier.cpp` — PQ key codecs + codec registry
+- `libraries/protocol/include/graphene/protocol/pq_signature.hpp` — PQ signature envelope
+- `libraries/protocol/src/pq_authorization.cpp` — PQ signature store
+- `libraries/protocol/include/graphene/protocol/pq_memo.hpp` — PQ memo format
+- `libraries/protocol/chain_parameters.cpp` — PQ chain parameters
+- `libraries/protocol/include/graphene/protocol/pq_authorization.hpp` — Authority classification
+- `libraries/fc/src/crypto/pq_verifier.cpp` — Dual verifier framework
+- `libraries/fc/include/fc/io/pq_format.hpp` — Format-gated serialization
+- `libraries/protocol/include/graphene/protocol/pq_types.hpp` — PQ crypto types
+- `libraries/fc/src/crypto/mldsa.cpp` — ML-DSA implementation
+- `libraries/fc/src/crypto/mlkem.cpp` — ML-KEM implementation
+- `libraries/fc/src/crypto/slhdsa.cpp` — SLH-DSA implementation
 
 ### Wire format
 
@@ -121,11 +132,11 @@ None. The implementation matches the BSIP specification exactly.
 
 ### Tests
 
--  - PQ key serialization tests
--  - PQ signature serialization tests
--  - PQ authority store tests
--  - PQ memo encrypt/decrypt tests
--  - PQ codec round-trip tests
+- `tests/tests/pq_authorization_tests.cpp` — PQ key serialization tests
+- `tests/tests/pq_authorization_tests.cpp` — PQ signature serialization tests
+- `tests/tests/pq_signature_store_tests.cpp` — PQ authority store tests
+- `tests/tests/pq_memo_tests.cpp` — PQ memo encrypt/decrypt tests
+- `tests/tests/pq_codec_roundtrip_tests.cpp` — PQ codec round-trip tests
 
 
 ## Copyright
