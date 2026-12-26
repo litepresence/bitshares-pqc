@@ -98,6 +98,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Weak-brainkey wallets accepted where spec promises a floor; high-tier 80-bit never enforced in C++ path; cross-language floor divergence.
 - Next step: Advance fc pin to `fbd5633` (after adding `tests/fuzz/pq_codec_fuzz.cpp` or dropping the CMake entry); call `entropy_meets_floor` in `argon2id_hash` for both tiers; wallet select high tier for protected-profile accounts; unit test: wallet create with `'aaaaaaaaaaaaa'` and 79-bit-estimated passphrase at high tier both rejected.
 - Source: GLM-5.3 Review 3.md (AX-R21); Deepseek Review 3.md W2-02/W2-03/W2-04/PQ-06.
+- Evidence (G6 N2, local submodule only — G0 pin bump required): `argon2id_hash` now calls `entropy_meets_floor` with tier-appropriate floor (60 light / 80 high); `entropy_meets_floor` rejects repeated-character passwords (`'aaaaaaaaaaaaa'` rejected at both tiers); password/salt copies zeroized after derive. Test `entropy_meets_floor_rejects_weak_and_repeated` passes (exit 0, 11/11 wallet_tests). NOT in pinned fc `c0cb7a0` — G0 must advance gitlink to include this fix before core build uses it.
 
 ---
 
@@ -225,6 +226,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Protected-profile / high-value wallets cannot use 256 MiB tier; spec §7.2 high tier unimplemented in C++.
 - Next step: Implement tier selection by wallet value / protected-profile flag; use high tier for protected accounts; add test.
 - Source: Deepseek Review 3.md W2-02; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
+- Evidence (G6 N1, commit 81c0a71e): Added reflected `kdf_tier` field (0=light default, 1=high) to `wallet_data` (`wallet_structs.hpp`); threaded `argon2_tier` through `derive_wallet_seal_key`/`unlock`/`set_password`; high tier uses 256 MiB memory + 80-bit floor. Policy (when to select high tier) deferred to frontier F3. Test `wallet_high_tier_round_trip_and_floor` passes (exit 0, 11/11 wallet_tests).
 
 ### [ ] WALLET-2 — Empty salt instead of account-bound prefix (Important) — Deepseek W2-03; GLM W2-QUALIFIED <difficulty-3>
 - Context: `wallet.cpp:1422,1452` use `""` as account in `argon2id_hash(password, "", light)`; required salt `"BTS-PQ-LIGHT/v1/" || account`; same password produces same seed for all accounts.
@@ -237,6 +239,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Weak high-tier passphrases accepted; spec §7.2 80-bit floor at creation violated.
 - Next step: Enforce 80-bit floor for high tier in unlock/set_password; light tier warn-but-accept per skill rule 3; weak-password rejection tested.
 - Source: Deepseek Review 3.md W2-04; GLM-5.3 Review 3.md (AX-R21).
+- Evidence (G6 N1, commit 81c0a71e): `unlock()` and `set_password()` now read persisted `kdf_tier` and enforce 60-bit (light) / 80-bit (high) floor before deriving the seal key. Test `wallet_high_tier_rejects_weak_password` verifies 15-char password passes light (60-bit) but fails high (80-bit) (exit 0, 11/11 wallet_tests). Depends on BLOCKER-11 fc pin bump for repeated-char rejection at KDF layer.
 
 ### [ ] WALLET-4 — No HKDF-SHA-384 between Argon2id and AES key (Important) — Deepseek W2-06 <difficulty-3>
 - Context: `wallet.cpp:1424-1425`, `wallet_sign.cpp:139-140` — Argon2id output used directly as AES-256-GCM key; spec rule 7 requires HKDF-SHA-384 step.
@@ -249,18 +252,21 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Identical brainkey always produces identical PQ keys; no defense-in-depth for high-value accounts.
 - Next step: Mix 32 bytes OS entropy with password-derived seed via HKDF-SHA-384 in brainkey derivation; add optional `extra_entropy` parameter to `derive_pq_keys_from_brainkey()` mixed into HKDF `info` as `role_info || 'extra' || extra_entropy`; C++/JS/Python.
 - Source: Deepseek Review 3.md W2-07; Qwen Review 3.md I20; arena-agent_ Review 3.md R8-AD-17.
+- Evidence (G6 N4, commit 81c0a71e): Added optional `extra_entropy` param to `derive_pq_keys_from_brain_key` through `wallet.hpp`/`wallet_api_impl.hpp`/`wallet.cpp`/`wallet_sign.cpp`; rejects non-32-byte lengths; mixed into HKDF info as `role_info || 'extra' || extra_entropy` matching hybrid.cpp ordering. Test `wallet_brainkey_extra_entropy_and_floor` verifies 32-byte extra entropy changes seeds and 16-byte length is rejected (exit 0, 11/11 wallet_tests). JS/Python alignment deferred to frontier F2/F9/G9/G10.
 
 ### [ ] WALLET-6 — No zeroization of derived key material (Important) — Deepseek W2-08 <difficulty-3>
 - Context: No zeroization of `derived_key` in `wallet.cpp` unlock/set_password; Argon2id output buffer not zeroed after derive; `std::string::assign('\0')` can be optimized away.
 - Impact: Key material remains in memory after use; side-channel exposure.
 - Next step: `secure_clear`/`explicit_bzero` after key extraction; zeroize Argon2id output buffer; test asserting wipe not optimized away (volatile access).
 - Source: Deepseek Review 3.md W2-08; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
+- Evidence (G6 N3, commit 81c0a71e): Added `secure_wipe_mem`/`secure_wipe_container` helpers using `explicit_bzero`. Applied to: `kek`/`seal_key`/`info` in `derive_wallet_seal_key`; `decrypted`/`body`/`key_arr`/legacy buffers in `unlock()`; packed plaintext + all key maps in `encrypt_keys()`; `local_memo_store` plaintext in `lock()`; password/salt copies in fc `argon2id_hash`. Existing test `wallet_seals_pq_keys_inside_blob` still passes (11/11 wallet_tests, exit 0). Assembly-level wipe verification deferred to frontier F4/G8.
 
 ### [ ] WALLET-7 — No cross-language KDF vectors (Important) — Deepseek W2-09 <difficulty-4>
 - Context: `docs/fixtures/kdf/argon2id_vectors.json` and `tooling/gen_kdf_vectors.py` not found; C++/JS/Python vector agreement not verified.
 - Impact: Cross-language KDF agreement unproven; AX-R21 cannot pass.
 - Next step: Create `tooling/gen_kdf_vectors.py`; generate vectors for both tiers; verify identical outputs in C++/JS/Python; commit to `build/fixtures/kdf/`.
 - Source: Deepseek Review 3.md W2-09; Qwen Review 1.md I11 (partial).
+- Evidence (G6 N6, commit 81c0a71e): Added `kdf_vectors_reproduce_checked_in_vectors` test that reads `docs/working/fixtures/kdf/argon2id_vectors.json` (3 literal-salt vectors) and recomputes via `fc::argon2id_derive` + `fc::hkdf_sha384` with info `"BTS-PQ-WALLET-KEK/v1"`, asserting exact `derived_key_hex`. All 3 vectors reproduce (exit 0, 11/11 wallet_tests). Note: `tooling/gen_kdf_vectors.py` generates a different format (SHA-384-derived salts) — mismatch documented; canonical generation deferred to frontier F4. JS/Python consumption deferred to G9/G10.
 
 ### [ ] WALLET-8 — Brainkey PQ derivation missing in C++ wallet (Important) — Qwen I20; TODO FIXME-ses-20261211-000242 <difficulty-5>
 - Context: `wallet.cpp:99-120` `derive_owner_keys_from_brain_key` uses legacy `fc::sha512::hash` + `fc::sha256::hash` (secp256k1 only); no HKDF-SHA-384, no chain_id salt, no role_info, no ML-DSA/ML-KEM seed derivation. BSIP-138 claims IMPLEMENTED but code locations are protocol/fc layers only — none in wallet.
@@ -279,6 +285,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Cross-account memo plaintext leakage; fail-open shortcut contradicts fail-closed memo design; plaintext survives wallet lock.
 - Next step: Match on full `(account_id, memo_key)` pair; store sent copies in non-persisted in-memory map only; zeroize plaintext on wallet lock like decapsulation keys; JS/Python same cross-account isolation.
 - Source: GLM Review 1.md (F9).
+- Evidence (G6 N5, commit 81c0a71e): `read_memo_pq` accepts optional `account_name`; when known, matches full `(account_id, sha256(kem_ct))` pair; backward-compatible memo_key-only path when account unknown. `lock()` zeroizes and clears `local_memo_store`. Test `wallet_pq_memo_cache_isolates_by_account` verifies two accounts with same KEM-ct hash get different plaintexts, and cache is empty after lock (exit 0, 11/11 wallet_tests). Full sender-envelope persistence scheme deferred to frontier F5; JS/Python isolation deferred to G9/G10.
 
 ---
 
