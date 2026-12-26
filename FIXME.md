@@ -2438,3 +2438,18 @@ Cross-ref: AD-14 (Critical) resolved in audit round 0 — enforcement code verif
     - Impact: G28 targeted suites pass (90 passing) and G28 changes are not
       implicated; full JS suite remains non-green for other work packages.
     - Tags: unresolved|pre-existing|js-sdk|outside-g28
+
+---
+[ ] FIXME-ses_d4f812988ffegLtHkuldqPlsq1-20261226-052156 G3 build fixes mixed with pre-existing changes
+    - Context: G3 work (GOV-4/GOV-6/GOV-13) committed as c76f763d. Rebuilding chain_test after source changes exposed pre-existing build errors in libraries/wallet/wallet.cpp (argon2_tier/ARGON2ID_* missing fc:: prefix), tests/tests/wallet_tests.cpp (missing fc/crypto/hybrid.hpp include, missing fc:: ARGON2ID_* prefixes, bytes()→std::vector<char>), and tests/tests/confidential_tests.cpp (removed non-existent blind_transfer_operation.blinding_factor). These fixes are in the working tree (chain_test builds and G3 tests pass) but cannot be cleanly separated from extensive pre-existing modifications in the same files via git add -p.
+    - Impact: A fresh checkout of c76f763d will not rebuild chain_test until these build fixes are applied. Not a regression introduced by G3 (pre-existing before this session).
+    - Next step: Separate the build-fix hunks from pre-existing changes in wallet.cpp/wallet_tests.cpp/confidential_tests.cpp and commit as "fix(core): pre-existing build errors blocking chain_test". Use git add -p hunk-by-hunk or extract targeted patches.
+    - Tags: unresolved|pre-existing|core|build|g3
+
+---
+[ ] FIXME-ses_d4f812988ffegLtHkuldqPlsq1-20261226-052200 G3 remaining subtasks: GOV-13 full format scoping, GOV-12 state hash anchor
+    - Context: G3 GOV-4 (immutable activation height) and GOV-6 (verified-PQ sunset guard) are complete and tested. GOV-13 added database::format_scope_for_block() helper but it is not yet wired into all packing sites (get_item transaction branch still uses ambient format; get_objects/get_block/get_transaction already scoped). GOV-12 state hash anchor: compute_state_hash() exists and is tested; compute_state_hash_for_block() is a stub deferred to Fork 2 per AX-R10.
+    - Impact: GOV-13 transaction-serving format correctness and GOV-12 full state-hash-at-hf evidence not yet complete.
+    - Next step: Wire format_scope_for_block into get_item transaction branch and remaining database_api packing sites; complete compute_state_hash_for_block with canonical object ordering + two-serializer agreement test.
+    - Tags: unresolved|g3|gov-13|gov-12
+    - Tests: format_serving_tests 7/7 pass; governance_invariant_tests 4/4 pass; state_hash_tests 9/9 pass; pq_hardfork_gate_tests 5/5 pass.
