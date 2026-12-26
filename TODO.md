@@ -31,10 +31,15 @@ Round 3 review inventory (all 10 artifacts read in full):
 ## PHASE A — Critical consensus defects (investigate & repair)
 
 ### [x] BLOCKER-1 — P2P swapped session-key parameters (Critical) — Nemotron R3; Grok seam; Deepseek CORE-06/07 <difficulty-3>
-- Context: `libraries/net/node.cpp:2473-2479` — `derive_p2p_session_key` initiator call passes `responder_pub_key` as parameter 4 and local key as parameter 5, while the responder side passes them in the opposite order. Since ordering and the HKDF info string depend on these keys, peers derive different session keys whenever keys differ. The PQ AES-256-GCM record layer then fails authentication whenever PQ is negotiated.
+- Context: `libraries/net/node.cpp` — `derive_p2p_session_key` initiator call passes `responder_pub_key` as parameter 4 and local key as parameter 5, while the responder side passes them in the opposite order. Since ordering and the HKDF info string depend on these keys, peers derive different session keys whenever keys differ. The PQ AES-256-GCM record layer then fails authentication whenever PQ is negotiated.
 - Impact: PQ-negotiated P2P connections cannot establish a shared record-layer key; PQ peers cannot communicate.
-- Status (2026-12-26): RESOLVED — `libraries/fc/src/crypto/hybrid.cpp:171-184` `derive_p2p_session_key` orders shared secrets canonically by peer public key byte comparison (`initiator_pub_key <= responder_pub_key`), so both peers derive identical IKM regardless of argument order. Verified by test `pq_session_key_derivation_matches_both_peers` (exit 0, both peers derive identical 32-byte keys). No parameter swap needed at call sites — canonical ordering in hybrid.cpp handles it. COMMIT: `abceb72e` (G2), `c638c790` (G1).
-- Remaining: cross-node two-peer handshake test asserting identical session keys with swapped roles (frontier F2/F3).
+- Status (2026-12-26): RESOLVED —
+  1. `libraries/fc/src/crypto/hybrid.cpp:171-184` `derive_p2p_session_key` orders shared secrets canonically by peer public key byte comparison (`initiator_pub_key <= responder_pub_key`), so both peers derive identical IKM regardless of argument order.
+  2. F3 — Confirmation ordering fix: `libraries/net/node.cpp` `on_connection_accepted_message` now sends `address_request_message` BEFORE `pq_key_confirmation_message`, so the responder stores its session secret before receiving the confirmation (prevents `read_loop` from closing the connection at `message_oriented_connection.cpp:231`).
+  3. F4 — GCM framing fix: `libraries/net/message_oriented_connection.cpp` `read_loop` now reads exact `payload_size` in GCM mode (instead of legacy `padded_size=16*ceil(payload/16)`), preventing stream desync on non-16-aligned messages.
+  4. Tests registered in `tests/CMakeLists.txt` (`p2p_pq_tests.cpp`, `p2p_node_tests.cpp`). Added `pq_session_key_derivation_matches_both_peers` test verifying identical keys with consistent EK argument order.
+  All 6 P2P test cases pass (chain_test, exit 0).
+- Remaining (frontier F2/F3): canonical transcript key ordering in `compute_p2p_pq_transcript` variant_object, both-hello binding in transcript, full role-independence cross-node test with swapped initiator/responder roles.
 - Source: Nemotron_120B_Review_3.md; Grok Review 3.md seam table; Deepseek Review 3.md FRESH-01 (related activation-height estimation).
 
 ### [ ] BLOCKER-2 — Cross-repo PQ memo wire mismatch (Critical) — Nemotron R3; GLM AX-R11; arena FRESH-09; TODO_VERIFICATION line 6 <difficulty-6>
@@ -401,8 +406,9 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ### [ ] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
 - Context: `account_evaluator.cpp:570-645` — `do_apply` does authority swap and registry upsert as separate writes; zero `with_transaction` in `libraries/chain/`. A failure between the two writes leaves a partially migrated account (PQ authorities swapped, registry stale) — recovery semantics undefined mid-migration.
-- Impact: Partial migration state is unrecoverable; funds can be stranded or co-signers silently dropped if process crashes mid-migration.
-- Next step: Wrap `do_apply` in `database::with_transaction`; add failure-injection test; verify account is byte-identical to pre-migration state after injected exception.
+- Fix: Added `database::with_transaction()` template helper in `libraries/chain/include/graphene/chain/database.hpp` that executes @p f within a nested undo session (starts session, runs @p f, merges on success, rewinds on exception). Wrapped `account_migrate_pq_evaluator::do_apply()` authority swap + registry upsert in `d.with_transaction(...)`.
+- Remaining: failure-injection test verifying account is byte-identical to pre-migration state after injected exception.
+- Evidence: `chain_test` builds green.
 - Source: GLM-5.3 Review 3.md (AX-R12); arena-agent_ Review 3.md (R3-KR related).
 
 ### [ ] GOV-16 — `get_pq_migration_stats` counts authority weights, not account value (Important) — GLM Review 1 (F3) <difficulty-5>
@@ -459,7 +465,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ### [ ] GOV-23 — P2P handshake test gaps: role-independence untested; transcript not canonical (Important) — GLM-5.3 Review 3 (AX-R11) <difficulty-4>
 - Context: `fc-pin tests p2p_pq_tests.cpp:196-208` passes identical args to both sides (role-independence untested); `core p2p_node_tests.cpp:1161-1209` `both_peers_derive_same_key` asserts only `key.valid()`; hello transcript packs a variant map with no canonical key ordering. A role-confusion or reflection bug in session derivation would pass current tests; non-canonical transcripts mean reordered-but-equal handshakes hash differently (spurious failures or missed MITM mismatches).
-- Status (2026-12-26): PARTIALLY RESOLVED — N4 removed `classical_secret` from responder partial signing (commit f45baf6d) so initiator/responder transcript computations match; N6 added constant-time HMAC comparison (`CRYPTO_memcmp`) for confirmation verification; N7 derivation test `pq_session_key_derivation_matches_both_peers` passes (both peers derive identical 32-byte keys with same args).
+- Status (2026-12-26): PARTIALLY RESOLVED —
+  1. N4 removed `classical_secret` from responder partial signing (commit f45baf6d) so initiator/responder transcript computations match.
+  2. N6 added constant-time HMAC comparison (`CRYPTO_memcmp`) for confirmation verification.
+  3. N7 derivation test `pq_session_key_derivation_matches_both_peers` passes (both peers derive identical 32-byte keys with same args).
+  4. F3 — Confirmation ordering: `address_request_message` sent before `pq_key_confirmation_message` in `node.cpp` `on_connection_accepted_message`.
+  5. F4 — GCM framing: `read_loop` reads exact `payload_size` in GCM mode, preventing desync on non-16-aligned messages.
+  6. Tests registered in `tests/CMakeLists.txt`. All 6 P2P test cases pass (chain_test, exit 0).
 - Remaining (frontier F2/F3): canonical transcript key ordering (sort keys in `compute_p2p_pq_transcript` variant_object), both-hello binding in transcript, full role-independence cross-node test with swapped initiator/responder roles.
 - Source: GLM-5.3 Review 3.md (AX-R11).
 

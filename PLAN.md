@@ -210,11 +210,11 @@
 
 **TODO items:** BLOCKER-1, GOV-23
 
-- `derive_p2p_session_key` initiator/responder public keys swapped (4th/5th args reversed between paths); peers derive different session keys; PQ AES-256-GCM record layer fails authentication whenever PQ negotiated. (RESOLVED — hybrid.cpp canonical ordering by public key bytes handles this; test passes)
+- `derive_p2p_session_key` initiator/responder public keys swapped (4th/5th args reversed between paths); peers derive different session keys; PQ AES-256-GCM record layer fails authentication whenever PQ negotiated. (RESOLVED — hybrid.cpp canonical ordering by public key bytes handles this; test `pq_session_key_derivation_matches_both_peers` passes)
 - Legacy v1 stcp framing changed (8-byte header + padding); pre-PQ peers cannot connect even with `pq_required=false`. (FRONTIER F1)
 - Handshake transcript asymmetric; responder signs with ECDH, initiator verifies without it. (PARTIAL — N4 removed classical_secret from responder partial signing)
-- Key confirmation sent before `address_request`; responder closes. (FRONTIER F3)
-- GCM record layer reads 16-byte-rounded lengths while writing unpadded records (desync). (FRONTIER F4)
+- Key confirmation sent before `address_request`; responder closes. (RESOLVED — F3: `node.cpp` `on_connection_accepted_message` now sends `address_request_message` before `pq_key_confirmation_message`)
+- GCM record layer reads 16-byte-rounded lengths while writing unpadded records (desync). (RESOLVED — F4: `message_oriented_connection.cpp` `read_loop` reads exact `payload_size` in GCM mode instead of legacy `padded_size`)
 - With `pq_required=true` initiator accepts responder with no PQ fields; `pq_required` not configurable. (RESOLVED — N1 added pq_required to FC_REFLECT, N2 added initiator downgrade refusal, N3 serialized pq_format)
 - P2P handshake test gaps: role-independence untested; transcript packs variant map with no canonical key ordering. (PARTIAL — N7 derivation test passes; canonical transcript and cross-node test frontier F2/F3)
 
@@ -225,9 +225,11 @@
 - N4: Removed classical_secret from responder partial transcript signing (transcript symmetry)
 - N5: Store initiator hello (peer->last_hello_message) in send_hello_message
 - N6: CRYPTO_memcmp constant-time HMAC comparison for confirmation verification
-- Tests: pq_session_key_derivation_matches_both_peers and pq_key_confirmation_hmac_verification pass
+- Tests: pq_session_key_derivation_matches_both_peers, pq_key_confirmation_hmac_verification, pq_format_mismatch_detection, pq_key_confirmation_message_round_trip all pass (chain_test, exit 0)
+- F3 fix: confirmation sent after address_request in `node.cpp` `on_connection_accepted_message` (commit pending)
+- F4 fix: exact payload_size read in GCM mode in `message_oriented_connection.cpp` `read_loop` (commit pending)
 
-**Remaining (frontier):** Legacy v1 framing compatibility (F1), canonical transcript + both-hello binding (F2), confirmation ordering/state machine (F3), GCM message framing coherence (F4), crypto/session-key review (F5), cross-version evidence (F6).
+**Remaining (frontier):** Legacy v1 framing compatibility (F1), canonical transcript + both-hello binding (F2), cross-version evidence (F6). F3 and F4 are resolved pending commit.
 
 **Acceptance:** v1 peer connects; both peers derive identical session and confirmation keys; downgrade refused; record round-trip test; cross-node test with swapped roles.
 **Re-audit:** `pqc-p2p-transport-audit`, `side-channel-timing-audit`.
