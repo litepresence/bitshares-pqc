@@ -34,7 +34,7 @@ LIBS=(
   "$BUILD/libraries/utilities/libgraphene_utilities.a"
   "$BUILD/libraries/fc/libfc.a"
   "$BUILD/libraries/fc/libsecp256k1.a"
-  "/workspace/tooling/liboqs_install/lib/liboqs.a"
+  "$ROOT/tooling/liboqs_install/lib/liboqs.a"
   -lssl -lcrypto -lz -lpthread
   -lboost_filesystem -lboost_system -lboost_thread -lboost_chrono
   -lboost_date_time -lboost_program_options -lboost_iostreams -lboost_atomic

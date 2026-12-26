@@ -23,7 +23,9 @@ from pathlib import Path
 from typing import Dict, Any, Tuple, Optional
 
 # Add python-bitshares to path
-sys.path.insert(0, '/workspace/repos/python-bitshares')
+TOOLING_DIR = Path(__file__).resolve().parent
+WORKSPACE_ROOT = TOOLING_DIR.parent
+sys.path.insert(0, str(WORKSPACE_ROOT / "repos" / "python-bitshares"))
 
 from bitsharesbase.pq.memo import encode_memo, decode_memo_payload, PQ_MEMO_VERSION
 from bitsharesbase.pq.registry import get_backend
@@ -49,7 +51,7 @@ def run_node_script(script: str, env: Dict[str, str] = None) -> Tuple[str, str]:
         capture_output=True,
         text=True,
         env={**os.environ, **(env or {})},
-        cwd='/workspace/repos/bitshares-js'
+        cwd=str(WORKSPACE_ROOT / "repos" / "bitshares-js")
     )
     return result.stdout, result.stderr
 
@@ -216,7 +218,7 @@ def main():
     print(f"   Generated {len(vectors['test_vectors'])} test vectors (pure PQ + hybrid)")
     
     # 2. Save vectors as golden fixture
-    fixture_path = Path('/workspace/build/fixtures/BSIP-139-5.2-memo-S5-hybrid.json')
+    fixture_path = WORKSPACE_ROOT / "build" / "fixtures" / "BSIP-139-5.2-memo-S5-hybrid.json"
     fixture_path.parent.mkdir(parents=True, exist_ok=True)
     
     # Create comprehensive fixture with actual golden vectors
