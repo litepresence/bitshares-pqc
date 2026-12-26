@@ -386,7 +386,9 @@ Round 3 review inventory (all 10 artifacts read in full):
   - `database_api::get_block`/`get_transaction` route through `fetch_block_by_number` → `serialization_format_for_block`.
   - `database_api::get_full_accounts` now wrapped in `scoped_pq_format` keyed on `is_pq_serialization_active()`.
   - `network_broadcast_api::broadcast_transaction`, `broadcast_transaction_with_callback`, `broadcast_block` now wrapped in `scoped_pq_format`.
-- Remaining: no end-to-end acceptance test for format-serving across packing sites. Annotated, not checked off per AGENTS.md rule #6.
+  - `fc::pq_gated<T>` reflector skips value member under legacy format so PQ fields don't appear in variant/JSON output pre-activation.
+- Remaining: cross-repo JS/Python wire verification not yet run. Annotated per AGENTS.md rule #8 (commit exists but full acceptance criteria not met).
+- Evidence: `format_serving_tests` 10/10 pass including 3 new GOV-13 acceptance tests (`gov13_get_objects_gates_pq_key_auths`, `gov13_get_full_accounts_gates_pq_key_auths`, `gov13_transaction_preserves_pq_signatures_under_current_format`).
 - Source: arena-agent_ Review 3.md R2-HF-08; Grok Review 3.md seam table.
 
 ### [x] GOV-14 — Consensus verify path hard-codes algorithm switch; size table duplicated (Important) — GLM-5.3 Review 3 (AX-R8) <difficulty-5>
@@ -434,8 +436,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] GOV-21 — `precompute_parallel` has no PQ precompute; PQ verification stays on critical block-push path (Important) — GLM Review 1 (F18) <difficulty-5>
 - Context: `db_block.cpp:1176-1237` — `_precompute_parallel` calls `get_signature_keys` (throws on invalid classical sigs) but no PQ precompute. Post-activation, every block's PQ signatures verify serially inside `_apply_transaction` on block-push critical path; with `maximum_signature_data_size` unset (unlimited per GOV-11), a block can carry megabytes of PQ signature data verified serially before next block.
 - Impact: Performance/DoS counterpart to byte-budget finding; block push latency grows with PQ signature volume.
-- Partial work: PQ precompute (ML-DSA-87 verification in parallel) already exists in `_precompute_parallel` (db_block.cpp:1347-1386). Benchmark test added: `pq_precompute_benchmark` in `tests/tests/pq_authority_e2e_tests.cpp` measures PQ precompute latency (1675 microseconds for 5 ML-DSA-87 signatures, test passes).
-- Remaining: make byte budget default-on (set default `maximum_signature_data_size` in chain_parameters). Annotated, not checked off per AGENTS.md rule #6.
+- Partial work: PQ precompute (ML-DSA-87 verification in parallel) already exists in `_precompute_parallel` (db_block.cpp:1347-1386).
+  - GOV-21 byte budget default-on: `GRAPHENE_DEFAULT_MAX_SIGNATURE_DATA_SIZE` (10 MiB) set in config.hpp; `get_maximum_signature_data_size()` returns it when extension unset (chain_parameters.cpp).
+  - GOV-21 token caching: `signed_transaction` caches PQ preverify tokens (chain_id || key_ref || sig); `pq_signature_store` accepts optional preverified set and skips serial verify for tokens; `was_preverified()` counts hits. Precompute marks tokens on success; `_apply_transaction` skips re-verifying preverified sigs.
+  - Benchmark test added: `pq_precompute_benchmark` in `tests/tests/pq_authority_e2e_tests.cpp` measures PQ precompute latency (1675 microseconds for 5 ML-DSA-87 signatures, test passes).
+- Remaining: block-level PQ signature byte budget enforcement (sum across block, not per-transaction). Annotated per AGENTS.md rule #8 (commits exist but full acceptance criteria not met).
+- Evidence: `pq_precompute_benchmark` passes (1675us for 5 ML-DSA-87 sigs); `sunset_*` tests 2/2 pass; `pq_only_transfer`, `corrupted_pq_sig_reject`, `pq_preverifier_accepts_production_per_key_message`, `cheap_reject_oversized_pq_count` all pass. `hybrid_classical_leg_verifies_under_current_format` fails pre-existing (digest mismatch in test, not caused by these changes).
 - Source: GLM Review 1.md (F18); GLM-5.3 Review 3.md (AX-R9 related).
 
 ### [ ] GOV-22 — BSIP package integrity: `bsip-index.json` maps gates to invented namespace; BSIP-142 corrupted; BSIP-138 lacks per-algorithm labels (Important) — GLM-5.3 Review 3 (AX-RD) <difficulty-4>

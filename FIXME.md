@@ -2447,9 +2447,9 @@ Cross-ref: AD-14 (Critical) resolved in audit round 0 — enforcement code verif
     - Tags: unresolved|pre-existing|core|build|g3
 
 ---
-[ ] FIXME-ses_d4f812988ffegLtHkuldqPlsq1-20261226-052200 G3 remaining subtasks: GOV-13 full format scoping, GOV-12 state hash anchor
-    - Context: G3 GOV-4 (immutable activation height) and GOV-6 (verified-PQ sunset guard) are complete and tested. GOV-13 added database::format_scope_for_block() helper but it is not yet wired into all packing sites (get_item transaction branch still uses ambient format; get_objects/get_block/get_transaction already scoped). GOV-12 state hash anchor: compute_state_hash() exists and is tested; compute_state_hash_for_block() is a stub deferred to Fork 2 per AX-R10.
-    - Impact: GOV-13 transaction-serving format correctness and GOV-12 full state-hash-at-hf evidence not yet complete.
-    - Next step: Wire format_scope_for_block into get_item transaction branch and remaining database_api packing sites; complete compute_state_hash_for_block with canonical object ordering + two-serializer agreement test.
-    - Tags: unresolved|g3|gov-13|gov-12
-    - Tests: format_serving_tests 7/7 pass; governance_invariant_tests 4/4 pass; state_hash_tests 9/9 pass; pq_hardfork_gate_tests 5/5 pass.
+[ ] FIXME-ses_d4f812988ffegLtHkuldqPlsq1-20261226-052200 G3 remaining subtasks: GOV-12 state hash anchor only (GOV-13 complete)
+    - Context: G3 GOV-4 (immutable activation height) and GOV-6 (verified-PQ sunset guard) are complete and tested. GOV-13 full format scoping is complete: database::format_scope_for_block() helper added; get_item both branches wrapped; database_api::get_objects, get_block, get_transaction already scoped; database_api::get_full_accounts now wrapped in scoped_pq_format; network_broadcast_api broadcast_transaction/broadcast_transaction_with_callback/broadcast_block now wrapped; fc::pq_gated<T> reflector gated on ambient pq_format. All format_serving_tests 10/10 pass including 3 new GOV-13 acceptance tests. GOV-12 state hash anchor: compute_state_hash() exists and is tested; compute_state_hash_for_block() is a stub deferred to Fork 2 per AX-R10.
+    - Impact: GOV-12 full state-hash-at-hf evidence not yet complete (deferred to Fork 2 per AX-R10).
+    - Next step: Complete compute_state_hash_for_block with canonical object ordering + two-serializer agreement test (Fork 2 scope).
+    - Tags: unresolved|g3|gov-12
+    - Tests: format_serving_tests 10/10 pass; governance_invariant_tests 4/4 pass; state_hash_tests 9/9 pass; pq_hardfork_gate_tests 5/5 pass; sunset_* 2/2 pass; pq_precompute_benchmark passes (1675us for 5 ML-DSA-87 sigs).
