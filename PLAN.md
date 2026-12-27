@@ -335,7 +335,7 @@
 **TODO items:** SC-2, SC-3, SC-5
 
 - No workflow produces dual LMS + ML-DSA-87 signatures; publish jobs reference nonexistent `../build/release-signatures/dual-manifest.json`, missing `tooling/verify_release.py`, unsupported `--manifest` flag. (PARTIALLY RESOLVED — release-sign.yml added to all three repos; tooling copied into each repo; --manifest flag added to verify_release.py)
-- `nightly-pq.yml` missing in all three repos (core, JS, Python); ASan/UBSan, PQ KAT suite, timing test, citation check not green for 7 consecutive days.
+- `nightly-pq.yml` missing in all three repos (core, JS, Python); ASan/UBSan, PQ KAT suite, timing test, citation check not green for 7 consecutive days. (PARTIALLY RESOLVED — nightly-pq.yml added to all three repos; runs PQ KAT, dudect timing with BTS_RUN_PQ_TIMING_TESTS=1, ASan+UBSan, pq_codec_fuzz 1M, citation check; streak tracked in build/evidence/nightly-streak.log)
 - Shared golden wire corpus missing: all 13 `expected_hex` are 64 zero chars; three stacks use three different fixture sets; no shared golden vector anywhere.
 - LMS key state is sealed file, not HSM-held; ML-DSA keys sit in SoftHSM. (Deviation documented in docs/release-signing-softhsm-deviation.md)
 - SBOM hashes are placeholders; CBOMs omit AWS-LC/liboqs versions, KAT rows, and several used algorithms.

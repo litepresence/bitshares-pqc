@@ -504,7 +504,16 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] SC-3 — Nightly assurance workflow not green 7 days (Critical) — GLM AX-R19; Deepseek PR-08 <difficulty-5>
 - Context: `.github/workflows/nightly-pq.yml` is MISSING in all three repos (core, JS, Python) per artifact audit — not merely misconfigured. ASan/UBSan, PQ KAT suite, timing test (dudect 1M), citation check not green for 7 consecutive days. Where a stale `nightly-pq.yml` exists elsewhere it references stale commit `94c27ee8` with `|| true` swallowing failures; `run_pq_kat.sh` doesn't invoke dudect/ctgrind.
 - Impact: AX-R19 FAIL; no continuous assurance fixes stay fixed.
-- Next step: Wire `nightly-pq.yml` with ASan/UBSan builds, PQ KAT suite, timing test (dudect 1M), citation check; run 7 consecutive green days; record streak in `build/evidence/`; remove `|| true`; pin audited HEAD; enable fuzz.
+- Status (2026-12-26): PARTIALLY RESOLVED —
+  1. nightly-pq.yml added to bitshares-core, bitshares-js, python-bitshares (commits 456993c2, a8bd2d3, 865ea83)
+  2. tooling/run_pq_kat.sh, tooling/run_sanitizers.sh, tooling/check_citations.py copied into core repo
+  3. tooling/check_citations.py copied into JS and Python repos
+  4. Workflow runs PQ KAT suite, dudect timing tests (6 primitives with BTS_RUN_PQ_TIMING_TESTS=1), ASan+UBSan sanitizers, pq_codec_fuzz 1M iterations, citation check
+  5. All failures are hard (no || true swallowing)
+  6. Streak tracking in build/evidence/nightly-streak.log
+  7. Audited HEAD pinned via git rev-parse
+  8. Workspace root nightly-pq.yml updated to match (commit 38167bb)
+- Remaining: Execute 7 consecutive green days; verify streak in build/evidence/
 - Source: GLM-5.3 Review 3.md (AX-R19); Deepseek Review 3.md PR-08; Nemotron_120B_Review_3.md (immediate actionable work).
 
 ### [ ] SC-4 — Recorded mainnet block log missing / replay fake (Critical) — GLM AX-R23; arena FRESH-03; Deepseek REPLAY-01; TODO RF-20261214-001 <difficulty-7>
