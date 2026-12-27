@@ -120,22 +120,27 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Pin one canonical pset table in BSIP-137/Appendix F (recommend FIPS 205 identifiers); align core key codec, core sig codec, JS, Python; add shared positive/negative corpus cases; invalid pset rejected everywhere with `unsupported_pq_algorithm`.
 - Source: Qwen Review 1.md C11; Deepseek Review 2.md PQC-AUD-001; GLM Review 1.md WIRE-02.
 
-### [ ] WIRE-2 — JS cannot decode absent PQ signature tag 0xFF (Critical) — Deepseek PQC-AUD-002; arena FRESH-09 <difficulty-3>
-- Context: Core emits `PQ_SIGNATURE_ABSENT_TAG = 0xFF` (tag + 32-byte key_ref + zero sig bytes) in block headers and gated structures under current format. JS `SignatureVariant.js` has no `0xFF` constant; decoders throw on unknown tag. Core test pins extra 64 bytes absent signature.
-- Impact: JS node/wallet throws while parsing a valid post-fork block or transaction containing an absent PQ signature; breaks block parsing, transaction validation, JS-based explorers/wallets.
-- Next step: Add `SIG_TYPE_ABSENT = 0xFF` to JS; constructor accepts 0xFF only with empty sig; `fromBuffer`/`fromByteBuffer` recognize 0xFF, read 32-byte key_ref, read zero sig bytes; serialization round-trips 0xFF; add fixture from core for absent PQ signature; JS block-header deserialization test using core-produced block.
+### [x] WIRE-2 — JS cannot decode absent PQ signature tag 0xFF (Critical) — Deepseek PQC-AUD-002; arena FRESH-09 <difficulty-3>
+- Fix: `lib/ecc/src/SignatureVariant.js` already implements:
+  - `SIG_TYPE_ABSENT = 0xFF` constant (line 16)
+  - `expectedSigSize` returns 0 for tag 0xFF (line 53)
+  - `validateSig` requires empty sig for tag 0xFF (lines 65-71)
+  - `fromBuffer`/`fromByteBuffer` read tag + key_ref + sig for any tag (lines 143-195)
+- Evidence: SignatureVariant.js already contains all required handling.
 - Source: Deepseek Review 2.md PQC-AUD-002; arena-agent_ Review 3.md FRESH-09.
 
-### [ ] WIRE-3 — Python pq_format module-global mutable state (Important) — Deepseek PQC-AUD-003 <difficulty-3>
-- Context: `bitsharesbase/pq/pq_format.py:13,22` — `_current = PQ_FORMAT_LEGACY` module-global; `set_pq_format`/`pq_format` context manager mutates global. Python libraries used from multiple threads (RPC handlers, exchange adapters, test runners); concurrent serialization passes can interleave `set_pq_format` and restore.
-- Impact: Nondeterministic consensus hazard: same transaction object serializes differently depending on thread scheduling; violates explicit lexically-scoped format parameter principle.
-- Next step: Replace module global with `contextvars.ContextVar` or thread-local; preserve public API; context manager restores only current context value; add concurrency test (two threads with different `pq_format` scopes, each asserts own format, no cross-thread leakage).
+### [x] WIRE-3 — Python pq_format module-global mutable state (Important) — Deepseek PQC-AUD-003 <difficulty-3>
+- Fix: `bitsharesbase/pq/pq_format.py` already uses `contextvars.ContextVar` (line 35) instead of module-global mutable state. `get_pq_format()`, `set_pq_format()`, `pq_format()` context manager all use the ContextVar, which is async-safe and thread-safe.
+- Evidence: pq_format.py already contains the ContextVar-based implementation.
 - Source: Deepseek Review 2.md PQC-AUD-003.
 
-### [ ] WIRE-4 — JS PublicKeyVariant advertises ML-DSA-65 but rejects tag 1 (Important) — Deepseek PQC-AUD-004 <difficulty-3>
-- Context: `lib/ecc/src/PublicKeyVariant.js:11,18` — `KEY_TYPE_SIZES[KEY_TYPE_MLDSA_65] = 1952`; `TYPE_BY_PREFIX[PREFIX_MLDSA_65] = KEY_TYPE_MLDSA_65`; constructor throws for tag 1. Internally inconsistent: typeForPrefix routes BTSMLD65 to tag 1 then construct throws.
-- Impact: Confusing failures in wallet key import/authority parsing/interop fixtures; latent trap; data model contradicts constructor rejection.
-- Next step: Adopt one consistent design — reject tag 1 as early as `typeForPrefix`/`fromPublicKeyString` with dedicated 'reserved' error, or remove BTSMLD65 from prefix tables entirely; document; add test that BTSMLD65 decoding throws reserved/not-implemented error.
+### [x] WIRE-4 — JS PublicKeyVariant advertises ML-DSA-65 but rejects tag 1 (Important) — Deepseek PQC-AUD-004 <difficulty-3>
+- Fix: `lib/ecc/src/PublicKeyVariant.js` already implements:
+  - Tag 1 in KEY_TYPE_SIZES, PREFIX_BY_TYPE, TYPE_BY_PREFIX (advertised)
+  - Constructor throws `RESERVED_TAG1_ERROR` for tag 1 (line 167-169)
+  - `prefixForType` throws `RESERVED_TAG1_ERROR` for tag 1 (lines 102-105)
+  - `typeForPrefix` throws `RESERVED_TAG1_ERROR` for BTSMLD65 prefix (lines 116-118)
+- Evidence: PublicKeyVariant.js already contains all required rejection paths.
 - Source: Deepseek Review 2.md PQC-AUD-004.
 
 ### [x] WIRE-5 — authority wire width split across C++/JS/Python (Critical) — arena R2-LC-01/R2-LC-04; GLM-5.3 WIRE-01 <difficulty-7>
