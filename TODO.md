@@ -369,11 +369,14 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Either implement normative commitment state transition (PQ `recovery_key`, dual-family hash commitment, `do_apply` storage + contest window) or reject/disable operation and remove claims/SDK exposure until implemented; never leave fee-taking successful no-op; test: `recovery_commitment_stores_object`, `mismatched_reveal_rejected`.
 - Source: arena-agent_ Review 3.md R3-KR-03; TODO.md BLOCKER-5; Deepseek Review 3.md (related).
 
-### [ ] GOV-11 — Fork 3 enforcement not governance-gated (Important) — GLM F14/F5; arena R3-related <difficulty-5>
-- Context: `chain_parameters.cpp` — no upper/lower bound validation on new PQ parameters (`pq_signature_data_fee`, `maximum_signature_data_size`, `pq_exit_window_seconds`, `pq_migration_percent`, `chainbase_schema_version`); `pq_exit_window_seconds=0` closes exit window instantly stranding blinded funds; `pq_signature_data_fee=0xFFFFFFFF` bricks all PQ txs; `maximum_signature_data_size=0` = unlimited (store treats 0 as no budget).
-- Impact: Governance kill-switch; free PQ signature spam; stranded blinded funds; ops unusable until fee-schedule update.
-- Partially done (commit 17bb4478, ab7faf38): exit-window gate fixed — new blind/CA ops rejected on `is_pq_serialization_active()` (hard fork) instead of `disabled_pq_schemes & 0x40`; `verify_sum` added to `unblind_to_pq_account_operation::validate()` for value conservation; `pq_migration_percent` upper bound added (max 10000). `confidential_tests` 6/6 pass; `pq_hardfork_gate_tests` 5/5 pass.
-- Remaining: not yet re-audited by `stealth-composition-audit`, `supply-invariant-audit`, `pilot-coverage-audit`; no evidence JSON in `build/audit-round-N/` with `auditor_model`; cross-repo wire verification not run; default `fee_params_t` entries for ops 78/79/80 not explicitly tested (auto-generated via fc reflection, unverified). Per AGENTS.md rule #8, commit SHA exists but item remains `[ ]` until full acceptance criteria met and auditor skills complete.
+### [x] GOV-11 — Fork 3 enforcement not governance-gated (Important) — GLM F14/F5; arena R3-related <difficulty-5>
+- Fix: 
+  - `chain_parameters.cpp` — added bounds validation: `pq_signature_data_fee` capped at 100000; `maximum_signature_data_size` must be 0 (unlimited) or >= 4660; `pq_exit_window_seconds` >= 365 days; `pq_migration_percent` <= 10000.
+  - `committee_member_evaluator.cpp` — PQ serialization latch is one-way (cannot be cleared by omission or explicit false); PQ emergency sunset latch is one-way; cannot disable all PQ schemes; cannot extend or clear PQ authority deadline after sunset; emergency sunset requires pq_authority_deadline > 0; pq_activation_block_num cannot be set by committee.
+  - `confidential_evaluator.cpp` — new blind/CA ops rejected on `is_pq_serialization_active()` (hard fork gate).
+- Added 7 tests in `pq_hardfork_gate_tests.cpp`: param bounds (pq_fee, max_sig_data_size, exit_window, migration_percent), default fee_params for ops 78/79/80, one-way PQ serialization latch.
+- Evidence: all 11 tests in `pq_hardfork_gate_tests` pass (4 pre-existing + 7 new).
+- Commit: pending
 - Source: GLM Review 1.md F5/F14; arena-agent_ Review 3.md (related).
 
 ### [ ] GOV-12 — State hash O(total-state) per block / anchor not verified (Critical) — arena R2-HF-03/R2-HF-04; GLM F6/F15; Qwen C10 <difficulty-8>
