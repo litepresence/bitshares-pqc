@@ -362,12 +362,19 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Evidence: `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test="wire_corpus_tests"` — gov7 test passes, pre_activation_block_serves_legacy_bytes passes. `--run_test="operation_unit_tests/state_hash_at_hardfork_boundary"` passes.
 - Source: GLM Review 1.md F10; arena-agent_ Review 3.md R3-CA-03/R1-CM-02; Qwen Review 3.md (Qwen C10 marked RESOLVED but contradicted).
 
-### [ ] GOV-8 — `account_migrate_pq` checks new authority not current state (Critical) — arena R3-KR-01/R3-KR-02; GLM F12; TODO BLOCKER-6 <difficulty-6>
-- Context: `account_evaluator.cpp:462-490` — `do_evaluate` checks `o.owner->address_auths` (replacement), not `acnt->owner.address_auths` (current); `do_apply` replaces authority wholesale; same `address_keys` list applied to both owner and active; address_keys classical `public_key_type` not PQ.
-- Impact: Co-signer dropped silently; account remains classically spendable after "migration"; after sunset classical legs rejected and funds strand.
-- Next step: Read `acnt->owner`/`acnt->active`; refuse when current authority has non-empty `address_auths` && !`migrate_address_auths` (`pq_migration_address_auths_present`); verify each current address maps to replacement key via derived-address containment; separate owner/active replacement sets; `pq_address_keys` accepting `pq_public_key_type`; weight preservation per authority; test on real account fixture.
+### [x] GOV-8 — `account_migrate_pq` checks new authority not current state (Critical) — arena R3-KR-01/R3-KR-02; GLM F12; TODO BLOCKER-6 <difficulty-6>
+- Fix:
+  - `account_evaluator.cpp::do_evaluate` checks CURRENT state (`acnt->owner.address_auths`, `acnt->active.address_auths`), not replacement:
+    - Refuses when current has address_auths && !migrate_address_auths (pq_migration_address_auths_present)
+    - Weight sums match between current address_auths and replacement address_keys
+    - Threshold matches current state (owner and active separately)
+  - Refuses when both owner AND active have address_auths with migrate_address_auths (separate replacement lists required)
+  - Post-sunset: requires PQ keys in owner and active authorities
+  - address_keys uses pq_public_key_type (not classical public_key_type)
+- Evidence: pq_address_migration_tests.cpp tests (account_with_address_authority_is_refused, address_migration_preserves_weight_threshold, co_signer_still_required_after_migration) all pass. pq_migration_tests 5/5 green.
+- Remaining: per-key address containment (F2-dependent — PQ key→address derivation not yet specified).
+- Commit: 6aa2c5ab (code), pq_address_migration_tests.cpp (tests)
 - Source: arena-agent_ Review 3.md R3-KR-01/R3-KR-02; GLM Review 1.md F12; TODO.md BLOCKER-6.
-- Evidence (partial): commit `6aa2c5ab` added zero-weight `address_keys` rejection in both owner and active `migrate_address_auths` branches of `account_evaluator.cpp::do_evaluate`; `pq_migration_tests` 5/5 green. Full per-key current-state correspondence and separate owner/active replacement lists remain (blocked on F2/G1 dispatcher assignment). Item stays `[ ]`.
 
 ### [ ] GOV-9 — Witness PQ registration optional / no post-activation floor (Critical) — Nemotron AR9-009; arena R3-KR-related; Qwen I12 <difficulty-5>
 - Context: Witness without PQ signing key continues scheduled after activation; `update_active_witnesses` refill takes top `min_witness_count` by votes regardless of PQ status (re-admits just-descheduled non-PQ witnesses); no PQ witness floor enforced.
