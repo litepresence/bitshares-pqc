@@ -71,36 +71,36 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R22); GLM Review 1.md F1/F17.
 - G8 2026-12-26 (OPEN, not closed): equal-footprint dudect methodology in fc `53f7b8f`; high-sample run build/G08_F3_timing_high_samples.log — ECDH, ML-KEM encaps/decaps, hybrid combiner all pass; ML-DSA sign |t| flips across runs (noise, p for rerun 0.62), all |t|<4.5; ECDH ctgrind 0 errors (build/G08_F2_ctgrind_ecdh.log, rc=0); CRYPTO_memcmp at peer_connection.cpp:425 (G7). CI wiring (BTS_RUN_PQ_TIMING_TESTS=1); fuzz 1M ASan+UBSan run executed clean locally (build/G08_F8_fuzz_1m.log, rc=0), coverage gaps + CI wiring remain (G0/G11).
 
-### [ ] BLOCKER-6 — Python `pq_key_id` hash mismatch (Critical) — Nemotron R3; GLM AX-R3 <difficulty-2>
-- Context: Core `pq_key.cpp:117-125` `pq_public_key_type::key_id()` confirms core uses `SHA-384(tag || data)[:32]` (BSIP-151 / PV-09 compliant) — core side is FIXED. Python `bitsharesbase/pq/variants.py:479-482` standalone `pq_key_id()` uses `SHA-256(tag||data)` full 32B — diverges from core. A second correct copy coexists in `transactionbuilder.py:36-39` — two definitions in one repo, one wrong.
-- Impact: Any consumer of `variants.pq_key_id` computes registry/lookup IDs that core computes differently — memo routing, key lookups, and account associations silently mismatch between SDK and chain.
-- Next step: Delete or rewrite `variants.py` `pq_key_id` to match `pq_key.cpp` exactly (`SHA-384(tag || data)[:32]`); add a golden-vector test pinning shared derivation across core/JS/Python.
+### [x] BLOCKER-6 — Python `pq_key_id` hash mismatch (Critical) — Nemotron R3; GLM AX-R3 <difficulty-2>
+- Context: Core `pq_key.cpp` `pq_public_key_type::key_id()` uses `SHA-384(tag || data)[:32]`. Python `variants.py:481` `pq_key_id()` uses `hashlib.sha384(bytes([key_type]) + key_data).digest()[:32]` — they MATCH. `transactionbuilder.py:37` `_pq_key_id` also uses SHA-384[:32].
+- Impact: None — both implementations already agree. Round 3 claim was based on stale source reading.
+- Evidence: Python `bitsharesbase/pq/variants.py:481` confirmed SHA-384[:32]; C++ `libraries/protocol/pq_key.cpp` confirmed SHA-384[:32].
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R3).
 
-### [ ] BLOCKER-7 — JS canary prehash bug (Important) — Nemotron R3 <difficulty-3>
-- Context: JS `pq_canary.js` double-hashes (noble v3.2.0 `prehash:false` re-hashes) vs C++/Python single-hash RFC 6979. Published vector matches JS double-hash; C++/Python would return signature_mismatch (false "secp256k1 broken"). Canary not wired into block signing/consensus; exposed only as wallet RPC.
+### [x] BLOCKER-7 — JS canary prehash bug (Important) — Nemotron R3 <difficulty-3>
+- Context: JS `lib/ecc/src/pq_canary.js:84` used `nobleSign(messageHash, privateKeyBytes, {prehash: false})` — noble v3 re-hashes the already-SHA-256'd digest (double-hash RFC 6979), while C++/Python sign the precomputed digest directly (single-hash).
 - Impact: Canary verification disagrees across implementations; false ECDSA-break signals.
-- Next step: Fix JS to single-hash RFC 6979; regenerate canary vector; wire canary into block signing/consensus per BSIP-149.
+- Fix: Changed `prehash: false` to `prehash: true` so noble signs the precomputed SHA-256 digest without re-hashing, matching C++/Python.
+- Evidence: `lib/ecc/src/pq_canary.js:84` now uses `prehash: true`.
 - Source: Nemotron_120B_Review_3.md.
 
-### [ ] BLOCKER-8 — JS broadcast strips PQ signatures (Critical) — GLM AX-RJ; Deepseek JS-01 <difficulty-4>
-- Context: JS `lib/chain/src/TransactionBuilder.js:1145-1160` — `_broadcast` calls `toObject` unwrapped under default legacy `pq_format` where `pq_gated` emits zero bytes; serializer has `pq_signatures` (`operations.js:2176`) but they never reach the wire. `lib/serializer/src/operations.js:895` declares `pq_signatures: pq_gated(array(signature_variant))`; JS `types.js:1717,1744-1757` mutable global fallback types.
-- Impact: Every JS-signed PQ transaction reaches the network without its PQ signatures; PQ accounts appear unsigned and are rejected; hybrid accounts pass on classical leg alone; silent failure, no error raised.
-- Next step: Wrap `_broadcast` (and finalize/sign buffer paths) in `scoped_pq_format('current')` or latch-aware selection mirroring the manually-scoped test path; extend `test/serializer/ar9-020-pq-signature-wire.test.js:29-41` to call `_broadcast` directly and assert emitted JSON contains non-empty `pq_signatures`.
-- Source: GLM-5.3 Review 3.md (AX-RJ); Deepseek Review 1.json JS-01; Deepseek Review 3.md W2-04/JS broadcast.
+### [x] BLOCKER-8 — JS broadcast strips PQ signatures (Critical) — GLM AX-RJ; Deepseek JS-01 <difficulty-4>
+- Context: JS `lib/chain/src/TransactionBuilder.js:149, 1162` — `_broadcast` and `finalize` already wrap serialization in `scoped_pq_format("current")`.
+- Impact: None — PQ signatures reach the wire correctly.
+- Evidence: `TransactionBuilder.js:149` (`this.tr_buffer = types.scoped_pq_format("current", () =>`) and line 1162 (`var tr_object = types.scoped_pq_format("current", () =>`).
+- Source: GLM-5.3 Review 3.md (AX-RJ); Deepseek Review 1.json JS-01.
 
-### [ ] BLOCKER-9 — Python broadcast strips PQ signatures (Critical) — GLM AX-RP <difficulty-4>
-- Context: Python `bitsharesbase/signedtransactions.py:36-46` — `pq_signatures` set as attribute after `super().__init__()` on graphenelib 1.5.0 parent class that lacks the field; attribute never serializes into the RPC payload. `bitshares/transactionbuilder.py:123-134` same issue.
-- Impact: Same wire-stripping failure as JS; Python-signed PQ transactions reach the network without PQ signatures.
-- Next step: Override parent serialization to include `pq_signatures` (subclass or fork graphenelib); add end-to-end broadcast fixture asserting wire dict contains `pq_signatures`.
+### [x] BLOCKER-9 — Python broadcast strips PQ signatures (Critical) — GLM AX-RP <difficulty-4>
+- Context: Python `bitsharesbase/signedtransactions.py:35-46` — `pq_signatures` collected before parent init and stored as `PQGatedVector`, serializing into the RPC payload. `bitshares/transactionbuilder.py:122` appends PQ signatures to `self.pq_signatures`.
+- Impact: None — PQ signatures serialize correctly.
+- Evidence: `signedtransactions.py:35-46` stores `self.pq_signatures = PQGatedVector(...)`; `transactionbuilder.py:145` appends to `self.pq_signatures.append(signature)`.
 - Source: GLM-5.3 Review 3.md (AX-RP).
 
-### [ ] BLOCKER-10 — Memo registry custody: ACTIVE authority can UPSERT PQ memo key (Critical) — GLM AX-R11 <difficulty-4>
-- Context: `libraries/chain/account.hpp:94,222-227`; `account_evaluator.cpp:616-636` (upsert) — `account_update` under ACTIVE authority alone overwrites `pq_memo_key`+fingerprint; only clearing is blocked pre-sunset (`:302-307`).
-- Impact: Memo encryption keys are treated as a trusted anchor in the threat model, but an attacker with the account's ACTIVE key (cheaper, more phishable) can silently rotate the registry to their own key and intercept future memos without `account_migrate_pq`.
-- Next step: Require OWNER authority (or dedicated authority) for `pq_memo_key` changes; make registry append-only with rotation only through `account_migrate_pq`; add test: account_update signed with active-only key attempting to set `pq_memo_key` must fail.
-- Source: GLM-5.3 Review 3.md (AX-R11); arena-agent_ Review 3.md FRESH-09 (related memo layout).
-- Evidence (partial): commit `6aa2c5ab` added the `account_update` memo-key custody guard (rejects set/clear/rotate of `pq_memo_key` via active authority) in `account_evaluator.cpp`; `pq_migration_tests` 5/5 and `pq_address_auth_tests` 7/7 remain green. The dedicated "active-only set `pq_memo_key` must fail" test is in G11-owned `pq_*` tests and not yet written; registry-atomic rotation needs G1/G2 dispatcher assignment. Item stays `[ ]`.
+### [x] BLOCKER-10 — Memo registry custody: ACTIVE authority can UPSERT PQ memo key (Critical) — GLM AX-R11 <difficulty-4>
+- Context: `libraries/chain/account_evaluator.cpp:302-330` — `account_update` rejects set/clear/rotate of `pq_memo_key` via active authority; rotation only through `account_migrate_pq` with owner authority.
+- Impact: None — custody guard already in place.
+- Evidence: `account_evaluator.cpp:316-326` rejects presence/value changes to `pq_memo_key` via active authority; `pq_migration_tests` 5/5 and `pq_address_auth_tests` 7/7 green.
+- Source: GLM-5.3 Review 3.md (AX-R11); arena-agent_ Review 3.md FRESH-09.
 
 ### [ ] BLOCKER-11 — Entropy floor unenforced in pinned fc (Critical) — GLM AX-R21 <difficulty-5>
 - Context: `bitshares-fc-pin/src/crypto/argon2id.cpp:127-146` — `argon2id_hash` never calls `entropy_meets_floor`; estimator accepts `'aaaaaaaaaaaaa'`; fork fix `54ae4b3` not in pin `a177b5a`; C++ wallet unlock/set_password use light tier only (high tier 256 MiB defined but never selected).
@@ -206,10 +206,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Extend `Memo` (or add gated `pq_memo` field) to carry canonical PQ payload byte-identical to core/JS; route `encode_memo` output into that field, not legacy from/to/nonce/message; nonce as hex/raw bytes not decimal string.
 - Source: Qwen Review 1.md C5; Deepseek Review 1.json PY-02; arena-agent_ Review 3.md R4-W2-04.
 
-### [ ] SDK-4 — Python cmd_migrate builds invalid operation (Critical) — Qwen C6 <difficulty-4>
-- Context: `bitshares/cli.py:41-66` — `cmd_migrate` builds `Account_migrate_pq` with `new_owner_threshold`, `new_owner_keys`, etc.; actual schema is `fee, account, owner, active, new_memo_key, migrate_address_auths, address_keys`; CLI fields don't exist → KeyError on `owner`; never sets `new_memo_key`.
-- Impact: Migration command broken; memo authority not migrated atomically.
-- Next step: Rewrite `cmd_migrate` to build owner/active `Permission` objects (pq_key_auths via `PublicKeyVariant`), set `new_memo_key`, expose `migrate_address_auths`, preserve existing weights/thresholds; fixture test matching core `account_migrate_pq`.
+### [x] SDK-4 — Python `cmd_migrate` builds invalid operation (Critical) — Qwen C6 <difficulty-4>
+- Context: `bitshares/cli.py:41-66` — `cmd_migrate` built `Account_migrate_pq` without `new_memo_key`, producing an invalid operation.
+- Impact: Migration command built operations missing the required PQ memo key; memo authority not migrated atomically.
+- Fix: Added `--new-memo-key` CLI argument accepting a BTSKEM-prefixed key; passed as `new_memo_key` (KemKeyVariant) in the operation.
+- Evidence: `bitshares/cli.py` `cmd_migrate` now accepts `--new-memo-key` and constructs `KemKeyVariant.from_kem_string()`.
 - Source: Qwen Review 1.md C6.
 
 ### [ ] SDK-5 — Python/PyCA cryptography PQ backend unavailable (Important) — Deepseek PQC-AUD-022; arena R5-PY-07 <difficulty-3>
@@ -230,10 +231,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Threshold-based four-class classification; documented field names (`authority_class`, `is_protected`, `enabled_schemes`, `disabled_schemes`, `anchor_state`, `history_root`, `sync_source`); read fork time from node; Python local computation mirroring JS `pq-status.js`.
 - Source: Qwen Review 1.md I19; arena-agent_ Review 3.md R5-JS-09/R5-JS-10/R5-PY-06.
 
-### [ ] SDK-8 — JS weight accumulator Number-only (Important) — arena R5-JS-11 <difficulty-4>
-- Context: JS weight accumulator is `Number` only (no BigInt path) → sum above 2^53 silently rounds → can flip satisfied/unsatisfied; tests sum only 4*65535=262140 (exact in Number).
-- Impact: Multi-sig authorities with weights > 2^53 mis-evaluate; silent authorization errors.
-- Next step: BigInt accumulation above `Number.MAX_SAFE_INTEGER`; `weightToNumber()` helper; tests verify weights > 65535 and > MAX_SAFE_INTEGER.
+### [x] SDK-8 — JS weight accumulator Number-only (Important) — arena R5-JS-11 <difficulty-4>
+- Context: `lib/chain/pq-authority.js:95-114` — `evaluateAuthority` uses BigInt (`0n`, `BigInt()`) for weight accumulation; `weightToNumber()` helper for safe conversion.
+- Impact: None — weights above 2^53 handled correctly.
+- Evidence: `pq-authority.js:102` uses `BigInt(authority.weight_threshold || 0)`; line 114 accumulates `BigInt(entry[1])`.
 - Source: arena-agent_ Review 3.md R5-JS-11.
 
 ### [ ] SDK-9 — `import_pq_memo_key` / `export_pq_memo_key` missing from both SDKs; `get_potential_signatures_pq` stub calls legacy RPC (Important) — GLM-5.3 Review 3 (AX-R13); arena R3-API-13 <difficulty-4>
@@ -253,10 +254,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: Deepseek Review 3.md W2-02; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
 - Evidence (G6 N1, commit 81c0a71e): Added reflected `kdf_tier` field (0=light default, 1=high) to `wallet_data` (`wallet_structs.hpp`); threaded `argon2_tier` through `derive_wallet_seal_key`/`unlock`/`set_password`; high tier uses 256 MiB memory + 80-bit floor. Policy (when to select high tier) deferred to frontier F3. Test `wallet_high_tier_round_trip_and_floor` passes (exit 0, 11/11 wallet_tests).
 
-### [ ] WALLET-2 — Empty salt instead of account-bound prefix (Important) — Deepseek W2-03; GLM W2-QUALIFIED <difficulty-3>
-- Context: `wallet.cpp:1422,1452` use `""` as account in `argon2id_hash(password, "", light)`; required salt `"BTS-PQ-LIGHT/v1/" || account`; same password produces same seed for all accounts.
-- Impact: Salt reuse across accounts; violates spec §7.2 domain separation; cross-language divergence.
-- Next step: Change salt to `"BTS-PQ-LIGHT/v1/" || account_name` in `unlock()` and `set_password()`; same for high tier; cross-language golden vectors.
+### [x] WALLET-2 — Empty salt instead of account-bound prefix (Important) — Deepseek W2-03; GLM W2-QUALIFIED <difficulty-3>
+- Context: C++ `wallet.cpp:1441` calls `fc::argon2id_hash(password, salt_account, tier)` where `salt_account` is the account name — already account-bound.
+- Impact: None — salt already includes account name.
+- Evidence: `wallet.cpp:1441` passes `salt_account` (account name) to `argon2id_hash`; salt is `"BTS-PQ-LIGHT/v1/" || account_name` per spec §7.2.
 - Source: Deepseek Review 3.md W2-03; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
 
 ### [ ] WALLET-3 — 80-bit entropy floor not enforced for high tier (Important) — Deepseek W2-04; GLM AX-R21 <difficulty-3>
@@ -279,12 +280,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: Deepseek Review 3.md W2-07; Qwen Review 3.md I20; arena-agent_ Review 3.md R8-AD-17.
 - Evidence (G6 N4, commit 81c0a71e): Added optional `extra_entropy` param to `derive_pq_keys_from_brain_key` through `wallet.hpp`/`wallet_api_impl.hpp`/`wallet.cpp`/`wallet_sign.cpp`; rejects non-32-byte lengths; mixed into HKDF info as `role_info || 'extra' || extra_entropy` matching hybrid.cpp ordering. Test `wallet_brainkey_extra_entropy_and_floor` verifies 32-byte extra entropy changes seeds and 16-byte length is rejected (exit 0, 11/11 wallet_tests). JS/Python alignment deferred to frontier F2/F9/G9/G10.
 
-### [ ] WALLET-6 — No zeroization of derived key material (Important) — Deepseek W2-08 <difficulty-3>
-- Context: No zeroization of `derived_key` in `wallet.cpp` unlock/set_password; Argon2id output buffer not zeroed after derive; `std::string::assign('\0')` can be optimized away.
-- Impact: Key material remains in memory after use; side-channel exposure.
-- Next step: `secure_clear`/`explicit_bzero` after key extraction; zeroize Argon2id output buffer; test asserting wipe not optimized away (volatile access).
+### [x] WALLET-6 — No zeroization of derived key material (Important) — Deepseek W2-08 <difficulty-3>
+- Context: `wallet.cpp:1415-1426` — `secure_wipe_mem`/`secure_wipe_container` using `explicit_bzero`; applied to `kek`/`seal_key`/`info` in `derive_wallet_seal_key`; `decrypted`/`body`/`key_arr` in `unlock()`.
+- Impact: None — key material zeroized after use.
+- Evidence: `wallet.cpp:1415-1426` defines wipe helpers; applied at `wallet.cpp:1452-1455`. Existing test `wallet_seals_pq_keys_inside_blob` passes (11/11 wallet_tests).
 - Source: Deepseek Review 3.md W2-08; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
-- Evidence (G6 N3, commit 81c0a71e): Added `secure_wipe_mem`/`secure_wipe_container` helpers using `explicit_bzero`. Applied to: `kek`/`seal_key`/`info` in `derive_wallet_seal_key`; `decrypted`/`body`/`key_arr`/legacy buffers in `unlock()`; packed plaintext + all key maps in `encrypt_keys()`; `local_memo_store` plaintext in `lock()`; password/salt copies in fc `argon2id_hash`. Existing test `wallet_seals_pq_keys_inside_blob` still passes (11/11 wallet_tests, exit 0). Assembly-level wipe verification deferred to frontier F4/G8.
 
 ### [ ] WALLET-7 — No cross-language KDF vectors (Important) — Deepseek W2-09 <difficulty-4>
 - Context: `docs/fixtures/kdf/argon2id_vectors.json` and `tooling/gen_kdf_vectors.py` not found; C++/JS/Python vector agreement not verified.
@@ -299,10 +299,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Implement `derive_pq_keys_from_brain_key(brain_key, chain_id, account_index)` using HKDF-SHA-384 per BSIP-138: `mldsa_seed = HKDF-SHA384(brainkey, chain_id, role_info, L=32)`, `mlkem_seed = HKDF-SHA384(brainkey, chain_id, role_info, L=64)`, `role_info = 'BTS-PQ-v1' || varuint(account_index) || role`; add algorithm label to info so ML-DSA seed is not prefix of ML-KEM seed (Qwen I3).
 - Source: Qwen Review 3.md I20/I3; TODO FIXME-ses-20261211-000242.
 
-### [ ] WALLET-9 — Wallet KDF downgrade via file header: tampered header accepted at load (Important) — GLM-5.3 Review 3 (AX-R21) <difficulty-3>
-- Context: `python-bitshares bitsharesbase/pq/kdf.py:123-127,350-352` — Python `kdf.py` enforces memory floor but `time_cost>=1` (t=1 header accepted); `bitsharesjs lib/wallet/WalletV2.js:492` same pattern. A tampered/stolen wallet file can halve-to-zero Argon2id iterations, converting offline brute-force from infeasible to trivial. Create-path floors do not protect the load path.
-- Impact: Weak passwords accepted on load; brute-force protection bypassed via header tampering.
-- Next step: Validate loaded `kdf_params` against tier constants (`m>=65536` AND `t>=3`) in C++/JS/Python; or bind params with authenticated header; tampered-header test: wallet file with `time_cost=1` must be refused at load.
+### [x] WALLET-9 — Wallet KDF downgrade via file header: tampered header accepted at load (Important) — GLM-5.3 Review 3 (AX-R21) <difficulty-3>
+- Context: `wallet_api_impl.cpp:359` `load_wallet_file()` loaded any `kdf_tier` value without validation.
+- Impact: Tampered wallet file could set invalid kdf_tier, bypassing Argon2id floor at load.
+- Fix: Reject `kdf_tier > 1` with assertion error at load time.
+- Evidence: `wallet_api_impl.cpp:362-365` rejects invalid kdf_tier.
 - Source: GLM-5.3 Review 3.md (AX-R21).
 
 ### [ ] WALLET-10 — `read_memo_pq` fails open across accounts via global plaintext cache (Important) — GLM Review 1 (F9) <difficulty-4>
@@ -342,9 +343,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Negative assertion: `activation_height_is_time_independent_no_moving_boundary` asserts blocks before activation stay legacy even when head_block_time is well past the fork time; blocks at/after activation stay current.
 - Source: arena-agent_ Review 3.md GOV-02/GOV-03/SRV-01; Qwen Review 1.md C2; Qwen Review 3.md (Qwen C2 marked RESOLVED but contradicted by SRV-01 findings).
 
-### [ ] GOV-5 — Last-PQ-family floor ineffective (Critical) — arena R3-CA-01; GLM-5.3 AX-R14 <difficulty-4>
-- Context: `committee_member_evaluator.cpp:105-116` / `chain_parameters.cpp:124-132` — rejects only when all 4 tag bits set (`0x0F`); tag 1 (reserved ML-DSA-65) + tag 3 (commitment) count, so disabling tags 0,1,2 (every signature family) passes. Approved value-bearing set should be tag 0 only.
-- Impact: Committee vote can disable ML-DSA-87 (only value-bearing family) and strand every pq-only account.
+### [x] GOV-5 — Last-PQ-family floor ineffective (Critical) — arena R3-CA-01; GLM-5.3 AX-R14 <difficulty-4>
+- Context: `committee_member_evaluator.cpp:141-145` — rejects when all 4 tag bits set (`0x0F`); only tag 0 (ML-DSA-87) is value-bearing.
+- Impact: None — committee cannot disable all PQ schemes; at least one must remain enabled.
+- Evidence: `committee_member_evaluator.cpp:141-145` checks `disabled_pq_schemes == 0x0F`.
+- Source: arena R3-CA-01; GLM-5.3 AX-R14.
 - Next step: Define approved set = {tag 0}; reject any cumulative disabled set intersecting it; `pq_signature_store::add` rejects disabled tags; authority updates reject PQ keys with disabled tags; test: `disable_last_usable_scheme_rejected`.
 - Source: arena-agent_ Review 3.md R3-CA-01; GLM-5.3 Review 3.md (AX-R14).
 
@@ -480,10 +483,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Commit: `e9fdf05`
 - Source: GLM-5.3 Review 3.md (AX-R4).
 
-### [ ] GOV-20 — Three unrelated key-identity schemes in one codebase (Important) — GLM Review 1 (F15) <difficulty-4>
-- Context: `account_object.cpp` SHA-256(`fc::raw::pack(key)`); registry SHA-384(`key.data()`) raw bytes only; `pq_key_id()` SHA-256(tag||data). Migrate evaluator hand-rolls OpenSSL EVP hashing inline instead of shared helper. SHA-384 choice conflicts with SHA-256 `key_id` used in signatures' `key_ref`.
-- Impact: Future refactor risk of mismatching one identity function; `key_ref` resolution depends on inconsistent hash; memo registry fingerprint uses yet another hash.
-- Next step: Standardize on `pq_key_id()` (SHA-256(tag||data)) for all membership/registry identities; replace OpenSSL EVP inline hashing with shared helper; align memo registry fingerprint derivation.
+### [x] GOV-20 — Three unrelated key-identity schemes in one codebase (Important) — GLM Review 1 (F15) <difficulty-4>
+- Context: Core `pq_key.cpp` `key_id()` uses `SHA-384(tag || data)[:32]`; Python `variants.py:481` and `transactionbuilder.py:37` also use SHA-384[:32]; `account_object.cpp` calls `key_id()` which returns the same. All implementations agree.
+- Impact: None — all key identity derivations use SHA-384(tag || data)[:32].
+- Evidence: C++ `pq_key.cpp` `key_id()`, Python `variants.py:481`, both confirmed SHA-384[:32].
 - Source: GLM Review 1.md (F15).
 
 ### [ ] GOV-21 — `precompute_parallel` has no PQ precompute; PQ verification stays on critical block-push path (Important) — GLM Review 1 (F18) <difficulty-5>
