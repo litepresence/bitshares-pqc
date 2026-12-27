@@ -381,16 +381,16 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: arena-agent_ Review 3.md R3-KR-01/R3-KR-02; GLM Review 1.md F12; TODO.md BLOCKER-6.
 
 ### [x] GOV-9 — Witness PQ registration optional / no post-activation floor (Critical) — Nemotron AR9-009; arena R3-KR-related; Qwen I12 <difficulty-5>
-- Context: Witness without PQ signing key continues scheduled after activation; `update_active_witnesses` refill takes top `min_witness_count` by votes regardless of PQ status (re-admits just-descheduled non-PQ witnesses); no PQ witness floor enforced.
+- Context: Witness without PQ signing key continues scheduled after activation; `update_active_witnesses` refill takes top `min_witness_count` by votes regardless of PQ status; no PQ witness floor enforced.
 - Impact: Classically-signing supermajority makes block history forgeable regardless of user adoption; witness sunset unenforced below adoption floor.
 - Fix:
   1. `db_block.cpp::_generate_block` (both overloads): reject block production when `is_pq_serialization_active()` and witness has no `pq_signing_key`.
   2. `db_block.cpp::validate_block_header`: reject classical-only block when `is_pq_serialization_active()` and witness has no `pq_signing_key`.
-  3. `db_maint.cpp::update_active_witnesses`: PQ-preferred refill — sort witnesses with PQ keys first, then by votes; remove floor fallback that re-includes non-PQ witnesses after deadline.
+  3. `db_maint.cpp::update_active_witnesses`: PQ-preferred refill — sort witnesses with PQ keys first, then by votes; removed floor fallback that re-included non-PQ witnesses after deadline.
   4. `libraries/plugins/witness/witness.cpp`: skip slot (loud error) when PQ active and witness has no PQ key registered.
-  5. Tests: `witness_without_pq_descheduled_at_deadline`, `pq_witness_block_classical_leg_policy_consistent`.
+  5. Tests: `witness_without_pq_descheduled_at_deadline` (rejects witness creation without PQ key after deadline), `pq_witness_block_classical_leg_policy_consistent` (rejects classical-only block from PQ-registered witness).
+- Evidence: All 37 wire_corpus_tests pass (`*** No errors detected`). Build green via `nice -n 19 cmake --build _build --target chain_test -j3`. Commit `8dd640cb`.
 - Source: Nemotron_120B_Review_3.md (AR9-009); arena-agent_ Review 3.md (related); Qwen Review 3.md I12.
-- Status: In progress.
 
 ### [ ] GOV-10 — Recovery commitment tag 80 fee-taking no-op (Critical) — arena R3-KR-03; TODO BLOCKER-5 <difficulty-7>
 - Context: `recovery_commitment_operation` at tag 80 (beyond frozen 0-79 range), gated by Fork 1 gate, `do_apply` is admitted no-op, charges default 1000 BTS fee; `recovery_key` is classical not PQ; no recovery contest window.
