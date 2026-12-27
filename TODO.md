@@ -492,7 +492,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [ ] SC-2 — Dual LMS + ML-DSA-87 release signing unwired (Critical) — GLM AX-R20; Deepseek PR-16; gpt-6 REPO-CLAIM <difficulty-6>
 - Context: `npm-publish.yml`/`release.yml` gate publishing on `dual-manifest.json` from non-existent 'release-sign workflow'; zero git tags; `RELEASE.md:220` admits signatures not yet available; signing tooling exists (`tooling/release_signing/`) but nothing invokes it; LMS key not in HSM (SoftHSM bridge documented deviation).
 - Impact: No release artifact dual-signed; consumers cannot verify artifact provenance; Objective 6 not claimable.
-- Next step: Create release-sign workflow producing `build/release-signatures/dual-manifest.json`; tag releases; publish signed SHA256SUMS; dry-run release validated by `verify_release.py`; document SoftHSM→HSM deviation.
+- Status (2026-12-26): PARTIALLY RESOLVED —
+  1. release-sign.yml added to bitshares-core, bitshares-js, python-bitshares (commits 2db4b1e9, da47d3c, 09e7939)
+  2. tooling/release_sign.py, tooling/verify_release.py, tooling/release_signing/ copied into each repo
+  3. --manifest flag added to verify_release.py (commit 78db5c9)
+  4. SoftHSM→HSM deviation documented in docs/release-signing-softhsm-deviation.md (commit 78db5c9)
+  5. Workflow signs artifacts with both LMS + ML-DSA-87 legs, verifies both signatures, publishes signed SHA256SUMS
+- Remaining: Git tagging in release workflow; dry-run release execution with real keys; workflow dispatch testing
 - Source: GLM-5.3 Review 3.md (AX-R20); Deepseek Review 3.md (PR-16 related); gpt-6_Review 3.md.
 
 ### [ ] SC-3 — Nightly assurance workflow not green 7 days (Critical) — GLM AX-R19; Deepseek PR-08 <difficulty-5>
