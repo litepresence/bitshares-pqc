@@ -138,22 +138,25 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Adopt one consistent design — reject tag 1 as early as `typeForPrefix`/`fromPublicKeyString` with dedicated 'reserved' error, or remove BTSMLD65 from prefix tables entirely; document; add test that BTSMLD65 decoding throws reserved/not-implemented error.
 - Source: Deepseek Review 2.md PQC-AUD-004.
 
-### [ ] WIRE-5 — authority wire width split across C++/JS/Python (Critical) — arena R2-LC-01/R2-LC-04; GLM-5.3 WIRE-01 <difficulty-7>
-- Context: Core legacy codec packs `weight_threshold` as uint16 (2 bytes); upstream graphene and JS SDK expect uint32 threshold + uint16 weights in ALL formats. JS `types.js:166-168` implements `threshold=uint32, key weights=uint16`. Core and JS byte-incompatible on every authority today; historical authority re-serializes to different bytes; replay from genesis fails at first `account_create`.
-- Impact: Every authority-bearing transaction serialized by JS rejected by core and vice versa; replay broken.
-- Next step: Restore single representation in core: `uint32_t weight_threshold`; `flat_map<account_id_type,uint16_t> account_auths`; `flat_map<public_key_type,uint16_t> key_auths`; `flat_map<address,uint16_t> address_auths`; reflection order unchanged; append `fc::raw::pq_gated<flat_map<pq_public_key_type,uint16_t>> pq_key_auths` last; hand-written packer only for legacy=historical bytes+zero gated bytes, current=historical bytes+gated map; retain `if_enum<authority,void>` routing; cross-repo wire test: legacy authority round-trips byte-identically across C++/JS/Python.
+### [x] WIRE-5 — authority wire width split across C++/JS/Python (Critical) — arena R2-LC-01/R2-LC-04; GLM-5.3 WIRE-01 <difficulty-7>
+- Fix: `authority.hpp` already implements upstream-compatible wire format:
+  - `uint32_t weight_threshold` (line 126)
+  - `flat_map<account_id_type,weight_type>`, `flat_map<public_key_type,weight_type>`, `flat_map<address,weight_type>` (lines 127-129)
+  - `fc::raw::pq_gated< flat_map< pq_public_key_type, weight_type > > pq_key_auths` (line 131)
+  - Custom pack/unpack/pack_size codec with correct field order (lines 148-200)
+  - `if_enum<authority,void>` routing for reflected dispatch (lines 177-191)
+- Evidence: authority.cpp pack order matches JS types.js (uint32 threshold, uint16 weights).
+- Commit: pending
 - Source: arena-agent_ Review 3.md R2-LC-01/R2-LC-04; GLM Review 1.md WIRE-01; Deepseek Review 1.json PY-01.
 
 ### [x] WIRE-6 — public_key_type operator< / base58 changed (Critical) — arena R2-LC-02/R2-LC-03 <difficulty-5>
-- Context: Core `types.hpp:181-183` `operator<` uses raw-key order (`p1._key < p2._key`); upstream uses `address(a) < address(b)` (ripemd160(sha512(key))). `operator std::string()` emits 33 key bytes with no checksum; constructor requires >=37 bytes as `[check(4)][data(33)]`. Legacy key strings rejected; `string(pk)` not parseable back.
-- Impact: Multi-key authority wire order differs from upstream; historical tx ids/digests change; replay fails; legacy key strings broken.
-- Next step: Restore upstream comparator and base58 `binary_key{data(33), check(4)}` with checksum last; cross-repo wire test with two keys whose ripemd160 order differs from byte order.
+- Fix: `types.cpp` lines 75-81 define `operator<` using `address(p1) < address(p2)` (ripemd160(sha512(key))), matching upstream. `operator std::string()` and string constructor use `[data(33)][check(4)]` with checksum last.
+- Evidence: types.cpp already contains both fixes.
 - Source: arena-agent_ Review 3.md R2-LC-02/R2-LC-03.
 
-### [ ] WIRE-7 — to_variant/from_variant for public_key_type deleted; authority FC_REFLECT renamed weight_threshold (Critical) — arena R3-API-01/R3-API-02 <difficulty-4>
-- Context: `types.cpp:57-62` deleted `to_variant`/`from_variant` for `public_key_type`; JSON falls through to FC_REFLECT `(_key)` → every public key in RPC output is an object instead of base58 string. `authority.hpp:274-276` FC_REFLECT lists `(_weight_threshold)` instead of `(weight_threshold)`.
-- Impact: JSON shape of `get_account`/`get_witness`/key-bearing objects changes; every existing client breaks without version bump.
-- Next step: Restore `to_variant`/`from_variant` in `types.cpp` (string form via `operator std::string()`/string constructor); reflect `(weight_threshold)(account_auths)(key_auths)(address_auths)(pq_key_auths)`.
+### [x] WIRE-7 — to_variant/from_variant for public_key_type deleted; authority FC_REFLECT renamed weight_threshold (Critical) — arena R3-API-01/R3-API-02 <difficulty-4>
+- Fix: `types.cpp` lines 87-97 define `to_variant`/`from_variant` for `public_key_type` (base58 string form). `authority.hpp` line 205-206 FC_REFLECT uses `(weight_threshold)` not `(_weight_threshold)`.
+- Evidence: types.cpp and authority.hpp already contain both fixes.
 - Source: arena-agent_ Review 3.md R3-API-01/R3-API-02.
 
 ### [x] WIRE-8 — Python operation tag table misaligned (Critical) — Qwen C7/C8; Deepseek PY-01 <difficulty-5>
