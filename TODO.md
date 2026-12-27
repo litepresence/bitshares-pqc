@@ -433,7 +433,9 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [x] GOV-14 — Consensus verify path hard-codes algorithm switch; size table duplicated (Important) — GLM-5.3 Review 3 (AX-R8) <difficulty-5>
 - Context: `transaction.cpp:247-336` hand-rolls tag dispatch for PQ signature verification; `pq_authorization.cpp:37-48` duplicates the size table (4627/4692 literals). Adding a new algorithm requires consensus-code edits in two places — drift risk between duplicate tables is concrete (sizes already diverged in past). Not routed through fc codec registry.
 - Impact: Crypto-agility claim is half-true; algorithm addition is error-prone; size mismatch between registry and verification path can cause silent acceptance/rejection failures.
-- Status (2026-12-26): COMPLETE — `pq_codec_registry` added in fc/crypto/pq_verifier.{hpp,cpp} as single source of truth for PQ signature sizes and verification functions. `transaction.cpp` tag dispatch replaced with registry lookup. `expected_sig_size()` made constexpr and public. Compile-time static_asserts in pq_authorization.cpp compare pq_codec_table sizes to fc::ML_DSA_87_SIGNATURE_SIZE/fc::HYBRID_SIGNATURE_SIZE and to expected_sig_size(). Negative test wrong_size_rejected verifies over/undersized signatures rejected. All pq_authority_tests pass (10 cases). COMMIT: `e2531611` (fc), `a7209c55` (core).
+- Status (2026-12-26): COMPLETE — `pq_codec_registry` added in fc/crypto/pq_verifier.{hpp,cpp} as single source of truth for PQ signature sizes and verification functions. `transaction.cpp` tag dispatch replaced with registry lookup. `expected_sig_size()` made constexpr and public. Compile-time static_asserts in pq_authorization.cpp compare pq_codec_table sizes to fc::ML_DSA_87_SIGNATURE_SIZE/fc::HYBRID_SIGNATURE_SIZE and to expected_sig_size(). Negative test wrong_size_rejected verifies over/undersized signatures rejected. All pq_authority_tests pass (10 cases). COMMIT: `e2531611` (core), `a7209c55` (core).
+- Remaining: `pq_signature.hpp` still carries hard-coded literals (4627, 4692, 7856, 29792); needs fc codec constants (in progress).
+- Uncommitted: `pq_authorization.hpp/.cpp` refactor (expected_sig_size moved to header) pending commit.
 - Source: GLM-5.3 Review 3.md (AX-R8).
 
 ### [x] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
@@ -464,8 +466,9 @@ Round 3 review inventory (all 10 artifacts read in full):
   - `pre_activation_block_serves_legacy_bytes`: Replaced vacuous size>0 checks with real byte-vector comparison. Now packs a signed_block_header with witness_pq_signature and state_anchor under both legacy and current formats, verifies current format is larger, and verifies round-trip under each format.
   - Added `gov18_merge_boundary_pq_operations`: Produces blocks before and after PQ activation, verifies both round-trip under their respective formats (legacy for pre-activation, current for post-activation), and verifies pre-activation block still round-trips under legacy after activation.
   - Added `gov18_state_hash_at_hardfork_boundary`: Computes state hash before and after PQ activation using `compute_state_hash()`, writes artifact to `build/evidence/state-hash-at-hf.json` with pre/post activation hashes, block number, and timestamp. Verifies hashes differ.
-- Evidence: All 3 tests pass. `build/evidence/state-hash-at-hf.json` created with pre_activation_hash=`17a25732...`, post_activation_hash=`cb4cbfdf...`, activation_block=3.
-- Commit: pending
+- Evidence: All 3 tests pass (pre_activation_block_serves_legacy_bytes, gov18_merge_boundary_pq_operations, gov18_state_hash_at_hardfork_boundary). `build/evidence/state-hash-at-hf.json` is gitignored (not committed); .gitignore exception needed. Placeholder hashes `17a25732...`/`cb4cbfdf...` removed — correct values must be read from the artifact once it is un-ignored.
+- Commit: `421faf58` (GOV-18 HF-boundary test artifacts).
+- Remaining: ~115 uncommitted lines in wire_corpus_tests.cpp (witness PQ registration + GOV-9 tests mixed together) need commit.
 - Source: GLM-5.3 Review 3.md (AX-R4).
 
 ### [x] GOV-19 — TPS/size claims overstated in BSIP-142 (Important) — GLM-5.3 Review 3 (AX-R4) <difficulty-3>

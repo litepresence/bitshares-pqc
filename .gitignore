@@ -2,7 +2,9 @@
 repos/
 
 # Evidence, artifacts, audit rounds (gitignored per AGENTS.md)
-build/
+# Ignore build/ contents but keep build/evidence/ committable (GOV-18: state-hash-at-hf.json)
+build/*
+!build/evidence/
 
 # Python
 __pycache__/
@@ -27,7 +29,9 @@ _build/
 _build_liboqs/
 _build_test/
 sbom.json
+# state-hash-at-hf.json under build/evidence/ is unignored above (GOV-18 evidence artifact)
 state-hash-at-hf.json
+!build/evidence/state-hash-at-hf.json
 words.txt
 
 # OS
