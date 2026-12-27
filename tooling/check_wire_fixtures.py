@@ -79,20 +79,25 @@ def main() -> int:
             if fmt != expected_fmt:
                 errors.append(f"Case {cid} ({name}): expected format '{expected_fmt}', got '{fmt}'")
 
-        # Check expected_hex presence and format (64 hex chars = 32 bytes)
+        # Check expected_hex presence and validity
         if "expected_hex" not in case:
             errors.append(f"Case {cid} ({name}): missing expected_hex")
         else:
             eh = case["expected_hex"]
             if not isinstance(eh, str):
                 errors.append(f"Case {cid} ({name}): expected_hex must be a string")
-            elif len(eh) != 64:
-                errors.append(f"Case {cid} ({name}): expected_hex must be 64 hex chars, got {len(eh)}")
             else:
+                # Reject all-zero placeholder
+                if eh == "0" * len(eh) or set(eh) == {"0"}:
+                    errors.append(f"Case {cid} ({name}): expected_hex is all-zero placeholder")
+                # Must be valid hex
                 try:
                     bytes.fromhex(eh)
                 except ValueError:
                     errors.append(f"Case {cid} ({name}): expected_hex is not valid hex")
+                # Must be non-empty
+                if len(eh) == 0:
+                    errors.append(f"Case {cid} ({name}): expected_hex must not be empty")
 
     # Check all required cases are present
     for cid, expected_name in REQUIRED_CASES.items():
@@ -105,7 +110,7 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"Wire fixture check OK: {len(cases)} cases (1-13 defined)")
+    print(f"Wire fixture check OK: {len(cases)} cases, no all-zero placeholders")
     return 0
 
 

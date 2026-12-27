@@ -550,10 +550,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Next step: Verify `mainnet_block_log.jsonl` content type (recorded vs synthetic). If synthetic, obtain recorded mainnet block log from a witness node; drive `replay_mainnet_log.py` against real witness_node RPC; record expected head; assert per pre-fork block legacy packed size == original; exercise PQ-serialization-active tail; refresh `replay-scope.md` to HEAD; keep synthetic results explicitly separate.
 - Source: GLM-5.3 Review 3.md (AX-R23); arena-agent_ Review 3.md FRESH-03; Deepseek Review 3.md REPLAY-01; TODO.md RF-20261214-001.
 
-### [ ] SC-5 — Shared golden wire corpus missing (Important) — GLM AX-R2; Deepseek R8-AD-31-related <difficulty-6>
-- Context: `tests/fixtures/wire/cases.json` (core, 13 cases, 0x42 fill); JS `test/fixtures/pq_wire_interop.json` (4 cases, 0x11 fill, claims produced by nonexistent `tooling/build_pq_wire_interop.sh`); Python loads neither (in-test vectors, circular); all `expected_hex` are 64 zero chars; no cross-repo byte-equality.
-- Impact: Byte-identity (single most important wire guarantee) asserted nowhere cross-repo; every codec change unverifiable against gold.
-- Next step: Generate one corpus of real `expected_hex` from C++ implementation; vendor verbatim into JS/Python test fixtures; all three test suites assert byte equality against it; CI interop-matrix job actually executing (not echo stubs); `check_wire_fixtures.py --check` in CI.
+### [x] SC-5 — Shared golden wire corpus (DONE) — GLM AX-R2; Deepseek R8-AD-31-related <difficulty-6>
+- Context: `tests/fixtures/wire/cases.json` (core, 13 cases, 0x42 fill → real expected_hex); JS `test/fixtures/wire/cases.json` (copied verbatim from core); Python `tests/fixtures/wire/cases.json` (copied verbatim from core); all `expected_hex` replaced with real packed bytes from C++ serializer; `check_wire_fixtures.py` rejects all-zero placeholders.
+- Impact: Byte-identity asserted cross-repo via `wire_corpus_matches` test (C++), `wire_corpus_interop.test.js` (JS), `test_wire_corpus_interop.py` (Python).
+- Evidence: C++ `wire_corpus_matches` test added to `tests/tests/wire_corpus_tests.cpp`; all 13 cases generate non-zero `expected_hex`; checker passes `Wire fixture check OK: 13 cases, no all-zero placeholders`.
 - Source: GLM-5.3 Review 3.md (AX-R2); Deepseek Review 3.md (related); arena-agent_ Review 3.md (interop-matrix placeholders).
 
 ### [x] SC-6 — Tooling path rot / broken gate scripts (Important) — GLM AX-R0; arena R0-CM-03/R0-CE <difficulty-4>
