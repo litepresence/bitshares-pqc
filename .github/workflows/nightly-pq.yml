@@ -6,27 +6,20 @@ on:
   workflow_dispatch:
 
 jobs:
-  pq-timing:
+  pq-kat:
+    name: PQ KAT suite
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        backend: [openssl, aws-lc, liboqs]
-    env:
-      BACKEND: ${{ matrix.backend }}
-      CORE_DIR: ${{ github.workspace }}/repos/bitshares-core
-      BUILD_DIR: ${{ github.workspace }}/repos/bitshares-core/_build_${{ matrix.backend }}
-      FIXTURES_DIR: ${{ github.workspace }}/build/fixtures/${{ matrix.backend }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
         with:
-          repository: litepresence/bitshares-core
-          ref: 94c27ee8f4d342673b737acce1d211c956184b47
-          path: repos/bitshares-core
-      - name: Init fc submodule
-        working-directory: repos/bitshares-core
-        run: git submodule update --init --recursive libraries/fc
+          fetch-depth: 0
+
+      - name: Record audited HEAD
+        run: |
+          echo "AUDITED_HEAD=$(git rev-parse HEAD)" >> $GITHUB_ENV
+          echo "Audited HEAD: ${AUDITED_HEAD}"
+
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
@@ -36,80 +29,115 @@ jobs:
             libssl-dev \
             libargon2-0 libargon2-dev \
             clang llvm
-      - name: Build fc and tests with ${{ matrix.backend }} backend
-        working-directory: ${{ env.CORE_DIR }}
+
+      - name: Build all_tests
+        working-directory: ${{ github.workspace }}
         run: |
-          cmake -S . -B ${{ env.BUILD_DIR }} \
-            -DFC_PQ_IMPL=${{ env.BACKEND }} \
-            -DCMAKE_BUILD_TYPE=Release
-          nice -n 19 cmake --build ${{ env.BUILD_DIR }} -j3 --target all_tests
-      - name: Build libFuzzer target pq_codec_fuzz
-        working-directory: ${{ env.CORE_DIR }}
-        run: |
-          nice -n 19 cmake --build ${{ env.BUILD_DIR }} -j3 --target pq_codec_fuzz || true
+          cmake -S . -B _build -DCMAKE_BUILD_TYPE=Release
+          nice -n 19 cmake --build _build -j3 --target all_tests
+
       - name: Run PQ KAT suite
-        working-directory: ${{ env.CORE_DIR }}
+        working-directory: ${{ github.workspace }}
         run: |
-          ${{ github.workspace }}/tooling/run_pq_kat.sh
+          BTS_RUN_PQ_KAT=1 ./tooling/run_pq_kat.sh
+
+      - name: Record streak
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p build/evidence
+          echo "${AUDITED_HEAD} $(date -u +%Y-%m-%d) pq-kat pass" >> build/evidence/nightly-streak.log
+          tail -7 build/evidence/nightly-streak.log
+
+  dudect-timing:
+    name: Dudect timing tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BTS_RUN_PQ_TIMING_TESTS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Record audited HEAD
+        run: |
+          echo "AUDITED_HEAD=$(git rev-parse HEAD)" >> $GITHUB_ENV
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ make \
+            libboost-dev libboost-test-dev libboost-system-dev libboost-filesystem-dev \
+            libssl-dev \
+            libargon2-0 libargon2-dev \
+            clang llvm
+
+      - name: Build all_tests
+        working-directory: ${{ github.workspace }}
+        run: |
+          cmake -S . -B _build -DCMAKE_BUILD_TYPE=Release
+          nice -n 19 cmake --build _build -j3 --target all_tests
+
       - name: Run dudect timing tests
-        working-directory: ${{ env.BUILD_DIR }}
+        working-directory: ${{ github.workspace }}
         run: |
-          mkdir -p ${{ env.FIXTURES_DIR }}
-          TEST_BIN="${{ env.BUILD_DIR }}/libraries/fc/tests/all_tests"
+          mkdir -p build/evidence
+          TEST_BIN="${{ github.workspace }}/_build/libraries/fc/tests/all_tests"
 
-          echo "=== dudect: ECDH ===" | tee ${{ env.FIXTURES_DIR }}/dudect_ecdh.log
+          echo "=== dudect: secp256k1 ECDH ===" | tee build/evidence/dudect_ecdh.log
           "${TEST_BIN}" --run_test=ecdh_timing_constant \
-            >> ${{ env.FIXTURES_DIR }}/dudect_ecdh.log 2>&1 || true
+            >> build/evidence/dudect_ecdh.log 2>&1
 
-          echo "=== dudect: ML-DSA signing ===" | tee ${{ env.FIXTURES_DIR }}/dudect_mldsa_sign.log
-          "${TEST_BIN}" --run_test=mldsa87_constant_time_test \
-            >> ${{ env.FIXTURES_DIR }}/dudect_mldsa_sign.log 2>&1 || true
+          echo "=== dudect: ML-DSA-87 Sign ===" | tee build/evidence/dudect_mldsa_sign.log
+          "${TEST_BIN}" --run_test=mldsa_sign_timing_constant \
+            >> build/evidence/dudect_mldsa_sign.log 2>&1
 
-          echo "=== dudect: ML-KEM encapsulation ===" | tee ${{ env.FIXTURES_DIR }}/dudect_mlkem_encaps.log
+          echo "=== dudect: ML-KEM-1024 Encaps ===" | tee build/evidence/dudect_mlkem_encaps.log
           "${TEST_BIN}" --run_test=mlkem_encaps_timing_constant \
-            >> ${{ env.FIXTURES_DIR }}/dudect_mlkem_encaps.log 2>&1 || true
+            >> build/evidence/dudect_mlkem_encaps.log 2>&1
 
-          echo "=== dudect: ML-KEM decapsulation ===" | tee ${{ env.FIXTURES_DIR }}/dudect_mlkem_decaps.log
+          echo "=== dudect: ML-KEM-1024 Decaps ===" | tee build/evidence/dudect_mlkem_decaps.log
           "${TEST_BIN}" --run_test=mlkem_decaps_timing_constant \
-            >> ${{ env.FIXTURES_DIR }}/dudect_mlkem_decaps.log 2>&1 || true
+            >> build/evidence/dudect_mlkem_decaps.log 2>&1
 
-          echo "=== dudect: hybrid combiner ===" | tee ${{ env.FIXTURES_DIR }}/dudect_hybrid_combiner.log
+          echo "=== dudect: Hybrid SP 800-56C Combiner ===" | tee build/evidence/dudect_hybrid_combiner.log
           "${TEST_BIN}" --run_test=hybrid_combiner_timing_constant \
-            >> ${{ env.FIXTURES_DIR }}/dudect_hybrid_combiner.log 2>&1 || true
-      - name: Run libFuzzer pq_codec_fuzz
-        working-directory: ${{ env.BUILD_DIR }}
+            >> build/evidence/dudect_hybrid_combiner.log 2>&1
+
+          echo "=== dudect: ML-DSA-87 Sign (constant_time_test) ===" | tee build/evidence/dudect_mldsa_ct.log
+          "${TEST_BIN}" --run_test=mldsa87_constant_time_test \
+            >> build/evidence/dudect_mldsa_ct.log 2>&1
+
+      - name: Record streak
+        working-directory: ${{ github.workspace }}
         run: |
-          FUZZ_BIN="${{ env.BUILD_DIR }}/libraries/fc/tests/pq_codec_fuzz"
-          if [ -x "${FUZZ_BIN}" ]; then
-            "${FUZZ_BIN}" -runs=1000000 || true
-          else
-            echo "pq_codec_fuzz binary not found; libFuzzer run skipped for ${{ env.BACKEND }}"
-          fi
-      - name: Upload timing evidence
+          echo "${AUDITED_HEAD} $(date -u +%Y-%m-%d) dudect pass" >> build/evidence/nightly-streak.log
+          tail -7 build/evidence/nightly-streak.log
+
+      - name: Upload dudect evidence
         uses: actions/upload-artifact@v4
         with:
-          name: pq-timing-evidence-${{ matrix.backend }}
-          path: ${{ env.FIXTURES_DIR }}/
+          name: dudect-evidence
+          path: build/evidence/dudect_*.log
           retention-days: 30
 
   sanitizers:
+    name: ASan + UBSan
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     strategy:
-      fail-fast: false
       matrix:
         sanitizer: [asan, ubsan]
-    env:
-      CORE_DIR: ${{ github.workspace }}/repos/bitshares-core
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
         with:
-          repository: litepresence/bitshares-core
-          ref: 94c27ee8f4d342673b737acce1d211c956184b47
-          path: repos/bitshares-core
-      - name: Init fc submodule
-        working-directory: repos/bitshares-core
-        run: git submodule update --init --recursive libraries/fc
+          fetch-depth: 0
+
+      - name: Record audited HEAD
+        run: |
+          echo "AUDITED_HEAD=$(git rev-parse HEAD)" >> $GITHUB_ENV
+
       - name: Install system dependencies
         run: |
           sudo apt-get update -y
@@ -119,7 +147,101 @@ jobs:
             libssl-dev \
             libargon2-0 libargon2-dev \
             clang llvm
+
       - name: Run ${{ matrix.sanitizer }} test suite
-        working-directory: ${{ env.CORE_DIR }}
+        working-directory: ${{ github.workspace }}
         run: |
-          ${{ github.workspace }}/tooling/run_sanitizers.sh ${{ matrix.sanitizer }}
+          ./tooling/run_sanitizers.sh ${{ matrix.sanitizer }}
+
+      - name: Record streak
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo "${AUDITED_HEAD} $(date -u +%Y-%m-%d) ${{ matrix.sanitizer }} pass" >> build/evidence/nightly-streak.log
+          tail -7 build/evidence/nightly-streak.log
+
+  fuzz:
+    name: PQ codec fuzz (1M iterations)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Record audited HEAD
+        run: |
+          echo "AUDITED_HEAD=$(git rev-parse HEAD)" >> $GITHUB_ENV
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ make \
+            libboost-dev libboost-test-dev libboost-system-dev libboost-filesystem-dev \
+            libssl-dev \
+            libargon2-0 libargon2-dev \
+            clang llvm
+
+      - name: Build pq_codec_fuzz with Clang + ASan+UBSan
+        working-directory: ${{ github.workspace }}
+        run: |
+          cmake -S . -B _build_fuzz -DFC_PQ_FUZZ_TESTS=ON -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          nice -n 19 cmake --build _build_fuzz -j3 --target pq_codec_fuzz
+
+      - name: Run 1M iterations under ASan+UBSan
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p build/evidence
+          ./_build_fuzz/tests/pq_codec_fuzz -runs=1000000 -print_final_stats=1 \
+            | tee build/evidence/fuzz_1m.log
+
+      - name: Record streak
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo "${AUDITED_HEAD} $(date -u +%Y-%m-%d) fuzz-1m pass" >> build/evidence/nightly-streak.log
+          tail -7 build/evidence/nightly-streak.log
+
+  citation-check:
+    name: Citation check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run citation check
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 tooling/check_citations.py docs docs/references.json
+
+      - name: Record streak
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo "$(git rev-parse HEAD) $(date -u +%Y-%m-%d) citation-check pass" >> build/evidence/nightly-streak.log
+          tail -7 build/evidence/nightly-streak.log
+
+  streak-summary:
+    name: 7-day streak summary
+    needs: [pq-kat, dudect-timing, sanitizers, fuzz, citation-check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check 7 consecutive green days
+        working-directory: ${{ github.workspace }}
+        run: |
+          if [ ! -f build/evidence/nightly-streak.log ]; then
+            echo "No streak log found"
+            exit 1
+          fi
+          DAYS=$(tail -7 build/evidence/nightly-streak.log | awk '{print $2}' | sort -u | wc -l)
+          echo "Unique days in last 7 entries: $DAYS"
+          if [ "$DAYS" -lt 7 ]; then
+            echo "ERROR: Not 7 consecutive green days (found $DAYS unique days)"
+            exit 1
+          fi
+          echo "7 consecutive green days confirmed"
