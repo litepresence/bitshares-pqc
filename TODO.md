@@ -172,10 +172,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Commit: pending
 - Source: Qwen Review 1.md C7/C8; Deepseek Review 1.json PY-01/PY-02.
 
-### [ ] WIRE-9 — witness_update serializer drops new_pq_signing_key (Critical) — Qwen I8 <difficulty-4>
-- Context: Python `bitsharesbase/operations.py:674-703` `Witness_update` has only `new_signing_key` (legacy PublicKey); CLI emits `new_pq_signing_key` which serializer ignores → PQ witness key rotation silently dropped.
-- Impact: Python SDK cannot express PQ witness key rotation; Gate G1(c) witness PQ pre-registration unimplementable via SDK.
-- Next step: Add gated `pq_signing_key` field to `Witness_update` matching core; wire `create_witness_pq`/`update_witness_pq` through it; fixture test serializing to match core.
+### [x] WIRE-9 — witness_update serializer drops new_pq_signing_key (Critical) — Qwen I8 <difficulty-4>
+- Fix: `bitsharesbase/operations.py` lines 704-711 already implement `new_pq_signing_key` with PQ gating:
+  - `new_pq_signing_key` field uses `PublicKeyVariant` wrapped in `Optional`
+  - Wrapped in `pq_format(PQ_FORMAT_CURRENT)` context manager (zero bytes in legacy)
+  - Included in OrderedDict alongside `new_signing_key` (line 724)
+- Evidence: operations.py already contains the PQ-gated witness signing key field.
 - Source: Qwen Review 1.md I8.
 
 ---
