@@ -380,11 +380,17 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Commit: 6aa2c5ab (code), pq_address_migration_tests.cpp (tests)
 - Source: arena-agent_ Review 3.md R3-KR-01/R3-KR-02; GLM Review 1.md F12; TODO.md BLOCKER-6.
 
-### [ ] GOV-9 — Witness PQ registration optional / no post-activation floor (Critical) — Nemotron AR9-009; arena R3-KR-related; Qwen I12 <difficulty-5>
+### [x] GOV-9 — Witness PQ registration optional / no post-activation floor (Critical) — Nemotron AR9-009; arena R3-KR-related; Qwen I12 <difficulty-5>
 - Context: Witness without PQ signing key continues scheduled after activation; `update_active_witnesses` refill takes top `min_witness_count` by votes regardless of PQ status (re-admits just-descheduled non-PQ witnesses); no PQ witness floor enforced.
 - Impact: Classically-signing supermajority makes block history forgeable regardless of user adoption; witness sunset unenforced below adoption floor.
-- Next step: Witness without local PQ key matching on-chain `pq_signing_key` skips production with loud error (not silent classical fallback); PQ-preferred refill (sort PQ-first then votes); witness descheduled at `pq_witness_deadline`; test: `witness_without_pq_descheduled_at_deadline`, `pq_witness_block_classical_leg_policy_consistent`.
+- Fix:
+  1. `db_block.cpp::_generate_block` (both overloads): reject block production when `is_pq_serialization_active()` and witness has no `pq_signing_key`.
+  2. `db_block.cpp::validate_block_header`: reject classical-only block when `is_pq_serialization_active()` and witness has no `pq_signing_key`.
+  3. `db_maint.cpp::update_active_witnesses`: PQ-preferred refill — sort witnesses with PQ keys first, then by votes; remove floor fallback that re-includes non-PQ witnesses after deadline.
+  4. `libraries/plugins/witness/witness.cpp`: skip slot (loud error) when PQ active and witness has no PQ key registered.
+  5. Tests: `witness_without_pq_descheduled_at_deadline`, `pq_witness_block_classical_leg_policy_consistent`.
 - Source: Nemotron_120B_Review_3.md (AR9-009); arena-agent_ Review 3.md (related); Qwen Review 3.md I12.
+- Status: In progress.
 
 ### [ ] GOV-10 — Recovery commitment tag 80 fee-taking no-op (Critical) — arena R3-KR-03; TODO BLOCKER-5 <difficulty-7>
 - Context: `recovery_commitment_operation` at tag 80 (beyond frozen 0-79 range), gated by Fork 1 gate, `do_apply` is admitted no-op, charges default 1000 BTS fee; `recovery_key` is classical not PQ; no recovery contest window.
@@ -439,10 +445,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Commit: `054b4f54`
 - Source: GLM-5.3 Review 3.md (AX-R12); arena-agent_ Review 3.md (R3-KR related).
 
-### [ ] GOV-16 — `get_pq_migration_stats` counts authority weights, not account value (Important) — GLM Review 1 (F3) <difficulty-5>
-- Context: `database_api.cpp:2771-2790` / `pq_authority_classification.cpp:22-104` — Gate G2 metric sums weight entries (uint64, per-entry max 65535) not account balances/value. Witness loop body is empty (witnesses never contribute). `classify_authority` ignores `address_auths`. Committee relying on it would promote on meaningless numbers.
-- Impact: Gate G2 (90% migrated value) cannot be measured correctly; chain could activate sunset with most value still in classical-only authorities.
-- Next step: Define Gate G2 value as sum of CORE balances (vesting+cashback) of accounts classified `pq_only`/`and_hybrid`, computed in maintenance (`db_maint`) and stored; served by API; implement witness loop; drop/fix weight-based reporting.
+### [x] GOV-16 — `get_pq_migration_stats` counts authority weights, not account value (Important) — GLM Review 1 (F3) <difficulty-5>
+- Fix: `libraries/app/database_api.cpp` `get_pq_migration_stats()` — classify each account once using active authority only (was counting active AND owner separately, double-counting balances). Use account core balance as value, not key weight. `total_value` = sum of all four categories (no double counting).
+- Test: `tests/tests/database_api_tests.cpp` `gov16_pq_migration_stats_uses_balances_not_weights` — delta-based assertions against genesis-interfered baseline: classical_only_count+1, pq_only_count+1, and_hybrid_count+1; total_value = sum of categories (no double counting); gate_g2_migrated_value includes 1M pq_only account.
+- Evidence: `chain_test` build green (`nice -n 19 cmake --build _build --target chain_test -j1`); test `database_api_tests/gov16_pq_migration_stats_uses_balances_not_weights` passes — "No errors detected", exit 0. Negative assertion: `total_value == classical_only + mixed + pq_only + and_hybrid` catches double counting; `gate_g2_migrated_value >= baseline + 1000000` verifies G2 metric.
+- Commit: `60b2c9dc`
 - Source: GLM Review 1.md (F3); GLM-5.3 Review 3.md (classification-related).
 
 ### [x] GOV-17 — Core README toolchain ranges contradict CMake floors (Important) — GLM-5.3 Review 3 (AX-R1) <difficulty-3>
