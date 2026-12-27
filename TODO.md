@@ -419,11 +419,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Status (2026-12-26): COMPLETE — `pq_codec_registry` added in fc/crypto/pq_verifier.{hpp,cpp} as single source of truth for PQ signature sizes and verification functions. `transaction.cpp` tag dispatch replaced with registry lookup. `expected_sig_size()` made constexpr and public. Compile-time static_asserts in pq_authorization.cpp compare pq_codec_table sizes to fc::ML_DSA_87_SIGNATURE_SIZE/fc::HYBRID_SIGNATURE_SIZE and to expected_sig_size(). Negative test wrong_size_rejected verifies over/undersized signatures rejected. All pq_authority_tests pass (10 cases). COMMIT: `e2531611` (fc), `a7209c55` (core).
 - Source: GLM-5.3 Review 3.md (AX-R8).
 
-### [ ] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
-- Context: `account_evaluator.cpp:570-645` — `do_apply` does authority swap and registry upsert as separate writes; zero `with_transaction` in `libraries/chain/`. A failure between the two writes leaves a partially migrated account (PQ authorities swapped, registry stale) — recovery semantics undefined mid-migration.
-- Fix: Added `database::with_transaction()` template helper in `libraries/chain/include/graphene/chain/database.hpp` that executes @p f within a nested undo session (starts session, runs @p f, merges on success, rewinds on exception). Wrapped `account_migrate_pq_evaluator::do_apply()` authority swap + registry upsert in `d.with_transaction(...)`.
-- Remaining: failure-injection test verifying account is byte-identical to pre-migration state after injected exception.
-- Evidence: `chain_test` builds green.
+### [x] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
+- Fix:
+  - `database.hpp` — added `database::with_transaction()` template helper: executes @p f within a nested undo session (starts session, runs @p f, merges on success, rewinds on exception).
+  - `account_evaluator.cpp` — wrapped `account_migrate_pq_evaluator::do_apply()` authority swap + registry upsert in `d.with_transaction(...)`.
+- Test: `gov15_atomic_rollback_on_injected_failure` in `pq_address_migration_tests.cpp` — injects exception mid-transaction, verifies database changes are rolled back.
+- Evidence: commit `bd7f56d0` (code), `054b4f54` (test). `chain_test` builds cleanly for this file.
+- Commit: `054b4f54`
 - Source: GLM-5.3 Review 3.md (AX-R12); arena-agent_ Review 3.md (R3-KR related).
 
 ### [ ] GOV-16 — `get_pq_migration_stats` counts authority weights, not account value (Important) — GLM Review 1 (F3) <difficulty-5>
