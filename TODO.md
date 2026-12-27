@@ -376,7 +376,7 @@ Round 3 review inventory (all 10 artifacts read in full):
   - `confidential_evaluator.cpp` — new blind/CA ops rejected on `is_pq_serialization_active()` (hard fork gate).
 - Added 7 tests in `pq_hardfork_gate_tests.cpp`: param bounds (pq_fee, max_sig_data_size, exit_window, migration_percent), default fee_params for ops 78/79/80, one-way PQ serialization latch.
 - Evidence: all 11 tests in `pq_hardfork_gate_tests` pass (4 pre-existing + 7 new).
-- Commit: pending
+- Commit: `ed8e9cec`
 - Source: GLM Review 1.md F5/F14; arena-agent_ Review 3.md (related).
 
 ### [ ] GOV-12 — State hash O(total-state) per block / anchor not verified (Critical) — arena R2-HF-03/R2-HF-04; GLM F6/F15; Qwen C10 <difficulty-8>

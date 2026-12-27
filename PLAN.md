@@ -176,6 +176,7 @@
 
 **Acceptance:** mismatched input/amount rejected; `confidential_supply` reconciled exactly; window policy matches BSIP-141; Fork 3 ops gated by committee vote.
 **Re-audit:** `stealth-composition-audit`, `supply-invariant-audit`, `pilot-coverage-audit`.
+**Status (2026-12-26): GOV-11 COMPLETE** — chain parameter bounds validation added (pq_signature_data_fee ≤ 100000; maximum_signature_data_size 0 or ≥ 4660; pq_exit_window_seconds ≥ 365 days; pq_migration_percent ≤ 10000); governance one-way latches enforced (PQ serialization, emergency sunset, PQ scheme disable, authority deadline); confidential ops rejected post-activation. 7 tests added to pq_hardfork_gate_tests.cpp, all 11 pass.
 
 ---
 
