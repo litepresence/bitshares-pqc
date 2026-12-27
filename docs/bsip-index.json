@@ -8,7 +8,7 @@
       "file": "BSIP-137-variant-types.md",
       "spec_section": "3.2 (S-1, S-2), Appendix F.3",
       "package": "core",
-      "gates": ["AX-C2", "AX-J1", "AX-P1"],
+      "gates": ["AX-R2", "AX-R3"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -18,7 +18,7 @@
       "file": "BSIP-138-pq-key-derivation.md",
       "spec_section": "3.3 (BSIP-138)",
       "package": "core",
-      "gates": ["AX-C1", "AX-J5", "AX-P1"],
+      "gates": ["AX-R21"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -28,7 +28,7 @@
       "file": "BSIP-139-pq-memo-format.md",
       "spec_section": "4.8, 7.1",
       "package": "core",
-      "gates": ["AX-C3", "AX-J2", "AX-P2"],
+      "gates": ["AX-R11"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -38,7 +38,7 @@
       "file": "BSIP-140-pq-key-registry.md",
       "spec_section": "4.7",
       "package": "core",
-      "gates": ["AX-C2", "AX-J1", "AX-P1"],
+      "gates": ["AX-R11"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -48,7 +48,7 @@
       "file": "BSIP-141-confidential-ops-deprecation.md",
       "spec_section": "8, Fork 3",
       "package": "core",
-      "gates": ["AX-C3"],
+      "gates": ["AX-R15"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -58,7 +58,7 @@
       "file": "BSIP-142-fee-schedule.md",
       "spec_section": "Appendix F.4",
       "package": "core",
-      "gates": ["AX-C3", "AX-J1"],
+      "gates": ["AX-R13"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -68,7 +68,7 @@
       "file": "BSIP-143-htlc-balance-claim.md",
       "spec_section": "4.9",
       "package": "core",
-      "gates": ["AX-C2"],
+      "gates": ["AX-R15"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -78,7 +78,7 @@
       "file": "BSIP-144-legacy-sunset.md",
       "spec_section": "10, Fork 2/3",
       "package": "core",
-      "gates": ["AX-C3", "G2"],
+      "gates": ["AX-R9", "AX-R15"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -88,7 +88,7 @@
       "file": "BSIP-145-state-hash.md",
       "spec_section": "4.11 (BSIP-145)",
       "package": "core",
-      "gates": ["AX-C3"],
+      "gates": ["AX-R10"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -98,7 +98,7 @@
       "file": "BSIP-146-dual-verifier.md",
       "spec_section": "3.1 (R4)",
       "package": "core",
-      "gates": ["AX-C1", "R4-PM-06"],
+      "gates": ["AX-R7"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -108,7 +108,7 @@
       "file": "BSIP-147-canonical-encoding.md",
       "spec_section": "3.2 (S-1/S-2)",
       "package": "core",
-      "gates": ["AX-C2", "AX-J1", "AX-P1"],
+      "gates": ["AX-R2", "AX-R3"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -118,7 +118,7 @@
       "file": "BSIP-148-governance-invariants.md",
       "spec_section": "4.10",
       "package": "core",
-      "gates": ["AX-C3", "AX-J3"],
+      "gates": ["AX-R14"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -128,7 +128,7 @@
       "file": "BSIP-149-ecdsa-canary.md",
       "spec_section": "3.1 (BSIP-149)",
       "package": "core",
-      "gates": ["AX-C3", "AX-J3", "AX-P2"],
+      "gates": ["AX-R17"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -138,7 +138,7 @@
       "file": "BSIP-150-protected-profile.md",
       "spec_section": "Fork 2",
       "package": "core",
-      "gates": ["AX-R16"],
+      "gates": ["AX-R16", "AX-R18"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -148,7 +148,7 @@
       "file": "BSIP-151-hash-families.md",
       "spec_section": "3.1 (R5)",
       "package": "core",
-      "gates": ["AX-C1"],
+      "gates": ["AX-R22"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -158,7 +158,7 @@
       "file": "BSIP-152-commitment-mode.md",
       "spec_section": "4.8 (commitment mode)",
       "package": "core",
-      "gates": ["AX-C3"],
+      "gates": ["AX-R11"],
       "status": "IMPLEMENTED",
       "merged_position": true
     },
@@ -168,27 +168,33 @@
       "file": "BSIP-153-api-compat.md",
       "spec_section": "13, 14",
       "package": "js",
-      "gates": ["AX-J1", "AX-J3", "AX-P1", "AX-P2"],
+      "gates": ["AX-R13"],
       "status": "IMPLEMENTED",
       "merged_position": true
     }
   ],
   "acceptance_gates": {
-    "AX-C1": "FC crypto primitives pass KAT and dual verifier",
-    "AX-C2": "Protocol wire & types match cross-repo fixtures",
-    "AX-C3": "Consensus authority, PQ memo, P2P transport pass",
-    "AX-J1": "JS serializer byte-identical to core fixtures",
-    "AX-J2": "JS PQ memo encode/decode round-trips",
-    "AX-J3": "JS Wallet V2, canary, authority APIs pass",
-    "AX-J5": "JS brainkey interop matches Python",
-    "AX-P1": "Python variant serialization matches core",
-    "AX-P2": "Python PQ memo, wallet, canary pass",
-    "G2": "Legacy sunset gate (90% value migrated)",
-    "AX-RJ": "JS reproduces every corpus case byte-for-byte",
-    "AX-RP": "Python reproduces every corpus case byte-for-byte",
-    "AX-R23": "Recorded log replays to expected head",
-    "AX-RD": "BSIP package check passes for 137-153",
-    "R4-PM-06": "Dual verifier enabled by default",
-    "AX-R16": "Protected profile gate (Fork 2)"
+    "AX-R0": "ECDH constant-time, 8 fixed vectors",
+    "AX-R1": "Submodule pins reachable from upstream",
+    "AX-R2": "PQ codecs round-trip, fuzz clean (1M iter)",
+    "AX-R3": "Legacy bytes unchanged with PQ data present",
+    "AX-R4": "Pre-activation block serves legacy bytes",
+    "AX-R5": "Activation window serves legacy before latch",
+    "AX-R6": "Latch cannot be cleared; format fingerprint",
+    "AX-R7": "Dual verifier agreement + fault injection",
+    "AX-R8": "PQ-only transfers; hybrid rejection; cheap reject",
+    "AX-R9": "PQ witness signing; migration metric",
+    "AX-R10": "State hash: two serializers agree; snapshot+anchor=full replay",
+    "AX-R11": "PQ memo fail-closed; P2P bidirectional; legacy peer",
+    "AX-R12": "Address authority refusal/migration",
+    "AX-R13": "API arity preserved; fee quoted = fee charged",
+    "AX-R14": "Governance invariants enforced",
+    "AX-R15": "Governance invariants enforced",
+    "AX-R16": "Protected profile gate (Fork 2)",
+    "AX-R17": "ECDSA canary gate",
+    "AX-R18": "Formal model cross-check (Fork 2)",
+    "AX-R21": "PQ key derivation cross-language agreement",
+    "AX-R22": "Hash family separation enforced",
+    "AX-R23": "Recorded log replays to expected head"
   }
 }

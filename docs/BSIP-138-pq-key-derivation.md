@@ -49,19 +49,21 @@ For high-value accounts, an `extra_entropy` parameter (32 bytes from CSPRNG) can
 ### Normative Pseudocode (all repos implement identically)
 
 ```
-# PQ seeds from brainkey (HKDF-SHA-384)
+# ML-DSA-87 key derivation (FIPS 204)
 role_info = 'BTS-PQ-v1' || varuint(account_index) || role
 # role: 'owner' | 'active' | 'memo'
 
-mldsa_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info, L=32)
-mldsa_sk, mldsa_pk = ML-DSA-87.KeyGen(seed=mldsa_seed)  # deterministic (FIPS 204)
+# [ML-DSA-87] seed derivation
+mldsa87_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info, L=32)
+mldsa87_sk, mldsa87_pk = ML-DSA-87.KeyGen(seed=mldsa87_seed)  # deterministic (FIPS 204)
 
-mlkem_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info, L=64)
-(ek, dk) = ML-KEM-1024.KeyGen(seed=mlkem_seed)  # dk only for memo keys
+# [ML-KEM-1024] seed derivation
+mlkem1024_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info, L=64)
+mlkem1024_ek, mlkem1024_dk = ML-KEM-1024.KeyGen(seed=mlkem1024_seed)  # dk only for memo keys
 
 # With independent entropy (optional):
 role_info_with_entropy = role_info || b"extra" || extra_entropy
-mldsa_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info_with_entropy, L=32)
+mldsa87_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info_with_entropy, L=32)
 ```
 
 ### Wallet KEK (Argon2id)
@@ -76,16 +78,16 @@ kek = HKDF-SHA384(ikm=argon2_output, salt="", info="BTS-PQ-WALLET-KEK/v1", L=32)
 
 | Parameter | Value | Purpose |
 |-----------|-------|---------|
-| PQ KDF | HKDF-SHA-384 | Key derivation function for PQ seeds |
-| Wallet KDF | Argon2id + HKDF-SHA-384 | Wallet encryption key derivation |
+| [ML-DSA-87] PQ KDF | HKDF-SHA-384 | Key derivation function for ML-DSA-87 PQ seeds |
+| [ML-KEM-1024] PQ KDF | HKDF-SHA-384 | Key derivation function for ML-KEM-1024 PQ seeds |
 | PQ Salt | chain_id | Binds keys to specific BitShares chain |
 | Wallet Salt | `BTS-PQ-<TIER>/v1/<account>` | Account-bound, domain-separated salt |
 | Info prefix | `BTS-PQ-v1` | Domain separation for PQ seeds |
 | Wallet KEK info | `BTS-PQ-WALLET-KEK/v1` | Domain separation for wallet KEK |
 | account_index | varuint | Multiple accounts per brainkey |
 | Role | `owner` \| `active` \| `memo` | Role separation |
-| ML-DSA seed length | L=32 | FIPS 204 requirement |
-| ML-KEM seed length | L=64 | FIPS 203 requirement |
+| [ML-DSA-87] seed length | L=32 | FIPS 204 requirement |
+| [ML-KEM-1024] seed length | L=64 | FIPS 203 requirement |
 | Argon2id light memory | 64 MiB (65536 KiB) | Light tier |
 | Argon2id high memory | 256 MiB (262144 KiB) | High tier |
 | Argon2id time cost | 3 | Iterations |
