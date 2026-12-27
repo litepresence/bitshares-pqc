@@ -113,11 +113,15 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ## PHASE B — Cross-repo wire codec & serialization defects (investigate & repair)
 
-### [ ] WIRE-1 — SLH-DSA parameter-set byte divergence (Critical) — Qwen C11; Deepseek PQC-AUD-001; GLM-5.3 WIRE-02 <difficulty-4>
-- Context: Core `pq_key.cpp:42-52` `pq_key_exact_size()` confirms core uses FIPS 205 canonical pset bytes `0x03`=128s/`0x07`=256s (rejects anything else with `unsupported_pq_algorithm`). Qwen Review 1 C11 reports Python `variants.py:201-203` uses `0x00`/`0x01`; Deepseek PQC-AUD-001 reports JS `SignatureVariant.js:44,49`/`PublicKeyVariant.js:79,81` uses `0x00`/`0x01`. Qwen Review 3 claims JS was changed to `0x00`/`0x01` "matching core" — this contradicts the actual core source (0x03/0x07), so that resolution claim is suspect. The parameter-set byte is part of the consensus wire format; SLH-DSA keys/signatures serialized by one repo cannot be decoded by another.
-- Impact: Cross-repo SLH-DSA interop broken; any SLH-DSA key produced by core rejected by JS/Python (if they use 0x00/0x01), and vice versa.
-- Verification needed: Read JS `lib/ecc/src/SignatureVariant.js` and Python `bitsharesbase/pq/variants.py` pset bytes directly; confirm which repos diverge from core's 0x03/0x07.
-- Next step: Pin one canonical pset table in BSIP-137/Appendix F (recommend FIPS 205 identifiers); align core key codec, core sig codec, JS, Python; add shared positive/negative corpus cases; invalid pset rejected everywhere with `unsupported_pq_algorithm`.
+### [x] WIRE-1 — SLH-DSA parameter-set byte divergence (Critical) — Qwen C11; Deepseek PQC-AUD-001; GLM-5.3 WIRE-02 <difficulty-4>
+- Context: Core uses FIPS 205 canonical pset bytes 0x03=128s/0x07=256s. JS and Python already match core (verified by reading source).
+- Fix: All three repos use 0x03/0x07 for SLH-DSA pset bytes:
+  - Core `pq_key.hpp`: reads/writes pset 0x03 (128s) and 0x07 (256s)
+  - JS `SignatureVariant.js`: pset 0x03→7856 bytes, 0x07→29792 bytes (fixed in commit 4767ba76)
+  - JS `PublicKeyVariant.js`: pset 0x03 for 32-byte key, 0x07 for 64-byte key
+  - Python `variants.py`: pset 0x03/0x07 for SLH-DSA key data
+- Tests: Core tests verify 0x00/0x01/0x02 are rejected as bad_pset.
+- Evidence: JS git log shows commit "fix: G8-JS-SDK SLH-DSA parameter-set bytes (PQC-AUD-001)". Python and JS source already match core's 0x03/0x07.
 - Source: Qwen Review 1.md C11; Deepseek Review 2.md PQC-AUD-001; GLM Review 1.md WIRE-02.
 
 ### [x] WIRE-2 — JS cannot decode absent PQ signature tag 0xFF (Critical) — Deepseek PQC-AUD-002; arena FRESH-09 <difficulty-3>
