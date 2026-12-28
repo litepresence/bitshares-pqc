@@ -1,0 +1,20 @@
+Wed Dec  9 21:09:29 UTC 2026
+50208aab65a32222d2646440746c0db2538053a8
+FC_FILTER=ml_dsa_87_kat_test,ml_kem_1024_kat_test,pq_types_test,hybrid_signature_test,mldsa87_constant_time_test,acvp_ml_dsa_87_keygen_from_seed,acvp_ml_dsa_87_sign_verify_roundtrip,acvp_ml_dsa_87_rejects_invalid_signature,acvp_ml_kem_1024_keygen_from_seed,acvp_ml_kem_1024_decapsulates_known_ciphertext,ml_kem_1024_encaps_decaps_roundtrip,ml_kem_1024_rejects_wrong_ciphertext_size,ml_kem_1024_implicit_rejection_differs,acvp_slhdsa_128s_sign_verify_roundtrip,acvp_slhdsa_128s_rejects_invalid_signature,slhdsa_rejects_wrong_key_length
+Running 16 test cases...
+
+[1;32;49m*** No errors detected
+[0;39;49mCHAIN_FILTER=encryption_failure_never_falls_back,wrong_key_fails_closed,tampered_ciphertext_fails_closed,tampered_kem_ciphertext_fails_closed,multiple_memos_different_keys,key_id_matches_sender_public_key
+GRAPHENE_TESTING_ES_URL is http://127.0.0.1:9200/
+Running 6 test cases...
+
+[1;32;49m*** No errors detected
+[0;39;49mCODEC
+Running 3 test cases...
+
+[1;32;49m*** No errors detected
+[0;39;49mDUAL
+Running 4 test cases...
+
+[1;32;49m*** No errors detected
+[0;39;49m

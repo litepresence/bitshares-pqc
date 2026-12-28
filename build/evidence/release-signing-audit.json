@@ -1,0 +1,158 @@
+{
+  "skill": "pqc-release-supply-chain",
+  "task": "R8-AD-11 / R8-AD-12 dual LMS + ML-DSA-87 release signing with SoftHSM vault",
+  "auditor_model": "opencode/deepseek-v4.1-flash-free",
+  "audited_utc": "2026-12-13T00:25:00Z",
+  "environment": {
+    "pyhsslms": "2.0.1",
+    "python-pkcs11": "0.10.1",
+    "softhsm2": "2.6.1",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+    "openssl_ml_dsa_87": true,
+    "hardware_hsm": false,
+    "note": "SoftHSM 2.6.1 stands in for a hardware PKCS#11 module. The vault uses standard PKCS#11 calls, so a hardware module swaps in without code changes."
+  },
+  "test_summary": {
+    "command": "python3 -m unittest tooling.tests.test_secret_sharing tooling.tests.test_release_signing -v",
+    "tests_run": 41,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "log": "build/evidence/release-signing-tests.log"
+  },
+  "end_to_end": {
+    "command": "keygen -> sign -> verify -> tamper -> verify -> inspect",
+    "result": "pass",
+    "lms_verified": true,
+    "mldsa87_verified": true,
+    "dual_valid": true,
+    "tampered_verify_exit": 1,
+    "lms_used_after_sign": 1,
+    "lms_remaining_after_sign": 31,
+    "log": "build/evidence/release-signing-e2e.log"
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AX-RS-1",
+      "status": "pass",
+      "test": "test_key_exhaustion",
+      "evidence": "H5 key signs 32 distinct messages; the 33rd raises LmsExhaustedError."
+    },
+    {
+      "id": "AX-RS-2",
+      "status": "pass",
+      "test": "test_state_persists_across_load",
+      "evidence": "Ledger used count survives a reload; the next index is 3 after two signatures."
+    },
+    {
+      "id": "AX-RS-3",
+      "status": "pass",
+      "test": "test_one_index_rollback_burns_and_continues, test_large_rollback_is_refused",
+      "evidence": "A one index rollback burns forward to index 3. A six index rollback raises LmsStateError."
+    },
+    {
+      "id": "AX-RS-4",
+      "status": "pass",
+      "test": "TestMlDsa.test_sign_and_verify",
+      "evidence": "OpenSSL 3.5.10 signs and verifies a 4627 byte ML-DSA-87 signature."
+    },
+    {
+      "id": "AX-RS-5",
+      "status": "pass",
+      "test": "TestMlDsa.test_one_bit_change_fails, TestDual.test_tampered_artifact_is_rejected",
+      "evidence": "One character change fails the ML-DSA check and both dual checks."
+    },
+    {
+      "id": "AX-RS-6",
+      "status": "pass",
+      "test": "TestVault.test_roundtrip, test_tampered_blob_rejected, test_key_is_not_extractable, test_key_survives_session_restart",
+      "evidence": "SoftHSM AES-256-GCM round-trips, rejects a flipped bit, and reports CKA_EXTRACTABLE=false."
+    },
+    {
+      "id": "AX-RS-7",
+      "status": "pass",
+      "test": "TestCli.test_keygen_sign_verify",
+      "evidence": "Sealed LMS and ML-DSA keys sign through the vault; verification passes and then fails after tamper."
+    },
+    {
+      "id": "AX-RS-8",
+      "status": "pass",
+      "test": "TestCli.test_missing_keys_exit_two",
+      "evidence": "Missing keys return exit code 2."
+    },
+    {
+      "id": "AX-RS-9",
+      "status": "pass",
+      "test": "TestCli.test_placeholder_allowed_exit_zero, TestCli.test_require_real_exit_three, TestDual.test_placeholders_require_explicit_flag",
+      "evidence": "Default fails closed; --allow-placeholder writes real_signatures=false; --require-real exits 3."
+    },
+    {
+      "id": "AX-RS-10",
+      "status": "pass",
+      "test": "test_every_threshold_subset_reconstructs, test_two_shares_are_not_enough, test_known_polynomial",
+      "evidence": "Every 3 of 5 subset reconstructs the 32 byte secret; 2 shares fail; a fixed polynomial matches the hand-computed GF(256) values."
+    },
+    {
+      "id": "AX-RS-11",
+      "status": "pass",
+      "test": "test_concurrent_signer_is_rejected",
+      "evidence": "A held flock makes a second signer raise LmsBusyError."
+    },
+    {
+      "id": "AX-RS-12",
+      "status": "pass",
+      "test": "TestDual.test_version_one_record_still_verifies, TestDual.test_sign_and_verify, TestCli.test_verify_with_separate_artifact_dir",
+      "evidence": "A v1 record verifies; v2 records keep per-leg metadata and verify from a separate artifact directory."
+    }
+  ],
+  "failure_modes": [
+    {
+      "mode": "Missing backend",
+      "behaviour": "Exit 2 with no dual file unless --allow-placeholder is set."
+    },
+    {
+      "mode": "Placeholder in a release",
+      "behaviour": "--require-real exits 3; real_signatures=false marks the record."
+    },
+    {
+      "mode": "Tampered sealed blob",
+      "behaviour": "AES-GCM authentication fails and VaultIntegrityError propagates."
+    },
+    {
+      "mode": "LMS rollback within four indices",
+      "behaviour": "Burn forward; never reuse an index."
+    },
+    {
+      "mode": "LMS rollback beyond four indices",
+      "behaviour": "Abort with LmsStateError; a human must inspect."
+    },
+    {
+      "mode": "Concurrent signing",
+      "behaviour": "flock rejects the second process with LmsBusyError."
+    }
+  ],
+  "residual_risks": [
+    "SoftHSM protects the vault key with file permissions on the token directory. A root compromise of the signer host defeats both SoftHSM and the PIN file. A hardware PKCS#11 module removes this risk and needs no code change.",
+    "The LMS private key is decrypted in process memory during signing because SoftHSM has no LMS mechanism. Memory zeroization is best effort.",
+    "The Shamir implementation follows the standard GF(256) construction and passes the known polynomial and all-subset tests. It has not had an independent cryptographic review; tracked in FIXME.md.",
+    "pyhsslms and python-pkcs11 are pinned by wheel hash. A future version needs a fresh token run before adoption."
+  ],
+  "artifacts": {
+    "tooling/release_signing/vault.py": "SoftHSM AES-256-GCM vault and plaintext test vault",
+    "tooling/release_signing/lms.py": "LMS/HSS signer with sealed reservation ledger",
+    "tooling/release_signing/mldsa.py": "OpenSSL and liboqs ML-DSA-87 backends",
+    "tooling/release_signing/dual.py": "v2 dual record create and verify",
+    "tooling/release_signing/cli.py": "keygen, sign, verify, inspect subcommands",
+    "tooling/release_sign.py": "thin wrapper over the package",
+    "tooling/verify_release.py": "public-key-only verifier",
+    "tooling/secret_sharing.py": "Shamir 3-of-5 over GF(256)",
+    "tooling/requirements-release-signing.txt": "hash pinned dependencies",
+    ".github/workflows/release-sign.yml": "manual self-hosted ceremony",
+    ".github/workflows/ci.yml": "release-signing test job",
+    "docs/release-signing-runbook.md": "ceremony, backup, rotation, incident response"
+  },
+  "verdict": "pass",
+  "commit": "a0e1e67",
+  "plan": "docs/superpowers/plans/2026-12-13-release-signing-hsm-plan.md",
+  "spec": "docs/superpowers/specs/2026-12-13-release-signing-hsm-design.md"
+}

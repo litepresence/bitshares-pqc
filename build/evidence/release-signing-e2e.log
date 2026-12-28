@@ -1,0 +1,72 @@
+{
+  "created_utc": "2026-12-13T00:20:56Z",
+  "vault": {
+    "backend": "softhsm",
+    "module": "/tmp/probe/sfs/usr/lib/softhsm/libsofthsm2.so",
+    "token": "bts-e2e",
+    "key_label": "bts-release-vault",
+    "algorithm": "AES-256-GCM",
+    "extractable": false
+  },
+  "lms": {
+    "algorithm": "LMS_SHA256_M32_H5/LMOTS_SHA256_N32_W8",
+    "params": "h5",
+    "max_signatures": 32,
+    "used": 0,
+    "remaining": 32,
+    "status": "signed",
+    "key_fingerprint": "9f8d1a641f395b1611b1abce09a0f259b244edb0cb4bb10dc836783b67e67f54",
+    "public_key": "/tmp/bts-e2e/keys/lms.pub"
+  },
+  "mldsa87": {
+    "algorithm": "ML-DSA-87",
+    "implementation": "openssl-3.5.10",
+    "public_key": "/tmp/bts-e2e/keys/mldsa.pub",
+    "public_key_sha256": "d7833509544cdcb79fb22069fb6e18f89e2a5574ca8e100e292131cca4d7355e"
+  }
+}
+[
+  {
+    "artifact": "artifact.bin",
+    "version": 2,
+    "size_ok": true,
+    "sha256_ok": true,
+    "sha384_ok": true,
+    "fingerprint_ok": true,
+    "lms_verified": true,
+    "lms_reason": "ok",
+    "mldsa87_verified": true,
+    "mldsa87_reason": "ok",
+    "placeholder_legs": [],
+    "dual_valid": true
+  }
+]
+tampered_exit=1
+{
+  "vault": {
+    "backend": "softhsm",
+    "module": "/tmp/probe/sfs/usr/lib/softhsm/libsofthsm2.so",
+    "token": "bts-e2e",
+    "key_label": "bts-release-vault",
+    "algorithm": "AES-256-GCM",
+    "extractable": false
+  },
+  "lms": {
+    "algorithm": "LMS_SHA256_M32_H5/LMOTS_SHA256_N32_W8",
+    "params": "h5",
+    "max_signatures": 32,
+    "used": 1,
+    "remaining": 31,
+    "status": "signed",
+    "key_fingerprint": "9f8d1a641f395b1611b1abce09a0f259b244edb0cb4bb10dc836783b67e67f54",
+    "public_key": "/tmp/bts-e2e/keys/lms.pub"
+  },
+  "mldsa87": {
+    "algorithm": "ML-DSA-87",
+    "public_key": "/tmp/bts-e2e/keys/mldsa.pub",
+    "public_key_sha256": "d7833509544cdcb79fb22069fb6e18f89e2a5574ca8e100e292131cca4d7355e",
+    "implementation": "openssl-3.5.10",
+    "created_utc": "2026-12-13T00:20:56Z"
+  }
+}
+E2E_OK

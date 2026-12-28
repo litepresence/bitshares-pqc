@@ -1,0 +1,116 @@
+test_cli_roundtrip (tooling.tests.test_secret_sharing.TestSecretSharing.test_cli_roundtrip) ... ok
+test_duplicate_index_rejected (tooling.tests.test_secret_sharing.TestSecretSharing.test_duplicate_index_rejected) ... ok
+test_empty_secret_rejected (tooling.tests.test_secret_sharing.TestSecretSharing.test_empty_secret_rejected) ... ok
+test_every_threshold_subset_reconstructs (tooling.tests.test_secret_sharing.TestSecretSharing.test_every_threshold_subset_reconstructs) ... ok
+test_known_polynomial (tooling.tests.test_secret_sharing.TestSecretSharing.test_known_polynomial) ... ok
+test_mixed_thresholds_rejected (tooling.tests.test_secret_sharing.TestSecretSharing.test_mixed_thresholds_rejected) ... ok
+test_split_output_does_not_leak_secret (tooling.tests.test_secret_sharing.TestSecretSharing.test_split_output_does_not_leak_secret) ... ok
+test_threshold_bounds (tooling.tests.test_secret_sharing.TestSecretSharing.test_threshold_bounds) ... ok
+test_two_shares_are_not_enough (tooling.tests.test_secret_sharing.TestSecretSharing.test_two_shares_are_not_enough) ... ok
+test_wrong_magic_rejected (tooling.tests.test_secret_sharing.TestSecretSharing.test_wrong_magic_rejected) ... ok
+test_keygen_sign_verify (tooling.tests.test_release_signing.TestCli.test_keygen_sign_verify) ... ok
+test_missing_keys_exit_two (tooling.tests.test_release_signing.TestCli.test_missing_keys_exit_two) ... ERROR: LMS key not found: /tmp/tmpfs5jjer5/absent-lms
+ok
+test_placeholder_allowed_exit_zero (tooling.tests.test_release_signing.TestCli.test_placeholder_allowed_exit_zero) ... ok
+test_require_real_exit_three (tooling.tests.test_release_signing.TestCli.test_require_real_exit_three) ... ERROR: real signatures are required but a backend or key is missing
+ok
+test_verify_with_separate_artifact_dir (tooling.tests.test_release_signing.TestCli.test_verify_with_separate_artifact_dir) ... ok
+test_fingerprint_mismatch_fails (tooling.tests.test_release_signing.TestDual.test_fingerprint_mismatch_fails) ... ok
+test_missing_public_keys_fail_closed (tooling.tests.test_release_signing.TestDual.test_missing_public_keys_fail_closed) ... ok
+test_placeholders_require_explicit_flag (tooling.tests.test_release_signing.TestDual.test_placeholders_require_explicit_flag) ... ok
+test_require_real_refuses_placeholder (tooling.tests.test_release_signing.TestDual.test_require_real_refuses_placeholder) ... ok
+test_sign_and_verify (tooling.tests.test_release_signing.TestDual.test_sign_and_verify) ... ok
+test_tampered_artifact_is_rejected (tooling.tests.test_release_signing.TestDual.test_tampered_artifact_is_rejected) ... ok
+test_version_one_record_still_verifies (tooling.tests.test_release_signing.TestDual.test_version_one_record_still_verifies) ... ok
+test_concurrent_signer_is_rejected (tooling.tests.test_release_signing.TestLms.test_concurrent_signer_is_rejected) ... ok
+test_import_legacy_plaintext_key (tooling.tests.test_release_signing.TestLms.test_import_legacy_plaintext_key) ... ok
+test_initial_state (tooling.tests.test_release_signing.TestLms.test_initial_state) ... ok
+test_key_exhaustion (tooling.tests.test_release_signing.TestLms.test_key_exhaustion) ... ok
+test_large_rollback_is_refused (tooling.tests.test_release_signing.TestLms.test_large_rollback_is_refused) ... ok
+test_one_index_rollback_burns_and_continues (tooling.tests.test_release_signing.TestLms.test_one_index_rollback_burns_and_continues) ... ok
+test_sign_and_verify (tooling.tests.test_release_signing.TestLms.test_sign_and_verify) ... ok
+test_state_persists_across_load (tooling.tests.test_release_signing.TestLms.test_state_persists_across_load) ... ok
+test_tampered_ledger_is_rejected (tooling.tests.test_release_signing.TestLms.test_tampered_ledger_is_rejected) ... ok
+test_tampered_private_blob_is_rejected (tooling.tests.test_release_signing.TestLms.test_tampered_private_blob_is_rejected) ... ok
+test_one_bit_change_fails (tooling.tests.test_release_signing.TestMlDsa.test_one_bit_change_fails) ... ok
+test_private_key_is_private (tooling.tests.test_release_signing.TestMlDsa.test_private_key_is_private) ... ok
+test_sign_and_verify (tooling.tests.test_release_signing.TestMlDsa.test_sign_and_verify) ... ok
+test_key_is_not_extractable (tooling.tests.test_release_signing.TestVault.test_key_is_not_extractable) ... ok
+test_key_survives_session_restart (tooling.tests.test_release_signing.TestVault.test_key_survives_session_restart) ... ok
+test_plaintext_vault_requires_flag (tooling.tests.test_release_signing.TestVault.test_plaintext_vault_requires_flag) ... ok
+test_roundtrip (tooling.tests.test_release_signing.TestVault.test_roundtrip) ... ok
+test_tampered_blob_rejected (tooling.tests.test_release_signing.TestVault.test_tampered_blob_rejected) ... ok
+test_wrong_object_name_rejected (tooling.tests.test_release_signing.TestVault.test_wrong_object_name_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 41 tests in 32.359s
+
+OK
+{
+  "threshold": 3,
+  "shares": 5,
+  "secret_sha256": "86723b5867f071807a7b09db8e1d270cfa2ad6981c1fd540a05b7f3a92978e9e",
+  "share_files": [
+    {
+      "index": 1,
+      "path": "/tmp/tmptonareez/shares/share-1.bin",
+      "sha256": "5d240a5a1ea0125ab84118d98ab6c8e43df47ce2249eeca9b07581ce5eddfc20"
+    },
+    {
+      "index": 2,
+      "path": "/tmp/tmptonareez/shares/share-2.bin",
+      "sha256": "967660efa8ed6cf60a4657052046770b072c0f549fde86016a330b5c1c67f600"
+    },
+    {
+      "index": 3,
+      "path": "/tmp/tmptonareez/shares/share-3.bin",
+      "sha256": "c9c0b1b88142c83c8b4b4fb5fb55b77f1b91f3df75fdbd272f39cb9891bcff33"
+    },
+    {
+      "index": 4,
+      "path": "/tmp/tmptonareez/shares/share-4.bin",
+      "sha256": "4d201c4902642c234da5c4c434c6ed591ed91429c40770dd4fbbf27e111e9473"
+    },
+    {
+      "index": 5,
+      "path": "/tmp/tmptonareez/shares/share-5.bin",
+      "sha256": "5ce2ba926ca5242be216e06a7ef00abcd90308789d664d06a4120679c49fae16"
+    }
+  ]
+}
+{
+  "shares_used": 3,
+  "secret_sha256": "86723b5867f071807a7b09db8e1d270cfa2ad6981c1fd540a05b7f3a92978e9e"
+}
+{
+  "threshold": 3,
+  "shares": 5,
+  "secret_sha256": "79bcf4ae01339003a4f90c73190c4c53ea5e9d43d74c3e65e85b1789ac092412",
+  "share_files": [
+    {
+      "index": 1,
+      "path": "/tmp/tmpdj1n8t7k/shares/share-1.bin",
+      "sha256": "37290c7e2569325242f784d607768c9444f67ec2a1b926c7968aebd7713d1f39"
+    },
+    {
+      "index": 2,
+      "path": "/tmp/tmpdj1n8t7k/shares/share-2.bin",
+      "sha256": "3dae0413d8fcc0b635c8b688b380a5dd6179783f93f0d0c4f220c31a09e72f31"
+    },
+    {
+      "index": 3,
+      "path": "/tmp/tmpdj1n8t7k/shares/share-3.bin",
+      "sha256": "41ff128a42b9c354f10723a61660c19d634a3a9e338ade41e976d437a1bb4328"
+    },
+    {
+      "index": 4,
+      "path": "/tmp/tmpdj1n8t7k/shares/share-4.bin",
+      "sha256": "52dc6d18181aba623b5ba62b4de7fb4c836ebe0217aa7dbc66837cb17479c8ba"
+    },
+    {
+      "index": 5,
+      "path": "/tmp/tmpdj1n8t7k/shares/share-5.bin",
+      "sha256": "87c0121e9226f98a955d1c5bb42eb15c9e11b7e49c681eebea1a5948dfe51221"
+    }
+  ]
+}
