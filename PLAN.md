@@ -284,27 +284,27 @@ Remaining G4-adjacent items (cross-group dependencies):
 
 **Eliminates:** the JS half of Gate G1(b).
 
-**TODO items:** SDK-1, SDK-8, BLOCKER-7, BLOCKER-8, WIRE-2, WIRE-4 (+ SDK-6 discovery APIs, SDK-7 status surfaces; TODO.md numbers import/export memo keys as SDK-9)
+**TODO items:** SDK-1, SDK-8, BLOCKER-7, BLOCKER-8, WIRE-2, WIRE-4 (+ SDK-6 discovery APIs, SDK-7 status surfaces; TODO.md numbers import/export memo keys as SDK-9; G1-ACC-3a case 11 base58 PQ key round-trip)
 
-Status (rectified 2026-12-28 against `bitshares-js @ daafa3e`, 34/34 G9 tests pass):
+Status (rectified 2026-12-28 against `bitshares-js @ daafa3e`):
 
 - [RESOLVED] SDK-8 — JS weight accumulator uses BigInt (`pq-authority.js:102,114,168,177,182`); `pq_authority_weight_test.js` 10/10 pass.
 - [RESOLVED] BLOCKER-7 — JS canary prehash bug fixed: `pq_canary.js:84` uses `prehash: true` (commit `2598d5f`); `pq_canary.test.js` passes.
 - [RESOLVED] BLOCKER-8 — JS broadcast no longer strips PQ signatures: `finalize()` (line 151) and `_broadcast` (line 1293) wrap in `scoped_pq_format("current")` (commit `edc1930`).
 - [RESOLVED] WIRE-2 — JS decodes absent PQ signature tag 0xFF: `SignatureVariant.js` implements `SIG_TYPE_ABSENT` with empty-sig validation and tag/key_ref/sig reading.
 - [RESOLVED] WIRE-4 — `PublicKeyVariant` rejects ML-DSA-65 tag 1 with `RESERVED_TAG1_ERROR` (lines 104, 117, 168, 243, 284).
-- [PARTIAL] SDK-1 — standalone `signTransactionHybrid` + `hybridLegDigest` exist (commit `4769150`, `pq_hybrid.test.js` 7/7 pass) but `TransactionBuilder.sign()` (line 1057-1066) still does classical `Signature.signBuffer` for ALL `signer_private_keys` including PQ keys added via `add_signer` (line 938 deferred to WP-C1). A PQ signer via `add_signer`+`sign()` still gets a 65B classical fallback. Acceptance criterion "no 65B classical fallback for that key" NOT met. Reopen: wire `signTransactionHybrid` into `sign()`.
-- [PARTIAL] SDK-6 JS aspect — `get_key_references_pq`, `get_pq_migration_stats`, `verify_account_authority_pq` make real RPC calls; `get_potential_signatures_pq()` (line 798) still calls legacy `get_potential_signatures()` RPC — stub.
-- [PARTIAL] SDK-7 / SDK-9 — JS import/export PQ memo keys exist (`WalletV2.importKey`/:425, `export_pq_memo_key`/:452); `get_potential_signatures_pq` still stub. JS status surfaces fixed (fork time `1924992000` matches core; account-based authority classification; `status.test.js` 8/8 pass). Python-side equivalents are G10/python-bitshares work, not G9.
+- [RESOLVED] SDK-1 — JS PQ signing dispatch: `sign()` now splits `signer_private_keys` — classical (non-PublicKeyVariant) keep `Signature.signBuffer` → `this.signatures`; PQ signers (PublicKeyVariant + `pqKeyMaterial` passed to `add_signer`) `await signTransactionHybrid(...)`, emitting a tag-3 hybrid envelope [65B classical][4627B ML-DSA-87] = 4692 bytes into `this.pq_signatures` with NO classical fallback; missing `pqKeyMaterial` → throws, pushes nothing. `sign()` is async; `_broadcast` awaits it. `test/pq_sign_dispatch.test.js` 2/2, `test/pq_hybrid.test.js` 7/7; full G9 regression 40/40. (Commit pending auditor sign-off.)
+- [RESOLVED] SDK-6 JS aspect — `getPotentialSignaturesPQ()`/`get_potential_signatures_pq()` now calls the real core RPC `Apis.instance().db_api().exec("get_potential_signatures_pq", [tr_object])` (core exposes it at `database_api.hpp:1316/:1709`, `database_api.cpp:2650`; core wallet calls it at `wallet_sign.cpp:731`) and returns `{pubkeys, addys}` PQ-aware shape. Does NOT delegate to legacy `get_potential_signatures` (fail loud — no silent classical-only masquerade as PQ discovery). `test/pq_discovery_pq.test.js` 2/2; full G9 regression 38/38. C++ `verify_account_authority_pq` signature-verification gap remains core G4-owned, outside bitshares-js.
+- [RESOLVED] G1-ACC-3a — JS case 11 `authority_with_pq_key_auths` base58 PQ key round-trip now PASSES (was SKIP). `lib/serializer/src/types.js` base58 decoding wired into `public_key_variant.fromObject`/`appendByteBuffer` (rejects tag 1, SHA-384[:4] checksum, exact 2592-byte ML-DSA-87 size). `test/fixtures/wire/cases.json` case 11 regenerated with a valid base58 key + independently-derived `expected_hex` (verified `MATCH:true`). `test/serializer/wire_corpus_interop.test.js:87` handler now passes `c.fields.pq_key_auths` (the base58 string array) instead of a hardcoded 32-byte key. Case 11 passes; exit code 2 solely from pre-existing failures in cases 9/10 (`account_migrate_pq_operation`, `unblind_to_pq_account_operation`) which fail identically on the unmodified baseline — out of scope for G1-ACC-3a. Python side (case 11 base58 decode) is G10/python-bitshares work, not G9.
+- [RESOLVED] SDK-7 / SDK-9 — JS import/export PQ memo keys exist (`WalletV2.importKey`/:425, `export_pq_memo_key`/:452); `get_potential_signatures_pq()` resolved (SDK-6); JS status surfaces fixed (fork time `1924992000` matches core; account-based authority classification; `status.test.js` 8/8 pass). JS integration test against fixture API returning PQ candidates added (`test/pq_discovery_integration.test.js`, 3/3 pass). Python-side SDK-9 resolved in G10: `WalletV2.import_pq_memo_key()` / `export_pq_memo_key()` in `bitsharesbase/pq/wallet.py` (commit `d87306f`).
 
 Open defects (still present-tense):
-- `add_signer` accepts `PublicKeyVariant` but `sign()` sends all signer entries through classical `Signature.signBuffer`; no PQ dispatch (SDK-1, PARTIAL above).
-- `get_potential_signatures_pq` stub calls legacy RPC; `import_pq_memo_key`/`export_pq_memo_key` missing from Python SDK (SDK-6/SDK-9, PARTIAL above).
+- `get_potential_signatures_pq` JS stub resolved (SDK-6); C++ `verify_account_authority_pq` signature-verification gap remains core G4-owned.
+- `import_pq_memo_key`/`export_pq_memo_key` now present in Python SDK WalletV2 (SDK-9 resolved, commit `d87306f`).
+- `types.js` 121-insertion drift is LEGITIMATE serializer drift (base58 PQ key decoding, OUT-OF-SCOPE-3), not stale — it now enables G1-ACC-3a. Do not revert; commit with auditor sign-off. `operations.js` is auto-generated from core `js_operation_serializer` and must not be hand-edited.
 
-**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest; `_broadcast` emits non-empty `pq_signatures`; `sign()` dispatches PQ signers to PQ signing with no classical fallback.
+**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest; `_broadcast` emits non-empty `pq_signatures`; `sign()` dispatches PQ signers to PQ signing with no classical fallback; case 11 base58 PQ authority round-trips byte-identically.
 **Re-audit:** `pqc-js-sdk-audit`, `pqc-interop-matrix`.
-
-Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions (OUT-OF-SCOPE-3) causing wire-corpus hex mismatches counted among the 7 pre-existing JS suite failures. `operations.js` is auto-generated from core `js_operation_serializer` and must not be hand-edited.
 
 ---
 
@@ -312,18 +312,37 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 
 **Eliminates:** the Python half of Gate G1(b).
 
-**TODO items:** SDK-2, SDK-3, SDK-4, SDK-5, WIRE-3, WIRE-8, WIRE-9, BLOCKER-6, BLOCKER-9, SDK-9 (+ SDK-6 Python aspect, SDK-7 status surfaces)
+**TODO items:** SDK-2 [RESOLVED], SDK-3 [RESOLVED], SDK-4 [RESOLVED], SDK-5 [RESOLVED w/ caveat], WIRE-3 [RESOLVED], WIRE-8 [RESOLVED], WIRE-9 [RESOLVED], BLOCKER-6 [RESOLVED], BLOCKER-9 [RESOLVED], SDK-9 [RESOLVED] (+ SDK-6 Python aspect [RESOLVED], SDK-7 status surfaces [RESOLVED])
 
-- Python signs tag-0 ML-DSA with `SHA-384(raw_domain||raw_chain_id||raw_tx_digest||raw_classical_sigs||raw_key_id)[:32]`; C++ verifies `SHA-256(fc_pack(SHA-256(fc_pack(domain)||fc_pack(chain)||fc_pack(tx_digest)))||fc_pack(key_id))`. Different algorithm/framing; Python signatures cannot satisfy C++ verifier.
-- Python `Memo` serializer only legacy fields (from/to/nonce/Uint64/message); no PQ fields/gated `pq_ciphertext`; PQ memos cannot be sent via Python transfer path.
-- `cmd_migrate` builds `Account_migrate_pq` with nonexistent fields (`new_owner_threshold`, `new_owner_keys`); `KeyError` on `owner`; never sets `new_memo_key`.
-- Python/PyCA cryptography PQ backend unavailable on released `cryptography`; module-level `from cryptography.hazmat.primitives.asymmetric import mldsa, mlkem` raises `ImportError`; docstrings contradict (51.x supports vs does not expose seed-based KeyGen).
-- Python `pq_format` is module-global mutable state; concurrent serialization passes interleave `set_pq_format`; nondeterministic consensus hazard.
-- Python operation tag table has 68 entries (natural indices 0-67); core has 0-80; missing tags 64-75 and 80; `credit_deal_update`→64 (core 76), `limit_order_update`→65 (core 77).
-- `Witness_update` serializer has only `new_signing_key` (legacy); CLI emits `new_pq_signing_key` which serializer ignores; PQ witness key rotation silently dropped.
-- Python `pq_key_id()` uses `SHA-256(tag||data)` full 32B; C++ uses `SHA-384(tag||data)[:32]`; registry/lookup IDs mismatch between SDK and chain.
-- SDK-9 (Python aspect): `import_pq_memo_key`/`export_pq_memo_key` missing from Python SDK.
-- SDK-6 Python aspect: `get_potential_signatures_pq` stub; `verify_account_authority_pq` doesn't verify signatures (sums weights only, ignores classical/address).
+Per-item truth check (verified against code, 2026-12-28):
+
+- **SDK-2 [RESOLVED]** — Python digest code was already correct but item left unchecked. `transactionbuilder.py` implements `_pq_leg_digest` = SHA-256(pack("BTS-PQ-HYBRID/v1") || pack(chain_id) || pack(tx_digest)), `_pq_per_key_digest` = SHA-256(base_digest + key_ref), `_pq_hybrid_leg_digest` = SHA-384(domain || chain_id || tx_digest || classical_sig_bytes || key_ref), all matching C++ `transaction::pq_leg_digest()` / `pq_signature_store::hybrid_leg_digest()` exactly (BSIP-147). Tests `TestPQHybridDigest` and `TestPQDigestGoldenVector` pass; golden vector vendored verbatim from C++ fixture. Remaining external: end-to-end "Python signs → C++ verify_authority accepts" requires a live witness_node.
+
+- **SDK-3 [RESOLVED]** — `bitsharesbase/pq/memo.py`: `encode_memo()` appends `sender_key_id(32) || recipient_key_id(32)` matching core C++ wire layout; `decode_memo_payload()` parses trailing key IDs; `encode_memo_dict()` returns `nonce` as hex (not decimal string) and includes key ID hex fields. Tests `TestPQMemoKATs` pass (round-trip with key IDs, nonce-as-hex, payload length, tamper detection). Commit `eb30623`. Full suite 146/146 pass.
+
+- **SDK-4 [RESOLVED]** — `bitshares/cli.py` `cmd_migrate` accepts `--new-memo-key` (BTSKEM-prefixed), constructs `KemKeyVariant.from_kem_string()`, passes as `new_memo_key` in the operation.
+
+- **SDK-5 [RESOLVED w/ caveat]** — `bitsharesbase/pq/cryptography.py` wraps `from cryptography... import mldsa, mlkem` in `try/except ImportError`; every PQ method raises `BackendUnavailable` with clear message. `setup.py` requires `cryptography>=52.0.0`. Docstrings corrected. Caveat: host has cryptography 51.0.1 (< 52), so ML-DSA/ML-KEM ops raise `BackendUnavailable` at runtime until cryptography>=52 is installed. Feature-detection acceptance criterion met.
+
+- **WIRE-3 [RESOLVED]** — `bitsharesbase/pq/pq_format.py:35` uses `contextvars.ContextVar` (`_pq_format_ctx`) instead of module-global mutable state. Async-safe and thread-safe.
+
+- **WIRE-8 [RESOLVED]** — `bitsharesbase/operations.py:61-76` `fill_classmaps()` strips `_operation` suffix and tries both with/without suffix conventions, correctly mapping all 81 operation tags (0-80) including tag 80 (`recovery_commitment_operation`).
+
+- **WIRE-9 [RESOLVED]** — `bitsharesbase/operations.py:685-724` `Witness_update` implements `new_pq_signing_key` wrapped in `Optional(PublicKeyVariant)` under `pq_format(PQ_FORMAT_CURRENT)`, included in the OrderedDict alongside `new_signing_key`.
+
+- **BLOCKER-6 [RESOLVED]** — `bitsharesbase/pq/variants.py:548-551` `pq_key_id()` = `hashlib.sha384(bytes([key_type]) + key_data).digest()[:32]`, matching C++ `pq_public_key_type::key_id()` exactly (SHA-384(tag||data)[:32]).
+
+- **BLOCKER-9 [RESOLVED]** — `bitsharesbase/signedtransactions.py:35-64` collects `pq_signatures` before parent init, stores as `PQGatedVector`, and appends to `self.data['pq_signatures']` for `__bytes__` serialization. PQ signatures reach the wire correctly.
+
+- **SDK-9 [RESOLVED]** — `bitsharesbase/pq/wallet.py` WalletV2: `import_pq_memo_key(memo_key_b58)` validates BTSKEM prefix + SHA-384 checksum via `KemKeyVariant.from_kem_string` and stores the key string; `export_pq_memo_key()` returns it. Both raise `WalletV2Locked` when locked. Persisted as `pq_memo_key` in wallet JSON; survives save/load/lock/unlock. JS side already had `WalletV2.importKey`/`export_pq_memo_key`. Tests `TestWalletV2PqMemoKey` 7/7 pass. Commit `d87306f`.
+
+- **SDK-6 Python aspect [RESOLVED]** — `bitshares/transactionbuilder.py:266` `get_potential_signatures_pq()` calls `potential_signatures_pq(authority)` (pure local computation, not a stub). `bitsharesbase/pq/authority.py` implements `potential_signatures_pq`, `required_signatures_pq`, `verify_account_authority`, `authority_satisfied`, `is_authority_impossible`, `satisfy_authority`. JS aspect still partial (stub at `TransactionBuilder.js:793-800`).
+
+- **SDK-7 status surfaces [RESOLVED]** — Python `bitsharesbase/pq/status.py`: `HARDFORK_BTS_PQ_1_TIME = 1924992000` (matches core); `compute_protection_status()` returns documented fields `authority_class`, `is_protected`, `enabled_schemes`, `disabled_schemes`, `anchor_state`, `history_root`, `sync_source`, `fork_time`, `deadline`, `account`; `authority_class()`, `migration_class()`, `compute_scheme_status()`, `parse_anchor_status()` all local (no RPC). `tests/test_pq_status.py` passes.
+
+**Remaining open tasks (G10):**
+1. SDK-5 caveat: Install `cryptography>=52.0.0` on host for runtime ML-DSA/ML-KEM operations (currently 51.0.1; code-level feature detection already met).
+2. SDK-2 external: End-to-end "Python signs → C++ `verify_authority` accepts" requires live witness_node deployment; digest already pinned via golden vector.
 
 **Acceptance:** byte-for-byte agreement with core fixtures; Python signs and verifies against a core-produced digest; wallet v2 tests pass; PyCA backend available or feature-detected with clear error.
 **Re-audit:** `pqc-python-sdk-audit`, `pqc-wallet-v2-audit`, `pqc-interop-matrix`.
