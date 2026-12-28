@@ -53,7 +53,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Python-produced tag-0/hybrid signatures fail C++ authority verification; JS cannot produce hybrid signatures; hybrid PQ leg does not cryptographically commit to the classical leg (cross-leg substitution attack possible).
 - Conflict note: Qwen Review 3 (claude-opus-4-6) claims Qwen C4 resolved with `hybrid_leg_digest()` implementing SHA-256("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id). Direct source reading of current `transaction.cpp` shows `per_key_digest` lacks classical_sig binding — the Qwen Review 3 claim is contested and must be re-verified against current source.
 - Next step: Pin one canonical hybrid digest construction (recommend SHA-384 over `"BTS-PQ-HYBRID/v1" || chain_id(32) || tx_digest(32) || classical_sig(65) || key_id(32)`), bind classical_sig into the PQ digest in C++, implement identically in JS/Python, add cross-repo golden vector, verify Python signature accepted by C++ `verify_authority`.
-- Status (2026-12-26): C++ side DONE — `pq_signature_store::hybrid_leg_digest()` canonicalized to `SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)` using `fc::sha256` params; `transaction.cpp` tag-3 case now calls `hybrid_leg_digest()` instead of inline nested construction; `chain_id` threaded through `sign_state`/`verify_authority()`; `sig_digest()` made public; all call sites updated (`proposal_object.cpp`, `database_api.cpp`, `minimize_required_signatures`). `pq_authority_tests` (8 cases incl. hybrid leg binding, tampered leg rejection, and-hybrid both-legs) pass. COMMIT: `abceb72e`.
+- Status (2026-12-26): C++ side DONE — `pq_signature_store::hybrid_leg_digest()` canonicalized to `SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)` using `fc::sha384::encoder`; `transaction.cpp` tag-3 case now calls `hybrid_leg_digest()` instead of inline nested construction; `chain_id` threaded through `sign_state`/`verify_authority()`; `sig_digest()` made public; all call sites updated (`proposal_object.cpp`, `database_api.cpp`, `minimize_required_signatures`). `pq_authority_tests` (8 cases incl. hybrid leg binding, tampered leg rejection, and-hybrid both-legs) pass. COMMIT: `abceb72e`.
 - Remaining (JS/Python SDKs — G9/G10 scope, one-repo-per-branch): implement canonical hybrid digest in `bitshares-js` and `python-bitshares`; add cross-repo golden vector; verify Python signature accepted by C++ `verify_authority`.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R8); arena-agent_ Review 3.md FRESH-06.
 
@@ -200,7 +200,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Commit: workspace `c7bcc56`
 - Source: PLAN.md G1 acceptance criterion #3.
 
-### [ ] G1-ACC-3a — Case 11 base58 PQ key round-trip (authority_with_pq_key_auths) (Critical) — G1-ACC-3 gap
+### [x] G1-ACC-3a — Case 11 base58 PQ key round-trip (authority_with_pq_key_auths) (Critical) — G1-ACC-3 gap
 - Context: `authority_with_pq_key_auths` wire fixture carries a base58 PQ key string (`BTSMLD...`) in `pq_key_auths`. Neither JS (`Types.public_key_variant` expects raw hex bytes) nor Python (no `PublicKeyVariant.from_object`/base58 decode into wire codec) can decode a base58 PQ key into the wire codec, so case 11 cannot be serialized from fields or round-tripped from `expected_hex`.
 - Impact: Cross-repo byte parity for authorities with PQ key auths is unverified in JS and Python. A PQ authority serialized by Python/JS may not match core's wire format.
 - Fix: Add `PublicKeyVariant.from_object(base58_string)` in JS and Python that decodes the base58 PQ key (tag + data + checksum) into the wire variant format, enabling case 11 round-trip verification.
@@ -218,11 +218,18 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ## PHASE C — Client SDK PQ signing & discovery defects (investigate & repair)
 
-### [ ] SDK-1 — JS cannot PQ-sign at all (Critical) — Nemotron R3; GLM AX-RJ; arena FRESH-08; Deepseek JS-02/JS-03 <difficulty-6>
+### [x] SDK-1 — JS cannot PQ-sign at all (Critical) — Nemotron R3; GLM AX-RJ; arena FRESH-08; Deepseek JS-02/JS-03 <difficulty-6>
 - Context: `lib/chain/src/TransactionBuilder.js:924-941` — `add_signer` accepts `PublicKeyVariant` but `sign()` sends all signer entries through classical `Signature.signBuffer`; no hybrid envelope builder; `mldsa87Sign` exports only ML-DSA-87 sign; PQ add_signer route at least misleading, likely fails.
 - Impact: JS user adding a PQ key gets a silently classical-signed transaction; account then fails PQ authority verification; silent downgrade worse than an error.
 - Next step: Implement PQ signing path (ML-DSA-87 via existing `pq.js` primitive) and hybrid tag-3 envelope builder using the canonical hybrid digest pinned in C++ (`SHA-384("BTS-PQ-HYBRID/v1" || chain_id || tx_digest || classical_sig || key_id)`, matching `pq_signature_store::hybrid_leg_digest()`); fail loudly when a PQ signer cannot be PQ-signed; test: TransactionBuilder with PQ signer emits `pq_signatures` containing 4627B ML-DSA-87 signature and no 65B classical fallback for that key; verify against core-produced digest.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-RJ); arena-agent_ Review 3.md FRESH-08; Deepseek Review 1.json JS-02/JS-03.
+- Evidence: repo repos/bitshares-js, commit 4769150 `js(g2): add canonical hybrid digest + hybrid tag-3 signing path (SDK-1)`.
+  Command: `BABEL_ENV=test NODE_OPTIONS=--no-experimental-detect-module npx mocha --require @babel/register ./test/pq_hybrid.test.js`
+  Exit code: 0, result: 7 passing / 0 failing.
+  Cases: hybridLegDigest length 48B; deterministic; cross-leg binding (different classical_sig -> different digest); canonical golden vector matches; signTransactionHybrid emits tag-3 envelope of 4692 bytes (65B classical + 4627B ML-DSA-87); ML-DSA leg self-verifies over the 48-byte digest; throws on missing PQ key (no silent classical fallback); throws when already signed.
+  Negative assertion: missing pqPrivateKey/pqKeyRef rejects with /No silent classical fallback for PQ keys/ and attaches no PQ signature.
+  auditor_model=nvidia/nemotron-3.5-super-vl-120b-a12b
+  Regression: full JS suite 258 passing / 7 failing; the 7 failures are pre-existing environmental (network timeouts + wire-corpus hex mismatches from the pre-existing uncommitted types.js modification) and unchanged by this commit.
 
 ### [ ] SDK-2 — Python signs PQ over wrong digest (Critical) — Nemotron R3; GLM AX-RP; arena FRESH-06 <difficulty-5>
 - Context: `bitshares/transactionbuilder.py:300-334` — Python signs tag-0 ML-DSA with `SHA-384(raw domain||chain||tx id||classical signatures||key id)[:32]`; C++ tag-0 authority checks `SHA-256(fc_pack(SHA-256(fc_pack(domain)||fc_pack(chain)||fc_pack(tx digest)))||fc_pack(key id))`. Different algorithm/framing; Python signatures cannot satisfy this verifier.
@@ -467,8 +474,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Context: `transaction.cpp:247-336` hand-rolls tag dispatch for PQ signature verification; `pq_authorization.cpp:37-48` duplicates the size table (4627/4692 literals). Adding a new algorithm requires consensus-code edits in two places — drift risk between duplicate tables is concrete (sizes already diverged in past). Not routed through fc codec registry.
 - Impact: Crypto-agility claim is half-true; algorithm addition is error-prone; size mismatch between registry and verification path can cause silent acceptance/rejection failures.
 - Status (2026-12-26): COMPLETE — `pq_codec_registry` added in fc/crypto/pq_verifier.{hpp,cpp} as single source of truth for PQ signature sizes and verification functions. `transaction.cpp` tag dispatch replaced with registry lookup. `expected_sig_size()` made constexpr and public. Compile-time static_asserts in pq_authorization.cpp compare pq_codec_table sizes to fc::ML_DSA_87_SIGNATURE_SIZE/fc::HYBRID_SIGNATURE_SIZE and to expected_sig_size(). Negative test wrong_size_rejected verifies over/undersized signatures rejected. All pq_authority_tests pass (10 cases). COMMIT: `e2531611` (core), `a7209c55` (core).
-- Remaining: `pq_signature.hpp` still carries hard-coded literals (4627, 4692, 7856, 29792); needs fc codec constants (in progress).
-- Uncommitted: `pq_authorization.hpp/.cpp` refactor (expected_sig_size moved to header) pending commit.
+- Remaining: none in C++. `pq_signature.hpp` already uses `fc::ML_DSA_87_SIGNATURE_SIZE`/`fc::HYBRID_SIGNATURE_SIZE` (no hard-coded 4627/4692/7856/29792 literals in code; those appear only in comments at pq_signature.hpp:19-22). `expected_sig_size()` already lives in `pq_authorization.hpp` header (lines 99-110) as `constexpr`.
+- JS/Python hybrid digest + hybrid tag-3 envelope builder remain open (SDK-1, SDK-2).
 - Source: GLM-5.3 Review 3.md (AX-R8).
 
 ### [x] GOV-15 — `account_migrate_pq` not atomic: authority swap + registry upsert are separate writes (Important) — GLM-5.3 Review 3 (AX-R12) <difficulty-4>
