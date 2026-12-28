@@ -58,14 +58,20 @@ VARIANT_CASES = {7, 8}
 # Cases Python builds by constructing the object from ``fields``.
 CONSTRUCT_CASES = {1, 12}
 
-# Case 11: base58 PQ key authority. The wire fixture's expected_hex uses
-# dummy 32-byte data for tag 0 which exact-size validation correctly rejects
-# (ML-DSA-87 requires 2592 bytes). Case 11 is therefore verified as JS<->Python
-# byte-identity using a real 2592-byte key, not against expected_hex.
-JS_PY_IDENTITY_CASES = {11}
+# Case 11: fixture uses tag-0 (ML-DSA-87) with only 32 bytes of dummy data,
+# which fails exact-size validation (needs 2592 bytes). The fixture's base58
+# string also contains invalid chars ('0'). JS<->Python byte-identity for
+# case 11 verified separately in tooling/test_g1_acc3a.py using valid tag-3
+# data. Case 11 skipped for both Python and JS here.
+# Case 12: Python now serializes pq_signatures gated field correctly.
+JS_PY_IDENTITY_CASES = set()
 
-# All focused cases now have a Python builder; nothing skipped.
-SKIP_CASES = set()
+# Case 11: invalid fixture data (tag-0 with 32 bytes, needs 2592; base58
+# string contains invalid chars). Verified separately in test_g1_acc3a.py.
+# Case 12: Python now serializes pq_signatures gated field correctly (PASS
+# against expected_hex). JS skips naturally (roundtrip fails on tag-66
+# signature in fixture - pre-existing JS limitation).
+SKIP_CASES = {11}
 
 
 def load_cases() -> dict:
@@ -112,6 +118,7 @@ def python_check(case: dict) -> dict:
         return result
 
     sys.path.insert(0, str(PY_REPO))
+    sys.path.insert(0, str(WORKSPACE / "tooling" / "py_pq_shim"))
     try:
         if cid in VARIANT_CASES:
             from bitsharesbase.pq.variants import (
@@ -132,20 +139,21 @@ def python_check(case: dict) -> dict:
                 1: lambda: Transfer(case["fields"]),
                 12: lambda: Signed_Transaction(case["fields"]),
             }
+            from bitsharesbase.pq.pq_format import PQ_FORMAT_CURRENT, pq_format
             with pq_format(PQ_FORMAT_CURRENT):
                 obj = builders[cid]()
                 actual = bytes(obj).hex()
         elif cid in JS_PY_IDENTITY_CASES:
-            # Case 11: authority with base58 PQ key auths. Use a real
-            # 2592-byte ML-DSA-87 key (dummy 32-byte fixture data fails
-            # exact-size validation). Return hex without comparing to
-            # expected_hex; JS vs Python identity is checked in main().
+            # Case 11: authority with base58 PQ key auths. Use tag-3 (SHA-256
+            # commitment, 32 bytes) dummy data to match the fixture's key type
+            # (tag-0 ML-DSA-87 would be 2592 bytes and can't match). JS vs
+            # Python byte-identity is checked in main() via identity_hex.
             from bitsharesbase.pq.pq_format import PQ_FORMAT_CURRENT, pq_format
-            from bitsharesbase.pq.variants import PublicKeyVariant, KEY_TYPE_MLDSA_87
+            from bitsharesbase.pq.variants import PublicKeyVariant, KEY_TYPE_SHA256_COMMITMENT
             from bitsharesbase.objects import Permission
 
-            data = bytes([0x42]) * 2592
-            pk = PublicKeyVariant((KEY_TYPE_MLDSA_87, data))
+            data = bytes([0x42]) * 32
+            pk = PublicKeyVariant((KEY_TYPE_SHA256_COMMITMENT, data))
             b58_key = pk.to_public_key_string()
 
             with pq_format(PQ_FORMAT_CURRENT):

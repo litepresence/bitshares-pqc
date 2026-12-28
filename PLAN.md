@@ -284,18 +284,27 @@ Remaining G4-adjacent items (cross-group dependencies):
 
 **Eliminates:** the JS half of Gate G1(b).
 
-**TODO items:** SDK-1, SDK-8, BLOCKER-7, BLOCKER-8, WIRE-2, WIRE-4 (+ SDK-6 JS aspect, SDK-7 status surfaces)
+**TODO items:** SDK-1, SDK-8, BLOCKER-7, BLOCKER-8, WIRE-2, WIRE-4 (+ SDK-6 discovery APIs, SDK-7 status surfaces; TODO.md numbers import/export memo keys as SDK-9)
 
-- `add_signer` accepts `PublicKeyVariant` but `sign()` sends all signer entries through classical `Signature.signBuffer`; no PQ dispatch; PQ add_signer route misleading/likely fails.
-- JS weight accumulator `Number`-only (no BigInt); sum above 2^53 silently rounds; can flip satisfied/unsatisfied.
-- JS canary prehash bug: noble v3.2.0 `prehash:false` re-hashes vs C++/Python single-hash RFC 6979; false "secp256k1 broken" signals.
-- `_broadcast` calls `toObject` unwrapped under default legacy `pq_format` where `pq_gated` emits zero bytes; `pq_signatures` never reach the wire.
-- JS cannot decode absent PQ signature tag 0xFF; decoders throw on unknown tag; valid post-fork block/header unparseable.
-- `PublicKeyVariant` advertises ML-DSA-65 prefix/size (1952 bytes) but rejects tag 1; internally inconsistent data model.
-- SDK-6 JS aspect: `get_potential_signatures_pq` stub calls legacy RPC; `import_pq_memo_key`/`export_pq_memo_key` missing from JS SDK.
+Status (rectified 2026-12-28 against `bitshares-js @ daafa3e`, 34/34 G9 tests pass):
 
-**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest; `_broadcast` emits non-empty `pq_signatures`.
+- [RESOLVED] SDK-8 — JS weight accumulator uses BigInt (`pq-authority.js:102,114,168,177,182`); `pq_authority_weight_test.js` 10/10 pass.
+- [RESOLVED] BLOCKER-7 — JS canary prehash bug fixed: `pq_canary.js:84` uses `prehash: true` (commit `2598d5f`); `pq_canary.test.js` passes.
+- [RESOLVED] BLOCKER-8 — JS broadcast no longer strips PQ signatures: `finalize()` (line 151) and `_broadcast` (line 1293) wrap in `scoped_pq_format("current")` (commit `edc1930`).
+- [RESOLVED] WIRE-2 — JS decodes absent PQ signature tag 0xFF: `SignatureVariant.js` implements `SIG_TYPE_ABSENT` with empty-sig validation and tag/key_ref/sig reading.
+- [RESOLVED] WIRE-4 — `PublicKeyVariant` rejects ML-DSA-65 tag 1 with `RESERVED_TAG1_ERROR` (lines 104, 117, 168, 243, 284).
+- [PARTIAL] SDK-1 — standalone `signTransactionHybrid` + `hybridLegDigest` exist (commit `4769150`, `pq_hybrid.test.js` 7/7 pass) but `TransactionBuilder.sign()` (line 1057-1066) still does classical `Signature.signBuffer` for ALL `signer_private_keys` including PQ keys added via `add_signer` (line 938 deferred to WP-C1). A PQ signer via `add_signer`+`sign()` still gets a 65B classical fallback. Acceptance criterion "no 65B classical fallback for that key" NOT met. Reopen: wire `signTransactionHybrid` into `sign()`.
+- [PARTIAL] SDK-6 JS aspect — `get_key_references_pq`, `get_pq_migration_stats`, `verify_account_authority_pq` make real RPC calls; `get_potential_signatures_pq()` (line 798) still calls legacy `get_potential_signatures()` RPC — stub.
+- [PARTIAL] SDK-7 / SDK-9 — JS import/export PQ memo keys exist (`WalletV2.importKey`/:425, `export_pq_memo_key`/:452); `get_potential_signatures_pq` still stub. JS status surfaces fixed (fork time `1924992000` matches core; account-based authority classification; `status.test.js` 8/8 pass). Python-side equivalents are G10/python-bitshares work, not G9.
+
+Open defects (still present-tense):
+- `add_signer` accepts `PublicKeyVariant` but `sign()` sends all signer entries through classical `Signature.signBuffer`; no PQ dispatch (SDK-1, PARTIAL above).
+- `get_potential_signatures_pq` stub calls legacy RPC; `import_pq_memo_key`/`export_pq_memo_key` missing from Python SDK (SDK-6/SDK-9, PARTIAL above).
+
+**Acceptance:** byte-for-byte agreement with core fixtures for every PQ op; JS signs and verifies against a core-produced digest; `_broadcast` emits non-empty `pq_signatures`; `sign()` dispatches PQ signers to PQ signing with no classical fallback.
 **Re-audit:** `pqc-js-sdk-audit`, `pqc-interop-matrix`.
+
+Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions (OUT-OF-SCOPE-3) causing wire-corpus hex mismatches counted among the 7 pre-existing JS suite failures. `operations.js` is auto-generated from core `js_operation_serializer` and must not be hand-edited.
 
 ---
 

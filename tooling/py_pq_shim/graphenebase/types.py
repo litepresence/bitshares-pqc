@@ -49,6 +49,10 @@ def uint64(n: int) -> bytes:
     return struct.pack("<Q", n)
 
 
+def int64(n: int) -> bytes:
+    return struct.pack("<q", n)
+
+
 class Array(list):
     """Minimal array type."""
 
@@ -109,11 +113,24 @@ class Map(dict):
 class ObjectId:
     """Minimal object id type."""
 
-    def __init__(self, value=""):
+    def __init__(self, value="", type=""):
         self.value = value
+        self.type = type
 
     def __str__(self):
-        return str(self.value)
+        return f"{self.type}.{self.value}" if self.type else str(self.value)
+
+    def __bytes__(self):
+        # protocol_id_type serializes object_id as varint32(instance),
+        # extracting just the instance number from "space.type.instance"
+        # Matches JS id_type / protocol_id_type and fc's packed object_id
+        # instance field.
+        if isinstance(self.value, str) and "." in self.value:
+            parts = self.value.split(".")
+            instance = int(parts[2])
+        else:
+            instance = int(self.value)
+        return varint(instance)
 
     def __eq__(self, other):
         if isinstance(other, ObjectId):
@@ -135,16 +152,34 @@ class Optional:
             return self.value == other.value
         return self.value == other
 
+    def __bytes__(self):
+        # Optional: writes 1-byte flag (0 = absent, 1 = present) then value
+        if self.value is None:
+            return b"\x00"
+        return b"\x01" + bytes(self.value)
+
 
 class PointInTime:
-    """Minimal point-in-time type."""
+    """Minimal point-in-time type. Serializes as uint32 LE Unix timestamp."""
 
     def __init__(self, value=0):
         self.value = value
 
+    def __bytes__(self):
+        from datetime import datetime, timezone
+        if isinstance(self.value, str):
+            dt = datetime.fromisoformat(self.value.replace("Z", "+00:00"))
+            ts = int(dt.timestamp())
+        else:
+            ts = int(self.value)
+        return struct.pack("<I", ts)
+
 
 class Set(set):
-    """Minimal set type."""
+    """Minimal set type with varint count prefix."""
+
+    def __bytes__(self):
+        return varint(len(self)) + b"".join(bytes(item) for item in self)
 
 
 class Signature(bytes):

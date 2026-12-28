@@ -284,14 +284,17 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ### [ ] SDK-6 — PQ discovery APIs missing/wrong return shape (Important) — GLM AX-R13; arena R3-API-03/R3-API-04/R3-API-07/R3-API-08 <difficulty-5>
 - Context: JS `get_potential_signatures_pq` stub calls legacy RPC; C++ `verify_account_authority_pq` doesn't verify signatures (sums weights only, ignores classical/address, returns true on owner threshold even for active-only op); `proposal_object::verify_authority` and database_api `verify_authority` RPC called without `pq_signature_store` → PQ-key authority fails there.
+- Rectification (2026-12-28): JS side PARTIALLY resolved. `TransactionBuilder.get_key_references_pq` (line 1096), `get_pq_migration_stats` (line 1127), and `verify_account_authority_pq` (line 1113) now make real RPC calls to core. `get_potential_signatures_pq()` (line 793-800) REMAINS a stub that calls legacy `get_potential_signatures()` RPC — not a real PQ discovery call. The C++ `verify_account_authority_pq` signature-verification gap is core-owned (G4), not JS. `pq-authority.js` weight accumulation uses BigInt (SDK-8, verified).
 - Impact: Wallets following documented discovery flow get classical-only signature candidates for PQ accounts; multisig PQ accounts can't approve proposals (blocks migration path).
-- Next step: Implement real RPC calls in JS; add PQ-aware `verify_account_authority_pq` using `pq_signature_store` mirroring classical method; check correct authority; include classical+address keys; actually verify PQ signatures against tx digest; add unit tests.
+- Next step: Implement real RPC call in JS `get_potential_signatures_pq`; core G4 must make `verify_account_authority_pq` PQ-aware using `pq_signature_store`; add unit tests.
 - Source: GLM-5.3 Review 3.md (AX-R13); arena-agent_ Review 3.md R3-API-03/R3-API-04/R3-API-07/R3-API-08.
 
 ### [ ] SDK-7 — JS/Python status surfaces wrong field names / fork time (Important) — Qwen I19; arena R5-JS-09/R5-JS-10/R5-PY-06 <difficulty-4>
 - Context: `computeProtectionStatus` returns `class = serializationActive?'and-hybrid':'classical-only'` (chain parameter, not account's authority); hard-codes fork time 1893456000 (2030) vs core's 1924992000 (2031); wrong field names; Python status methods are thin RPC forwards with no local computation.
+- Rectification (2026-12-28): JS side RESOLVED and TESTED. `lib/chain/pq-status.js`: `HARDFORK_BTS_PQ_1_TIME = 1924992000` (matches core, was wrongly cited as 1893456000); `computeProtectionStatus` classifies from the account's authority (`account?.active || account?.owner`) not just chain params (line 155-156); returns documented field names `authority_class`, `is_protected`, `enabled_schemes`, `disabled_schemes`, `anchor_state`, `history_root`, `sync_source`, `fork_time`, `deadline`, `account`; `getPqStatus` returns canonical `{class, activation, latch, deadline, schemes}`. `ChainStore.getProtectionStatus` (line 1822) wires it to RPC data. `test/serializer/status.test.js` 8/8 pass (fork time, scheme registry, parameter reading, migration class, scheme enablement, getPqStatus shape, computeProtectionStatus account protection, parseAnchorStatus). auditor_model=nvidia/nemotron-3.5-super-vl-120b-a12b.
+- Remaining: Python SDK status methods are thin RPC forwards with no local computation mirroring JS `pq-status.js` — that is G10/python-bitshares work, not G9. Also `anchor_state.active` is hard-coded `false` ("would need block header to determine") in `computeProtectionStatus`; block-header anchor status is handled separately by `parseAnchorStatus`.
 - Impact: SDKs cannot report mixed/pq-only authority classes; fail at runtime unless core exposes unverified RPCs.
-- Next step: Threshold-based four-class classification; documented field names (`authority_class`, `is_protected`, `enabled_schemes`, `disabled_schemes`, `anchor_state`, `history_root`, `sync_source`); read fork time from node; Python local computation mirroring JS `pq-status.js`.
+- Next step: Python local computation mirroring JS `pq-status.js` (G10); optionally feed block-header `state_anchor` into `computeProtectionStatus` anchor_state.
 - Source: Qwen Review 1.md I19; arena-agent_ Review 3.md R5-JS-09/R5-JS-10/R5-PY-06.
 
 ### [x] SDK-8 — JS weight accumulator Number-only (Important) — arena R5-JS-11 <difficulty-4>
@@ -302,9 +305,28 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ### [ ] SDK-9 — `import_pq_memo_key` / `export_pq_memo_key` missing from both SDKs; `get_potential_signatures_pq` stub calls legacy RPC (Important) — GLM-5.3 Review 3 (AX-R13); arena R3-API-13 <difficulty-4>
 - Context: `bitsharesjs TransactionBuilder.js:782-794` — `get_potential_signatures_pq` is a stub calling legacy RPC; `import/export_pq_memo_key` exist only in core wallet (`wallet.hpp:901,914`) — missing in both SDKs per `docs/api-baseline.json`. Wallets following documented discovery flow get classical-only signature candidates for PQ accounts — signers silently wrong about what can sign.
+- Rectification (2026-12-28): JS side PARTIALLY resolved. `WalletV2.importKey`/`import_key` (WalletV2.js:425-440) and `export_pq_memo_key`/`export_key` (WalletV2.js:452-465) now exist in bitshares-js, with `_normalizePqMemoKey`, `_pqMemoKeys` store, `getPqMemoKeys()`, `isMinePqMemoKey()`, `getPqMemoKeyAccount()`. Remaining open: `get_potential_signatures_pq()` (TransactionBuilder.js:793-800) still calls legacy `get_potential_signatures()` RPC — it is a stub. Python SDK side (G10/python-bitshares) still lacks `import_pq_memo_key`/`export_pq_memo_key`; not yet verified. No JS integration test against a fixture API returning PQ candidates.
 - Impact: Exchanges/custodians cannot discover PQ memo keys or PQ signature candidates through client libraries; migration path broken for multisig accounts.
-- Next step: Implement real RPC call in JS; add `import_pq_memo_key`/`export_pq_memo_key` to both SDKs (or drop from API baseline); JS integration test against fixture API returning PQ candidates.
+- Next step: Implement real RPC call in JS `get_potential_signatures_pq`; add `import_pq_memo_key`/`export_pq_memo_key` to Python SDK (or drop from API baseline); JS integration test against fixture API returning PQ candidates.
 - Source: GLM-5.3 Review 3.md (AX-R13); arena-agent_ Review 3.md (R3-API-13).
+
+## Rectification summary — G9 / js-sdk (verified 2026-12-28 against bitshares-js @ daafa3e)
+
+G9 owns `repos/bitshares-js/lib/**` and `repos/bitshares-js/test/**`. Per PLAN.md its TODO items are SDK-1, SDK-8, BLOCKER-7, BLOCKER-8, WIRE-2, WIRE-4 (+ SDK-6 discovery APIs, SDK-7 status surfaces). Truth check, with tests run (34/34 pass across pq_hybrid, pq_canary, status, pq_variant, pq_authority_weight):
+
+| Item | Checkbox | Truth |
+|------|----------|-------|
+| SDK-1 | `[ ]` (was `[x]`) | **Overstated, reopened.** Commit `4769150` adds standalone `signTransactionHybrid` + `hybridLegDigest` (7 tests pass), but `TransactionBuilder.sign()` (line 1057-1066) still does classical `Signature.signBuffer` for ALL `signer_private_keys` including PQ keys added via `add_signer` (line 938, deferred to WP-C1). A PQ signer via `add_signer`+`sign()` still gets a 65B classical fallback. Acceptance criterion "no 65B classical fallback for that key" NOT met. |
+| SDK-8 | `[x]` (verified) | **Correct.** `pq-authority.js` uses BigInt for weight accumulation (lines 102, 114, 168, 177, 182); `pq_authority_weight_test.js` 10/10 pass. |
+| BLOCKER-7 | `[x]` (verified) | **Correct.** `pq_canary.js:84` uses `prehash: true` (commit `2598d5f`); `pq_canary.test.js` passes. |
+| BLOCKER-8 | `[x]` (verified) | **Correct.** `finalize()` (line 151) and `_broadcast` (line 1293) wrap serialization in `scoped_pq_format("current")` (commit `edc1930`); PQ signatures reach the wire. |
+| WIRE-2 | `[x]` (verified) | **Correct.** `SignatureVariant.js` implements `SIG_TYPE_ABSENT = 0xFF` with empty-sig validation and tag/key_ref/sig reading. |
+| WIRE-4 | `[x]` (verified) | **Correct.** `PublicKeyVariant.js` throws `RESERVED_TAG1_ERROR` for ML-DSA-65 tag 1 (lines 104, 117, 168, 243, 284). |
+| SDK-6 | `[ ]` (correctly open) | Partially resolved: `get_key_references_pq`, `get_pq_migration_stats`, `verify_account_authority_pq` make real RPC calls; `get_potential_signatures_pq()` (line 798) still calls legacy RPC — stub. |
+| SDK-7 | `[ ]` (JS done, Py pending) | JS side resolved+tested: fork time `1924992000` matches core; account-based authority classification; documented field names; `status.test.js` 8/8 pass. Python side (G10) not done. |
+| SDK-9 | `[ ]` (correctly open) | JS import/export exist (`importKey`/`import_key` WalletV2.js:425, `export_pq_memo_key`/:452); `get_potential_signatures_pq` still stub; Python side not done. |
+
+Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions (OUT-OF-SCOPE-3) causing wire-corpus hex mismatches counted among the 7 pre-existing JS suite failures. `operations.js` is auto-generated from core `js_operation_serializer` and must not be hand-edited.
 
 ---
 
