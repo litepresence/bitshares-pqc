@@ -134,12 +134,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Evidence: `account_evaluator.cpp:316-326` rejects presence/value changes to `pq_memo_key` via active authority; `pq_migration_tests` 5/5 and `pq_address_auth_tests` 7/7 green.
 - Source: GLM-5.3 Review 3.md (AX-R11); arena-agent_ Review 3.md FRESH-09.
 
-### [ ] BLOCKER-11 — Entropy floor unenforced in pinned fc (Critical) — GLM AX-R21 <difficulty-5>
-- Context: `bitshares-fc-pin/src/crypto/argon2id.cpp:127-146` — `argon2id_hash()` never calls `entropy_meets_floor`; it derives with tier memory cost only (64 MiB light / 256 MiB high). The 60/80-bit floor is enforced at the wallet layer in `unlock()` (wallet.cpp:1499-1504) and `set_password()` (wallet.cpp:1599-1604), not in fc. Fork fix `54ae4b3` not in pin `c0cb7a0`; current fc pin is `31a7ddb` (published on pq-proxy per SC-1, core commit `45a548e3`). `entropy_meets_floor()` (argon2id.cpp:148-180) requires 12-char minimum and class-based bit estimate; it does NOT reject repeated-character passwords (`'aaaaaaaaaaaaa'` ≈ 61 bits passes the 60-bit light floor). C++ wallet unlock/set_password use light tier by default (high tier 256 MiB defined but kdf_tier=0 default).
-- Impact: Weak-brainkey wallets accepted where spec promises a floor; high-tier 80-bit never enforced at fc layer; cross-language floor divergence.
-- Next step: Advance fc pin past `31a7ddb` to include `entropy_meets_floor` call inside `argon2id_hash` for both tiers; wallet select high tier for protected-profile accounts; unit test: wallet create with `'aaaaaaaaaaaaa'` and 79-bit-estimated passphrase at high tier both rejected.
+### [x] BLOCKER-11 — Entropy floor unenforced in pinned fc (Critical) — GLM AX-R21 <difficulty-5>
+- Context: `argon2id_hash()` never called `entropy_meets_floor`; floor enforced at wallet layer only. FIXED in fc commit 64b70f8 (core commit 5e1b8b63 bumped fc gitlink to 64b70f8): `argon2id_hash()` (argon2id.cpp:131-138) now calls `entropy_meets_floor(password, floor_bits)` with tier-appropriate floor (60 light / 80 high) before deriving, and `entropy_meets_floor()` rejects repeated-character passwords (`'aaaaaaaaaaaaa'` no longer passes the 60-bit light floor).
+- Impact: Weak passphrases rejected at fc KDF layer, not just wallet layer; fc-level entropy enforcement now matches wallet layer; cross-language floor divergence closed at KDF layer.
+- Evidence: fc build exit 0; `wallet_tests` exit 0 ("*** No errors detected") including `entropy_meets_floor_rejects_weak_and_repeated` and `wallet_protected_profile_selects_high_tier`. fc pin advanced from 31a7ddb → 64b70f8 (core 5e1b8b63).
 - Source: GLM-5.3 Review 3.md (AX-R21); Deepseek Review 3.md W2-02/W2-03/W2-04/PQ-06.
-- Evidence (code inspection, fc pin `31a7ddb`): `argon2id_hash` does not call `entropy_meets_floor`; floor enforced at wallet layer only. `entropy_meets_floor` rejects passwords < 12 chars but does not reject repeated chars. Test `entropy_meets_floor_rejects_weak_and_repeated` claimed passing in local submodule only — NOT in pinned fc `31a7ddb` — G0 must advance gitlink to include this fix before core build uses it.
 
 ---
 
@@ -355,12 +354,11 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Evidence: `wallet.cpp:1441` passes `salt_account` (account name) to `argon2id_hash`; salt is `"BTS-PQ-LIGHT/v1/" || account_name` per spec §7.2.
 - Source: Deepseek Review 3.md W2-03; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
 
-### [ ] WALLET-3 — 80-bit entropy floor not enforced for high tier (Important) — Deepseek W2-04; GLM AX-R21 <difficulty-3>
-- Context: `wallet.cpp:1499-1504` (`unlock`) and `wallet.cpp:1599-1604` (`set_password`) select tier from `kdf_tier` and enforce `ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS` (60 bits) / `ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS` (80 bits); floor enforced at wallet layer only — fc `argon2id_hash` does not call `entropy_meets_floor` (see BLOCKER-11).
-- Impact: Weak high-tier passphrases accepted; spec §7.2 80-bit floor at creation violated.
-- Next step: Enforce 80-bit floor for high tier in unlock/set_password; light tier warn-but-accept per skill rule 3; weak-password rejection tested.
+### [x] WALLET-3 — 80-bit entropy floor not enforced for high tier (Important) — Deepseek W2-04; GLM AX-R21 <difficulty-3>
+- Context: `wallet.cpp:1499-1504` (`unlock`) and `wallet.cpp:1599-1604` (`set_password`) select tier from `kdf_tier` and enforce `ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS` (60 bits) / `ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS` (80 bits). fc `argon2id_hash()` now ALSO calls `entropy_meets_floor()` with tier-appropriate floor (fc 64b70f8, core 5e1b8b63), closing the KDF-layer bypass.
+- Impact: Weak high-tier passphrases rejected at both wallet and fc KDF layers; spec §7.2 80-bit floor enforced at creation.
+- Evidence: `wallet_tests` exit 0 ("*** No errors detected") including `wallet_high_tier_rejects_weak_password` (15-char passes light 60-bit, fails high 80-bit) and `entropy_meets_floor_rejects_weak_and_repeated`. fc pin advanced from 31a7ddb → 64b70f8 (core 5e1b8b63).
 - Source: Deepseek Review 3.md W2-04; GLM-5.3 Review 3.md (AX-R21).
-- Evidence (G6 N1, commit 81c0a71e): `unlock()` and `set_password()` now read persisted `kdf_tier` and enforce 60-bit (light) / 80-bit (high) floor before deriving the seal key. Test `wallet_high_tier_rejects_weak_password` verifies 15-char password passes light (60-bit) but fails high (80-bit) (exit 0, 11/11 wallet_tests). Depends on BLOCKER-11 fc pin bump for repeated-char rejection at KDF layer.
 
 ### [x] WALLET-4 — No HKDF-SHA-384 between Argon2id and AES key (Important) — Deepseek W2-06 <difficulty-3>
 - Context: `wallet.cpp:1424-1425`, `wallet_sign.cpp:139-140` — Argon2id output used directly as AES-256-GCM key; spec rule 7 requires HKDF-SHA-384 step.
