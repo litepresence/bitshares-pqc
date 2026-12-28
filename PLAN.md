@@ -51,7 +51,7 @@
 
 **Acceptance:** all three backend matrix entries configure, compile and run the PQ KAT suite in CI; pin check green; submodule pin published; all gate scripts exit 0 from a clean checkout.
 **Re-audit:** `compile-matrix-gate`, `build-feasibility-audit`.
-**Status (2026-12-26): COMPLETE** — SC-1 (fc submodule pin published on pq-proxy `g0/fc-pq-pin-published`, gitlink bumped to `c0cb7a0` in core commit `880f9afe`), SC-6 (tooling path rot fixed: `check_api_arity.py` main() call, `check_operation_tags.py` tag 80, `run_pq_kat.sh` nice, absolute paths removed), SC-7 (absolute paths replaced with repo-relative in `build_pq_wire_interop.sh`, `cross_repo_memo_interop.py`, `wire_corpus_tests.cpp`). All commit SHAs: `a1c85916`, `4c593a0`, `d9bd0d4`, `dd760d3` (CBOM), `c0a7b0a`, `1ace244`, `4e7bca6`, `b2d372c` (tooling), `9686741e` (core wire_corpus_tests.cpp).
+**Status (2026-12-26): COMPLETE** — SC-1 (fc submodule pin published on pq-proxy `g0/fc-pq-pin-published`, core gitlink is `31a7ddb` whose submodule gitdir contains G8 fc commits `5e4d418` fail-closed dual verifier, `c0cb7a0` timing-skip-explicit, `5629d82` error-level logging — note `c0cb7a0` is an fc commit, not a core gitlink, and not `880f9afe`), SC-6 (tooling path rot fixed: `check_api_arity.py` main() call, `check_operation_tags.py` tag 80, `run_pq_kat.sh` nice, absolute paths removed), SC-7 (absolute paths replaced with repo-relative in `build_pq_wire_interop.sh`, `cross_repo_memo_interop.py`, `wire_corpus_tests.cpp`). All commit SHAs: `a1c85916`, `4c593a0`, `d9bd0d4`, `dd760d3` (CBOM), `c0a7b0a`, `1ace244`, `4e7bca6`, `b2d372c` (tooling), `9686741e` (core wire_corpus_tests.cpp).
 
 ---
 
@@ -265,13 +265,15 @@ Remaining G4-adjacent items (cross-group dependencies):
 
 **Eliminates:** the crypto-trust prerequisite for Gate G1.
 
-**TODO items:** BLOCKER-4, BLOCKER-5
+**TODO items:** BLOCKER-4, BLOCKER-5, BLOCKER-12, BLOCKER-13, BLOCKER-14
 
-- Dual verifier not independent in default build (`FC_PQ_REQUIRE_DUAL_VERIFIER=OFF`; secondary is same OpenSSL call); `verify_result::verified()` returns primary-only when secondary down; block production continues with warning when dual required but unavailable.
-- ECDH uses secret-indexed wNAF table reads in vendored `secp256k1-zkp`; constant-time claim false.
-- No executed dudect evidence for ML-DSA sign, ML-KEM encaps/decaps, hybrid combiner; timing tests silently pass when skipped; nightly CI does not set `BTS_RUN_PQ_TIMING_TESTS=1`; `ctgrind` not installed.
-- `from_seed` ignores seed on liboqs (`mlkem.cpp`); Argon2id entropy estimator overestimates (class-count heuristic).
-- `pq_codec_fuzz.cpp` missing; no libFuzzer target for PQ codec unpack overloads.
+- Dual verifier not independent in default build (`FC_PQ_REQUIRE_DUAL_VERIFIER=OFF` in fc/CMakeLists.txt:308 vs ON in top-level CMakeLists.txt:253 — cache conflict); secondary is same OpenSSL call when no liboqs/AWS-LC (not independent). `verify_result::verified()` is now fail-closed (`available && primary && secondary` when required, pq_verifier.hpp:40-44, commit `5e4d418`); `db_block.cpp:512-517/660-670` `FC_ASSERT(dual_verification_available())` refuse block production when required && unavailable. transaction.cpp has NO dual-verifier call sites (BLOCKER-12, G2-owned).
+- ECDH uses secret-indexed wNAF table reads in vendored `secp256k1-zkp`; constant-time claim false (frontier F2).
+- Dudect methodology not fixed-vs-random classes (compares two random keys, frontier F3); `c0cb7a0` made skips explicit (`PQ_TIMING_SKIP:` marker + fail-loud `require` mode) but no trusted runtime timing verdict yet; `ctgrind`/`valgrind` not installed (frontier F4); AWS-LC absent (frontier F1).
+- `from_seed` throws explicit unsupported on AWS-LC/liboqs ML-KEM backends (mlkem.cpp:650-653) and ML-DSA (mldsa.cpp:606); OpenSSL backend unchanged. `slhdsa.cpp` uses dedicated `aws_lc_libctx()` (no `awsllc` typo).
+- `pq_codec_fuzz.cpp` exists in core tests/fuzz (clang build blocked on pre-existing fc/api.hpp:160); no libFuzzer target for PQ codec unpack overloads (memo/authority/tx/block decoders missing).
+
+**Status (2026-12-28): PARTIAL** — fc submodule gitdir `31a7ddb` (== core gitlink) contains G8 commits `5e4d418` (fail-closed `verified()`), `5629d82` (error-level `elog`), `c0cb7a0` (timing skips explicit), `53f7b8f` (dudect pool equalization), `pq_dual_verifier_test.cpp` registered (8 cases). BLOCKER-4/BLOCKER-5 cannot close: no independent second backend available (liboqs 0.11.0 aliases ipd, AWS-LC absent), transaction.cpp lacks dual-verifier invocation (G2), dudect not fixed-vs-random (frontier), ctgrind/valgrind absent (frontier), CMake default conflict (fc OFF vs top-level ON). See TODO.md BLOCKER-12/BLOCKER-13/BLOCKER-14.
 
 **Acceptance:** fixed-vs-random dudect logs published for three PQ primitives; constant-time scalar multiply; `CRYPTO_memcmp`; independent second backend enforced; seed keygen deterministic or explicitly unsupported on every backend; fuzz target runs 1M iterations clean under ASan+UBSan.
 **Re-audit:** `pqc-crypto-primitive-audit`, `side-channel-timing-audit`, `wallet-prover-crypto-audit`.
