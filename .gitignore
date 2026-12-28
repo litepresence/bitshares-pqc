@@ -40,3 +40,18 @@ Thumbs.db
 
 # Git worktrees (development infrastructure, not source)
 worktrees/
+
+# G-branch build artifacts (not source)
+.ccache/
+tooling/clang19_rt/
+tooling/ctgrind_ecdh
+tooling/ctgrind_negative
+tooling/libclang-rt-19-dev*
+tooling/liboqs-0.17.0.tar.gz
+tooling/liboqs_012_build/
+tooling/liboqs_install_017/
+tooling/open-quantum-safe-liboqs-*/
+tooling/oqs-install/
+tooling/proot_local/
+tooling/valgrind_local/
+tooling/valgrind_local_debug/
