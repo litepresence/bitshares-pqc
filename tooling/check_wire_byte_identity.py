@@ -104,14 +104,6 @@ def python_check(case: dict) -> dict:
                 "base58 PQ key into the wire codec, so case 11 cannot be "
                 "serialized from fields and cannot round-trip expected_hex."
             )
-        elif cid == 12:
-            result["skip"] = True
-            result["skip_reason"] = (
-                "graphenebase Signed_Transaction.__bytes__ does not serialize "
-                "the pq_signatures gated field, so full byte-identity for the "
-                "PQ transaction cannot be verified at this layer without "
-                "modifying graphenebase."
-            )
         else:
             result["skip"] = True
             result["skip_reason"] = f"no Python builder for case {cid}"

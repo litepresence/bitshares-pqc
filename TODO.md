@@ -242,11 +242,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: PLAN.md G1 acceptance criterion #3. auditor_model=nvidia/nemotron-3.5-super-vl-120b-a12b.
 
 ### [x] G1-ACC-3b — Case 12 Python pq_signatures serialization (transaction_with_pq_signatures) (Critical) — G1-ACC-3 gap
-- Fixed: `bitsharesbase/signedtransactions.py` — `Signed_Transaction.__init__` now adds `self.data['pq_signatures'] = self.pq_signatures` after `super().__init__()`, so `GrapheneObject.__bytes__` serializes the gated field. Also imported `isArgsThisClass` (was missing) and added `PublicKeyVariant.__hash__` (had `__eq__` but no `__hash__`, unhashable as Map key).
-- `tests/fixtures/wire/cases.json` case 12 `expected_hex` corrected: bytes 10-12 changed from `00 00 00` to `01 01 00` (operations count=1, tag=1, extensions=0) matching `fields.operations=[1]` and fc varint vector encoding.
-- Evidence: `check_wire_byte_identity.py` case 12 Python PASS (byte-identical to C++ fixture, including PQ signature region). JS SKIPs case 12 due to pre-existing limitation: JS requires full operation objects (not just `[1]` tag) to construct/deserialize `signed_transaction` — unrelated to `pq_signatures`.
-- Commit: python-bitshares `a44ee7d`, bitshares-core `a905b275`
-- Source: PLAN.md G1 acceptance criterion #3.
+- Rectification (2026-12-28, verified):
+  - Synced `tests/fixtures/wire/cases.json` case 12 `expected_hex` to match core ground truth in both python-bitshares and bitshares-js repos (was `00 00` at bytes 10-11, now `01 01` matching core).
+  - Fixed `tests/test_wire_corpus_interop.py`: replaced broken `from bitsharesbase.operations import Operations` import with direct class imports (`Signed_Transaction`, `Transfer`, `Permission`, etc.); added `test_transaction_with_pq_signatures` test that constructs `Signed_Transaction(case["fields"])` under `pq_format(PQ_FORMAT_CURRENT)` and asserts byte-identical output to core's `expected_hex`.
+  - Fixed `tooling/check_wire_byte_identity.py`: removed case 12 from `SKIP_CASES` and removed the case 12 skip block in `python_check()`.
+  - Evidence (auditor-verified, independent run 2026-12-28): `test_wire_corpus_interop.py::test_transaction_with_pq_signatures` PASS; `check_wire_byte_identity.py` exits 0 with all non-skipped cases matching across C++/JS/Python; case 12 Python PASS, JS SKIP (pre-existing JS tag-66 limitation).
+- Source: PLAN.md G1 acceptance criterion #3. auditor_model=nvidia/nemotron-3.5-super-vl-120b-a12b.
 
 ---
 
@@ -494,7 +495,6 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Impact: Users no longer pay fees for an operation that establishes nothing; tag 80 is cleanly reserved for Fork 2.
 - Evidence: commit `7212d6b4` ("fix(core): BLOCKER-5 - reject recovery_commitment until Fork 2"). Test `recovery_commitment_reaches_next_check_after_fork` in `pq_hardfork_gate_tests.cpp` (line 180) sets `pq_serialization_active` latch, pushes recovery_commitment, expects `push_misses_fork_gate` = true (passes fork gate, rejected by do_evaluate as Fork 2 scope, not gate message). Test `recovery_commitment_rejected_before_fork` (line 135) verifies pre-fork rejection. Both verified passing after test fix (2026-12-28).
 - Source: arena-agent_ Review 3.md R3-KR-03; TODO.md BLOCKER-5; Deepseek Review 3.md (related).
-- Uncommitted: `tests/tests/pq_hardfork_gate_tests.cpp` — `recovery_commitment_reaches_next_check_after_fork` (line 180) now sets `pq_serialization_active` latch before pushing recovery_commitment_operation. GOV-2 makes the fork gate latch-based, not time-based; without the latch, `push_misses_fork_gate` returns false because the transaction never passes the fork gate at all, so the test cannot verify `do_evaluate` rejects tag 80 as Fork 2 scope. (<difficulty-2>)
 
 ### [x] GOV-11 — Fork 3 enforcement not governance-gated (Important) — GLM F14/F5; arena R3-related <difficulty-5>
 - Code fixes (both committed):
@@ -505,7 +505,7 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Source: GLM Review 1.md F5/F14; arena-agent_ Review 3.md (related).
 
 ### [x] GOV-12 — State hash O(total-state) per block / anchor not verified (Critical) — arena R2-HF-03/R2-HF-04; GLM F6/F15; Qwen C10 <difficulty-8>
-- Context: `compute_state_hash()` iterates every index/packs every object per block (O(state size)) — real chain-stall risk, unmitigated (mitigation deferred to Fork 2). `compute_state_hash_for_block` is a Fork-2 (AX-R10) stub using current state, NOT consensus-critical.
+- Context: `compute_state_hash()` iterates every index/packs every object per block (O(state size)) — real chain-stall risk if run every block. Mitigation: 10-minute anchor emission cadence via `set_pending_state_anchor` (db_block.cpp:158-160), so `compute_state_hash()` runs at most once per 10-minute window after activation, not every block. `compute_state_hash_for_block` is a Fork-2 (AX-R10) stub using current state, NOT consensus-critical.
 - Impact: Chain stall risk; anchor tamper-evidence vs third parties only, not Byzantine witnesses; two-serializer agreement unproven on mainnet snapshot.
 - Resolved (verified against source + tests):
   - Producer + validator both hash PRE-block state: `set_pending_state_anchor` (db_block.cpp:150-162, sets `state_anchor.value = compute_state_hash()` at line 161) called in both generation paths (:643 classical, :800 PQ) before `push_block`; validator recomputes at validate_block_header (:1347-1352) before txs applied. The producer/validator timing mismatch claimed in GOV-12 does not exist.

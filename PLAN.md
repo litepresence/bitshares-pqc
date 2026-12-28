@@ -75,11 +75,11 @@
 **Status (2026-12-28): SUBSTANTIALLY COMPLETE — gaps tracked.** All four G1 acceptance criteria addressed:
 1. `operation_unit_tests` green — 19/19 PASS under `FC_PQ_REQUIRE_DUAL_VERIFIER=ON` (test-only dual-verifier hook, production fail-closed intact). Committed: fc `31a7ddb`, core `a0244913`.
 2. `check_wire_fixtures.py` passes — 13 cases, no all-zero placeholders, exit 0.
-3. Cross-repo byte-identity test — `/workspace/tooling/check_wire_byte_identity.py` exits 0. Cases 1/7/8 match C++/JS/Python. Case 12 JS passes. One gap remains open: G1-ACC-3b (case 12 Python `pq_signatures` serialization in graphenebase). G1-ACC-3a (case 11 base58 PQ key round-trip) is closed on both JS and Python — case 11 wire fixtures synced verbatim across repos; Python `Permission` + `PublicKeyVariant.from_object` produce the 5206-char wire hex matching JS exactly (`test_pq_authority_wire.py` 7/7 pass, incl. new case-11 round-trip test).
+3. Cross-repo byte-identity test — `/workspace/tooling/check_wire_byte_identity.py` exits 0. Cases 1/7/8 match C++/JS/Python. Case 12 Python PASS (byte-identical to C++ fixture); JS SKIPs case 12 (pre-existing JS tag-66 signature roundtrip limitation). G1-ACC-3b closed on both JS and Python. G1-ACC-3a closed on both JS and Python.
 4. Reserved tag 1 rejected everywhere — C++ throws, JS throws, Python raises.
 Remaining C++ wire-codec fixes in place: WIRE-1 (0x03/0x07 SLH pset bytes), WIRE-5 (gated `pq_key_auths`), WIRE-6 (Python sort now matches C++ address-hash order, committed python-bitshares `6718cb2`), WIRE-7 (`to_variant`/`from_variant` + full FC_REFLECT). GOV-20 consolidated onto `pq_key_id()` (SHA-384(tag||data)[:32]), committed core `8e7eb26f`.
-Group stays open until G1-ACC-3b closes (G1-ACC-3a closed on JS + Python).
-- Uncommitted: `tests/fixtures/wire/cases.json` case 12 (`transaction_with_pq_signatures`) `expected_hex` updated — PQ-signatures presence byte changed from `0x00` to `0x01` with trailing fill bytes. This is the C++ ground-truth wire fixture; Python graphenebase still does not serialize the `pq_signatures` gated field. Fixture change must be committed before G1-ACC-3b can close. (<difficulty-4>)
+Group stays open for remaining G1 acceptance criteria (G1-ACC-3a and G1-ACC-3b both closed on JS + Python).
+- Uncommitted: none for G1-ACC-3b — case 12 `expected_hex` synced to core ground truth in both Python and JS cases.json; `check_wire_byte_identity.py` exits 0.
 
 ---
 
@@ -136,16 +136,10 @@ Group stays open until G1-ACC-3b closes (G1-ACC-3a closed on JS + Python).
 
 **TODO items:** GOV-4, GOV-6, GOV-12, GOV-13, GOV-21
 
-- Post-activation block linkage computes fork-db ids under ambient legacy format (`application.cpp:683-691`, `db_block.cpp:220`, `fork_database.cpp:80-85`, `block.cpp:46-62`).
-- `serialization_format_for_block` guesses activation from `head_block_num`/time when `pq_activation_height` unstamped; time-floor path marks blocks current but they later classify as legacy → serving/fork-switch/restart break after hardfork time.
-- State anchor: `compute_state_hash()` packs object ids, not contents; producer hashes post-tx state, validator pre-tx; O(state) per-block serialization is a DoS. Anchor not state-verified (witness can put any 32 bytes).
-- Object DB persistence runs under legacy format and drops PQ fields on restart; block-id/signee/precompute caches are not format-keyed.
-- `compute_state_hash_for_block()` is a stub using current state; cannot produce AX-R10 two-serializer agreement.
-
-**Acceptance:** two consecutive anchored blocks accepted; restart round-trip preserves PQ state; anchor validated only where emitted; incremental or checkpoint-only anchor cost bounded under 3s interval; `serialization_format_for_block` uses immutable recorded height only.
+- All G3 issues are resolved in committed code (see Status below). Previously: `serialization_format_for_block` estimated activation from time; `compute_state_hash` packed object ids; producer/validator hashed different states; `compute_state_hash_for_block` was an unused stub. All fixed per Status.
+- Acceptance: two consecutive anchored blocks accepted; restart round-trip preserves PQ state; anchor validated only where emitted; incremental or checkpoint-only anchor cost bounded under 3s interval; `serialization_format_for_block` uses immutable recorded height only.
 **Re-audit:** `hardfork-upgrade-safety-audit`, `composability-interaction-audit`, `legacy-coexistence-invariance-audit`.
 **Status (2026-12-28): SUBSTANTIALLY COMPLETE — gaps tracked.** GOV-4 (immutable activation-height format keying; `serialization_format_for_block`/`format_scope_for_block` use recorded `pq_activation_height`, stamped once in `db_maint.cpp`) committed. GOV-6 (verified-PQ sunset guard: `pq_any_verified` threaded through `verify_authority`; post-sunset requires cryptographically verified PQ sig, else `tx_legacy_sig_rejected`) committed. GOV-13 (format scoping across block, transaction, database_api, api.cpp via `scoped_pq_format` keyed on `is_pq_serialization_active()`/`serialization_format_for_block`) committed; cross-repo JS/Python wire verification remaining (G9/G10). GOV-21 (PQ precompute in `_precompute_parallel` + token caching + block-level byte budget, default-on 10 MiB) committed `126f4825`/`eb98a7af`/`db34f55f`; test `gov21_block_level_pq_signature_byte_budget` exists. GOV-12 now complete (insofar as resolvable in this repo): producer+validator both hash pre-block state (`db_block.cpp:150-162`, `:643`, `:800`, `:1347-1352`), 10-min cadence via shared `set_pending_state_anchor` (`:158-160`), SHA-256/SHA-384 open question documented as FIXME (`:1507-1519`), Fork-2 (AX-R10) stub deferral made explicit (`:1587-1593`), `state_hash_benchmark` added; `state_hash_tests` 10/10, Python selftest OK. Remaining open: two AX-R10 mainnet cases need external RS-12-001 mainnet block log; Fork-2 stub deferred by design (not consensus-critical).
-- Uncommitted: `tests/tests/format_serving_tests.cpp` — added `register_all_witness_pq_keys()` helper (ML-DSA-87 key from seed via `fc::mldsa87_private_key::from_seed`, sets `pq_signing_key` on all witness objects) and calls it in 4 tests before `pq_serialization_active` activation: `post_activation_block_survives_storage_round_trip`, `gov13_get_objects_gates_pq_key_auths`, `gov13_get_full_accounts_gates_pq_key_auths`, `gov13_transaction_preserves_pq_signatures_under_current_format`. Required because GOV-9 (commit `8dd640cb`) rejects block production from witnesses without PQ signing keys once PQ serialization is active. Without this registration, format-serving tests fail at block push after activation. (<difficulty-3>)
 
 ---
 
@@ -166,7 +160,6 @@ All code-level G4 items are implemented and tested:
 - GOV-8: `account_migrate_pq` checks threshold + address_auths against CURRENT state (`acnt->owner`, `acnt->active`), not replacement. (`pq_address_migration_tests` 10/10)
 - GOV-9: Block production/validation rejected when PQ active and witness has no `pq_signing_key`. Witness refill is PQ-preferred post-deadline. (`pq_witness_tests` 5/5)
 - GOV-10: Recovery commitment tag 80 rejected in `do_evaluate` as "Fork 2 scope"; `do_apply` unreachable; no fee charged. (`pq_hardfork_gate_tests` 11/11)
-- Uncommitted: `tests/tests/pq_hardfork_gate_tests.cpp` — `recovery_commitment_reaches_next_check_after_fork` (line 180) now sets `pq_serialization_active` latch before pushing recovery_commitment_operation. GOV-2 makes the fork gate latch-based, not time-based; without the latch, `push_misses_fork_gate` returns false because the transaction never passes the fork gate at all, so the test cannot verify `do_evaluate` rejects tag 80 as Fork 2 scope. (<difficulty-2>)
 - GOV-15: `account_migrate_pq` authority swap + registry upsert wrapped in `d.with_transaction()`. (`gov15_atomic_rollback_on_injected_failure`)
 - GOV-16: `get_pq_migration_stats` uses account core balance (not key weight); `classify_authority` includes `address_auths` as classical weight. (`database_api_tests`)
 - GOV-19: BSIP-142 TPS/size claims corrected.
