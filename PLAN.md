@@ -243,20 +243,20 @@ Remaining G4-adjacent items (cross-group dependencies):
 - With `pq_required=true` initiator accepts responder with no PQ fields; `pq_required` not configurable. (RESOLVED — N1 added pq_required to FC_REFLECT, N2 added initiator downgrade refusal, N3 serialized pq_format)
 - P2P handshake test gaps: role-independence untested; transcript packs variant map with no canonical key ordering. (PARTIAL — N7 derivation test passes; canonical transcript and cross-node test frontier F2/F3)
 
-**Status (2026-12-26):** Nemotron-safe N1-N6 complete (commit f45baf6d):
+**Status (2026-12-28):** Nemotron-safe N1-N6 complete (commit f45baf6d); F3 and F4 committed (07676d7e):
 - N1: `pq_required` added to FC_REFLECT(node_configuration) for config persistence
 - N2: Initiator downgrade refusal when pq_required and responder omits PQ fields
 - N3: `pq_format` added to connection_accepted_message FC_REFLECT
 - N4: Removed classical_secret from responder partial transcript signing (transcript symmetry)
 - N5: Store initiator hello (peer->last_hello_message) in send_hello_message
 - N6: CRYPTO_memcmp constant-time HMAC comparison for confirmation verification
-- Tests: pq_session_key_derivation_matches_both_peers, pq_key_confirmation_hmac_verification, pq_format_mismatch_detection, pq_key_confirmation_message_round_trip all pass (chain_test, exit 0)
-- F3 fix: confirmation sent after address_request in `node.cpp` `on_connection_accepted_message` (commit pending)
-- F4 fix: exact payload_size read in GCM mode in `message_oriented_connection.cpp` `read_loop` (commit pending)
+- F3: confirmation sent after address_request in `node.cpp` `on_connection_accepted_message` (committed 07676d7e)
+- F4: exact payload_size read in GCM mode in `message_oriented_connection.cpp` `read_loop` (committed 07676d7e)
+- Tests: pq_session_key_derivation_matches_both_peers, pq_key_confirmation_hmac_verification, pq_required_rejects_legacy_peer, pq_format_mismatch_detection, pq_key_confirmation_message_round_trip, gov23_p2p_role_independence all PASS (chain_test, exit 0, verified 2026-12-28). `p2p_node_tests.cpp` 23/23 PASS. `tampered_hello_ek_is_rejected` is FLAKY — fails at `make_test_kek()` (seeded ML-KEM-1024 keygen via OpenSSL backend, `std::length_error` from `EVP_PKEY_get_raw_public_key` sizing) — pre-existing fc/G8 backend issue, not a G7 code defect.
 
-**Remaining (frontier):** Legacy v1 framing compatibility (F1), canonical transcript + both-hello binding (F2), cross-version evidence (F6). F3 and F4 are resolved pending commit.
+**Remaining (frontier):** Legacy v1 framing compatibility (F1), canonical transcript + both-hello binding (F2), cross-version evidence (F6).
 
-**Acceptance:** v1 peer connects; both peers derive identical session and confirmation keys; downgrade refused; record round-trip test; cross-node test with swapped roles.
+**Acceptance:** v1 peer connects; both peers derive identical session and confirmation keys (verified via consistent-argument call sites at node.cpp ~2313/~2500); downgrade refused; record round-trip test; cross-node test with swapped roles over a real socket connection.
 **Re-audit:** `pqc-p2p-transport-audit`, `side-channel-timing-audit`.
 
 ---

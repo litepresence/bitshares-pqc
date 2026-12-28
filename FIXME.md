@@ -106,11 +106,11 @@ time. Items are checked off when resolved.
     - Verification: Signed `tooling/release_sign.py` with both keys; `release_sign.py --verify` and `verify_release.py` both report `dual_valid: true` with `lms_verified: true` and `mldsa87_verified: true`. Tampered artifact correctly fails (exit 1).
     - Tags: resolved|supply-chain
 
-[x] FIXME-ses-20261210-153000 P2P node tests have pre-existing thread assertion failures
-    - Context: `chain_test` p2p_node_tests fail with assertion `_thread->is_current()` in `peer_connection.cpp:473`. This is a pre-existing test infrastructure issue unrelated to PQ changes.
-    - Impact: 4/4 P2P KEM handshake tests fail with SIGABRT. Tests cannot verify bidirectional ML-KEM handshake.
-    - Next step: Investigate test_node thread management in test infrastructure. May need to ensure peer_connection operations run on correct thread.
-    - Tags: pre-existing|test-failure|p2p|needs-investigation
+[x] FIXME-ses-20261210-153000 P2P node tests thread assertion at peer_connection.cpp:473 — STALE, resolved
+    - Context: Claimed `_thread->is_current()` assertion at `peer_connection.cpp:473` causing SIGABRT in p2p_node_tests. Line 473 is `throw;` inside a `catch (fc::canceled_exception&)` block; `VERIFY_CORRECT_THREAD()` macro is defined at line 44 and used at line 622, not at 473. The line reference is stale (code has moved since Dec 2026).
+    - Impact: None — p2p_node_tests 23/23 PASS (verified 2026-12-28 against `bitshares-core @ a905b275c`). No SIGABRT, no thread assertion failure.
+    - Next step: None. Marking stale/resolved; if a real thread-safety issue surfaces, re-open with correct file:line.
+    - Tags: resolved|stale|p2p|test-infrastructure
 
 [x] FIXME-ses-20261210-153001 ML-DSA-87 dual verification fails (placeholder)
     - Context: `release_sign.py` verify_artifact reported dual_valid=false because mldsa87_verified=false (ML-DSA was placeholder). `tooling/verify_release.py` did not exist.
@@ -2157,17 +2157,14 @@ Triage procedure:
    - PRE-EXISTING: fails on clean HEAD (commit 28b4bd51, the pre-PQ merge base). Document in `build/evidence/pre-existing-failures.json`.
    - PQ-REGRESSION: passes on clean HEAD, fails on current HEAD. Must fix before Gate G1.
    - INFRASTRUCTURE: flaky, environment-dependent (e.g., port conflicts, timing). Fix test isolation.
-6. Priority fix order: PQ-regressions in consensus-critical paths (authority, memo, P2P handshake, block validation) > pre-existing P2P thread assertions (FIXME-ses-20261210-153000) > infrastructure flakiness.
+6. Priority fix order: PQ-regressions in consensus-critical paths (authority, memo, P2P handshake, block validation) > infrastructure flakiness.
 
-Known pre-existing (from FIXME-ses-20261210-153000): P2P thread assertion `_thread->is_current()` in `peer_connection.cpp:473` — test infrastructure issue unrelated to PQ.
+Known pre-existing (FIXME-ses-20261210-153000, resolved-stale): claimed P2P thread assertion `_thread->is_current()` at `peer_connection.cpp:473` — line reference is stale (line 473 is `throw;`); p2p_node_tests 23/23 PASS, no SIGABRT. No pre-existing P2P thread assertion failure exists.
 
 Implementation hint: Use `ctest --output-on-failure -j1` (serial) to avoid port conflicts. Add `BOOST_TEST_DONT_PRINT_LOG_VALUE` for custom types to reduce noise.
 
-Related files: `repos/bitshares-core/tests/tests/p2p_node_tests.cpp`, `repos/bitshares-core/libraries/net/node.cpp`, `repos/bitshares-core/libraries/net/peer_connection.cpp:473`, `repos/bitshares-core/tests/tests/pq_*_tests.cpp` (PQ-specific tests — verify these pass), `build/evidence/pre-existing-failures.json` (to create).
-Cross-ref: Blocks Gate G1 condition 1 (core RC replay-validated) since chain_test must run clean for consensus validation. See FIXME-ses-20261210-153000 for pre-existing P2P thread assertion failures.
-Cross-ref: Blocks Gate G1 condition 1 (core RC replay-validated) since chain_test
-must run clean for consensus validation. See FIXME-ses-20261210-153000 for
-pre-existing P2P thread assertion failures.
+Related files: `repos/bitshares-core/tests/tests/p2p_node_tests.cpp`, `repos/bitshares-core/libraries/net/node.cpp`, `repos/bitshares-core/libraries/net/peer_connection.cpp`, `repos/bitshares-core/tests/tests/pq_*_tests.cpp` (PQ-specific tests — verify these pass), `build/evidence/pre-existing-failures.json` (to create).
+Cross-ref: Blocks Gate G1 condition 1 (core RC replay-validated) since chain_test must run clean for consensus validation. p2p_node_tests 23/23 PASS; no pre-existing P2P thread assertion failure (FIXME-ses-20261210-153000 resolved-stale).
 
 ## Governance Invariant Tests (BTS-PQ-1 Task AD-14)
 
