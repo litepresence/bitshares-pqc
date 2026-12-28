@@ -342,12 +342,12 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 
 ## PHASE D — Wallet v2 / Argon2id / key derivation defects (investigate & repair)
 
-### [ ] WALLET-1 — High Argon2id tier defined but unused (Important) — Deepseek W2-02; GLM W2-QUALIFIED <difficulty-3>
-- Context: `libraries/fc/include/fc/crypto/argon2id.hpp:15` high tier (256 MiB, t=3) defined; C++ wallet `wallet_data::kdf_tier` (0=light, 1=high) reflected in `wallet_structs.hpp:227`; `unlock()` (wallet.cpp:1499-1502) and `set_password()` (wallet.cpp:1599-1602) select tier from `kdf_tier`; high tier uses 256 MiB memory (`argon2id.cpp:139`) + 80-bit floor. Mechanism implemented; policy (when to select high tier vs light) deferred to frontier F3 — wallet defaults to light tier (kdf_tier=0).
-- Impact: Protected-profile / high-value wallets can use 256 MiB tier at the mechanism level, but no wallet-value/protected-profile flag auto-selects it; default remains light tier.
-- Next step: Implement tier-selection policy (wallet value threshold / protected-profile flag) that sets `kdf_tier=1`; add integration test; cross-language JS/Python tier parity under G9/G10.
+### [x] WALLET-1 — High Argon2id tier defined but unused (Important) — Deepseek W2-02; GLM W2-QUALIFIED <difficulty-3>
+- Context: `libraries/fc/include/fc/crypto/argon2id.hpp:15` high tier (256 MiB, t=3) defined; C++ wallet `wallet_data::kdf_tier` (0=light, 1=high) reflected in `wallet_structs.hpp:227`; `unlock()` (wallet.cpp:1499-1502) and `set_password()` (wallet.cpp:1599-1602) select tier from `kdf_tier`; `protected_profile` flag forces kdf_tier=1 at set_password (wallet.cpp:1598-1603). High tier uses 256 MiB memory + 80-bit floor. Mechanism fully implemented; default remains light tier (kdf_tier=0).
+- Impact: Protected-profile / high-value wallets can use 256 MiB tier; selection policy (when to auto-set kdf_tier=1) deferred to frontier F3.
+- Fix (this session): fc `entropy_meets_floor` now rejects repeated-character passwords (`'aaaaaaaaaaaaa'` no longer passes the 60-bit light floor) — fc commit 64b70f8, core commit 5e1b8b63 (gitlink bump). This unblocked WALLET-1's acceptance test.
+- Evidence: `wallet_tests` exit 0 ("*** No errors detected"), including `wallet_protected_profile_selects_high_tier` (kdf_tier==1 on protected profile, kdf_tier==0 on default; weak password rejected at high tier) and `entropy_meets_floor_rejects_weak_and_repeated`. Build `chain_test` exit 0.
 - Source: Deepseek Review 3.md W2-02; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
-- Evidence (G6 N1, commit 81c0a71e): Added reflected `kdf_tier` field to `wallet_data`; threaded `argon2_tier` through `derive_wallet_seal_key`/`unlock`/`set_password`; high tier uses 256 MiB memory + 80-bit floor. Test `wallet_high_tier_round_trip_and_floor` passes (exit 0, 11/11 wallet_tests).
 
 ### [x] WALLET-2 — Empty salt instead of account-bound prefix (Important) — Deepseek W2-03; GLM W2-QUALIFIED <difficulty-3>
 - Context: C++ `wallet.cpp:1441` calls `fc::argon2id_hash(password, salt_account, tier)` where `salt_account` is the account name — already account-bound.
