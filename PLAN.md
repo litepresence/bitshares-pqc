@@ -206,19 +206,23 @@ Remaining G4-adjacent items (cross-group dependencies):
 
 **TODO items:** WALLET-1, WALLET-2, WALLET-3, WALLET-4, WALLET-5, WALLET-6, WALLET-7, WALLET-8, WALLET-9, WALLET-10, BLOCKER-2 (C++ side), BLOCKER-11
 
-- KEK mismatch: `encrypt_keys` seals with Argon2id("wallet-encryption-key") while `unlock` uses the password; no HKDF-SHA-384 in C++ while JS/Python expand; no high-tier selection.
-- PQ signing and memo keys stored cleartext outside sealed blob; `pq_memo_keys`/`pq_private_keys` not reflected (`wallet_structs.hpp:226-231,382-396`).
-- C++ memo envelope appends 64-byte key-id trailer absent in JS/Python; key IDs outside AEAD and never checked.
-- High Argon2id tier (256 MiB) defined but never selected; light tier used for both unlock and set_password.
-- Empty salt instead of account-bound prefix `"BTS-PQ-LIGHT/v1/" || account`; same password produces same seed for all accounts.
-- 80-bit entropy floor for high tier not enforced; light-tier 60-bit floor used for both.
-- No HKDF-SHA-384 step between Argon2id output and AES-256-GCM key.
-- No independent entropy path; `argon2id_hash` uses only password + salt; single-seed risk.
-- No zeroization of derived key material; `std::string::assign('\0')` can be optimized away.
-- No cross-language KDF vectors generated; C++/JS/Python vector agreement not verified.
-- Brainkey PQ derivation missing in C++ wallet; legacy secp256k1 only; no HKDF-SHA-384, no chain_id salt, no role_info.
-- BLOCKER-2 (C++): `pq_memo.cpp` appends 64-byte key-ID trailer after AEAD tag; C++ parser requires it; JS/Python omit them.
-- BLOCKER-11: `argon2id_hash` never calls `entropy_meets_floor`; fork fix `54ae4b3` not in pin `a177b5a`.
+**Status (2026-12-28): SUBSTANTIALLY COMPLETE — C++ wallet layer implemented; JS/Python parity and fc-level entropy floor pending.**
+
+- Resolved in C++ (code + wallet_tests 11/11):
+  - WALLET-2: account-bound salt `argon2_salt_prefix(tier) + account` with `BTS-PQ-LIGHT/v1/` / `BTS-PQ-HIGH/v1/` domain prefixes (fc/include/fc/crypto/argon2id.hpp:28-31).
+  - WALLET-4: `derive_wallet_seal_key()` (wallet.cpp:1439-1458) does Argon2id → HKDF-SHA-384(info="BTS-PQ-WALLET-KEK/v1", L=32); intermediates zeroized (wallet.cpp:1452-1455).
+  - WALLET-6: `secure_wipe_mem`/`secure_wipe_container` (explicit_bzero) applied to `kek`/`seal_key`/`info`/`decrypted`/PQ key material throughout `lock()`/`unlock()`/`set_password()` (wallet.cpp:1415-1490, 1549-1551).
+  - WALLET-8: `derive_pq_keys_from_brain_key()` (wallet.cpp:186-210) → `fc::derive_pq_keys_from_brainkey()` (fc/src/crypto/hybrid.cpp:205): HKDF-SHA-384(ikm=brainkey, salt=chain_id, info=role_info||"mldsa"/"mlkem", L=32/64), `role_info='BTS-PQ-v1'||varuint(account_index)||role`, optional extra_entropy.
+  - WALLET-9: `wallet_api_impl.cpp:378` rejects `kdf_tier > 1` at wallet file load.
+- Partially resolved (C++ done; JS/Python cross-repo deferred to G9/G10):
+  - WALLET-1: `kdf_tier` field reflected (wallet_structs.hpp:227); tier selection in `unlock`/`set_password`; high tier 256MiB + 80-bit floor implemented; policy (when to set kdf_tier=1) deferred to frontier F3.
+  - WALLET-3: wallet layer enforces 60-bit (light) / 80-bit (high) floor in `unlock`/`set_password`; fc `argon2id_hash` does NOT call `entropy_meets_floor` — blocked on BLOCKER-11 / G0 fc pin bump.
+  - WALLET-5: `extra_entropy` param implemented at C++ wallet layer (wallet.cpp:186-210, wallet_sign.cpp:857-859); mixed into HKDF info as `role_info||"extra"||extra_entropy`; JS/Python alignment deferred.
+  - WALLET-7: C++ kdf vectors reproduce (3 literal-salt vectors, info "BTS-PQ-WALLET-KEK/v1"); `tooling/gen_kdf_vectors.py` format mismatch documented; JS/Python consumption deferred.
+  - WALLET-10: `read_memo_pq` matches full `(account_id, sha256(kem_ct))` pair when account known; backward-compatible memo_key-only path; `lock()` zeroizes `local_memo_store`; JS/Python isolation deferred.
+- Open (no C++ resolution yet):
+  - BLOCKER-2 (C++ side): `pq_memo.cpp` appends 64-byte key-ID trailer after AEAD tag; C++ parser requires it; JS/Python omit them — canonical layout decision pending.
+  - BLOCKER-11: `argon2id_hash()` (fc/src/crypto/argon2id.cpp:127-146) never calls `entropy_meets_floor`; floor enforced at wallet layer only; `entropy_meets_floor` does NOT reject repeated-char passwords (`'aaaaaaaaaaaaa'` ≈ 61 bits passes 60-bit light floor); current fc pin `31a7ddb` (published on pq-proxy per SC-1), G0 must advance gitlink for fc-level enforcement.
 
 **Acceptance:** seal and open share one passphrase-derived KEK; all PQ key material reflected and encrypted; C++→Python/JS and reverse decrypt vectors pass; entropy floor enforced both tiers; brainkey PQ derivation in C++.
 **Re-audit:** `pqc-wallet-v2-audit`, `pqc-memo-registry-audit`, `pqc-brainkey-derivation`.

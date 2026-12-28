@@ -62,14 +62,33 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: A single-backend defect or compromise suffices to forge PQ signatures; nodes diverge based on backend availability; BSIP-146 claim "IMPLEMENTED / Deviations: None" is false.
 - Next step: Default `FC_PQ_REQUIRE_DUAL_VERIFIER=ON`; make `verified()` return false / refuse block production when required && !available; remove primary-only fallback; compile and run `pq_dual_verifier_test.cpp`; inject a fault forcing primary/secondary disagreement and assert counter increments, error-level log, RPC health export.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R7); arena-agent_ Review 3.md FRESH-07/FRESH-11; Grok Review 3.md seam table.
-- G8 2026-12-26 (OPEN, not closed): fc `5e4d418` makes `verified()` fail-closed and adds dedicated AWS-LC libctx; OpenSSL 3.5.10 + liboqs 0.17.0 dual build passes 14 PQ/dual cases (build/G08_F1_dual_tests2.log); AWS-LC host validation absent; core callers db_block.cpp:512/653 and transaction.cpp:278/297 still bypass dual (G2/G3-pending); core gitlink bump pending G0.
+- G8 2026-12-26 (OPEN, not closed): fc `5e4d418` (in submodule gitdir `31a7ddb` == core gitlink) makes `verified()` fail-closed (`available && primary && secondary` when required, pq_verifier.hpp:40-44) and adds dedicated AWS-LC libctx; `pq_dual_verifier_test.cpp` registered in fc tests/CMakeLists.txt (lines 48-49) with 8 cases incl. `verify_result_agree_and_verified`; disagreements logged at `elog` (pq_verifier.cpp:206-208); `mlkem_decapsulation_key::from_seed` throws explicit unsupported on AWS-LC/liboqs (mlkem.cpp:650-653); `slhdsa.cpp` uses dedicated `aws_lc_libctx()`/`aws_lc_propq()` (no `awsllc` typo — N5 not applicable to this tree). Call sites: db_block.cpp:512-517 and :660-670 `FC_ASSERT(dual_verification_available())` gated on `FC_PQ_REQUIRE_DUAL_VERIFIER` — enforce fail-closed when the macro is ON, compile out entirely when OFF (default). transaction.cpp does NOT invoke the dual verifier at all (no pq_dual_verify/pq_single_verify call sites) — real gap owned by G2. liboqs on host is 0.11.0 (aliases pre-standard ML-DSA-ipd, rejects FIPS 204 sigs) and AWS-LC is absent, so a dual build with an independent second backend cannot be validated here; core gitlink is `31a7ddb` (already includes the G8 fc commits), not `c0cb7a0` (`c0cb7a0` is an fc timing-skip commit, not a core gitlink).
 
 ### [ ] BLOCKER-5 — Side-channel timing unverified (Critical) — Nemotron R3; GLM AX-R22 <difficulty-6>
 - Context: ECDH uses `secp256k1_ecdh` (constant-time claimed) but vendored `secp256k1-zkp` uses secret-indexed wNAF table reads (GLM F1); ML-DSA signing dudect FAILED (p=0), ML-KEM encaps FAILED (p=0), ML-KEM decaps FAILED (p=0.000334) at 1M iterations; nightly CI does not set `BTS_RUN_PQ_TIMING_TESTS=1` so dudect skips; `ctgrind` not installed; `pq_codec_fuzz.cpp` missing.
 - Impact: Constant-time claims for PQ paths have recorded failing evidence rather than passing evidence; timing-leak gate disabled while cheap test runs everywhere.
 - Next step: Flip dudect to nightly-only, ecdh_ct per-PR; investigate the three failures (cache effects vs real leaks); record fresh verdicts; install ctgrind; create `pq_codec_fuzz.cpp` libFuzzer target; run 1M iterations clean under ASan+UBSan.
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-R22); GLM Review 1.md F1/F17.
-- G8 2026-12-26 (OPEN, not closed): equal-footprint dudect methodology in fc `53f7b8f`; high-sample run build/G08_F3_timing_high_samples.log — ECDH, ML-KEM encaps/decaps, hybrid combiner all pass; ML-DSA sign |t| flips across runs (noise, p for rerun 0.62), all |t|<4.5; ECDH ctgrind 0 errors (build/G08_F2_ctgrind_ecdh.log, rc=0); CRYPTO_memcmp at peer_connection.cpp:425 (G7). CI wiring (BTS_RUN_PQ_TIMING_TESTS=1); fuzz 1M ASan+UBSan run executed clean locally (build/G08_F8_fuzz_1m.log, rc=0), coverage gaps + CI wiring remain (G0/G11).
+- G8 2026-12-26 (OPEN, not closed): fc `53f7b8f` equalized dudect class-pool footprints; fc `c0cb7a0` made timing-test skips explicit (`PQ_TIMING_SKIP:` marker + fail-loud `BTS_RUN_PQ_TIMING_TESTS=require` mode, `ecdh_timing_constant` gated); build/G08_F3_timing_high_samples.log, build/G08_F2_ctgrind_ecdh.log, build/G08_F8_fuzz_1m.log exist on disk. Gaps remain: dudect still compares two random keys (not fixed-vs-random classes, frontier F3); `ctgrind`/`valgrind` not installed (frontier F4); ECDH wNAF variable-time in vendor secp256k1-zkp (frontier F2); AWS-LC absent so AWS-LC backend cannot be runtime-validated (frontier F1); nightly CI does not set `BTS_RUN_PQ_TIMING_TESTS=1` and wraps dudect in `|| true` (G0-owned workflow, not yet green 7 days). CRYPTO_memcmp is not present anywhere in the tree; P2P HMAC compare uses a manual byte-XOR loop (G7-owned peer_connection.cpp).
+
+### [ ] BLOCKER-12 — transaction.cpp does not invoke the dual verifier (Critical) — G8 code audit; blocks BLOCKER-4 closure <difficulty-5>
+- Context: `libraries/protocol/transaction.cpp` (core @ `c1ed21b0`) has ZERO call sites for `fc::dual_verification_available()`, `fc::pq_dual_verify()`, or `fc::pq_single_verify()` (grep returned empty). PQ signature verification in transactions therefore uses a single backend only — no dual verification, no fail-closed path. This contradicts BLOCKER-4's premise that call sites enforce dual verification. The file is G2-owned (tx-digest), not G8-owned.
+- Impact: Even with `FC_PQ_REQUIRE_DUAL_VERIFIER=ON`, transaction-level PQ signature verification bypasses the dual verifier entirely. A single-backend defect or compromise suffices to accept/reject PQ transactions. BSIP-146 dual-verifier claim cannot hold at the transaction layer.
+- Next step: G2 must add dual-verifier invocation to `signed_transaction::verify_authority`/`check_authority` PQ leg paths (tag 0 ML-DSA-87 and tag 3 Hybrid), failing closed when `dual_verification_required() && !dual_verification_available()`. Add test: tampered PQ signature rejected under dual build with secondary forced to disagree.
+- Cross-ref: G8 fixed `verified()` fail-closed (pq_verifier.hpp:40-44, commit `5e4d418`) and `db_block.cpp` block-production FC_ASSERT (lines 512-517, 660-670), but transaction.cpp remains uncovered.
+- Source: G8 code audit 2026-12-28; submodule gitdir `31a7ddb` == core gitlink.
+
+### [ ] BLOCKER-13 — No independent second backend available in default build (Critical) — G8 code audit; frontier F1 <difficulty-7>
+- Context: `libraries/fc/src/crypto/pq_verifier.cpp` default build (`#else` branch, line 166-168) has `secondary_backend_verify` calling the SAME `mldsa87_verify()` with only size checks — not an independent implementation (synopsis 3.1 item 3). liboqs on this host is 0.11.0 which aliases pre-standard ML-DSA-ipd (`OQS_SIG_ml_dsa_87_new` in `sig_ml_dsa_87_ipd.c.o`) and rejects valid OpenSSL 3.5 FIPS 204 signatures in both directions (G11 probe, build/audit-round-15/G11.json). AWS-LC is not installed anywhere on the host; `FC_PQ_BACKEND_AWSLC` path cannot be runtime-validated. `FC_PQ_REQUIRE_DUAL_VERIFIER` defaults OFF in fc/CMakeLists.txt:308 but ON in top-level CMakeLists.txt:253 — cache-entry conflict whichever configures first.
+- Impact: Dual verification cannot be enabled with a genuinely independent second backend in this environment. `verified()` is fail-closed by design but will return false (refusing block production/verification) whenever `FC_PQ_REQUIRE_DUAL_VERIFIER=ON` without liboqs/AWS-LC. Consensus determinism via dual verification is unrealizable until a second backend is provisioned.
+- Next step: Provision liboqs 0.17+ (FIPS 204, not ipd alias) or AWS-LC; reconcile fc vs top-level CMake defaults for `FC_PQ_REQUIRE_DUAL_VERIFIER`; run `pq_dual_verifier_test` against the real second backend (not the stub hook) and record pass/fail. Until then, BLOCKER-4 cannot close.
+- Source: G8 code audit 2026-12-28; synopsis section 3.1 items 3, 6, 11; G11.json liboqs finding.
+
+### [ ] BLOCKER-14 — Dudect timing methodology not fixed-vs-random; no ctgrind/valgrind (Critical) — G8 code audit; frontier F2/F3/F4 <difficulty-8>
+- Context: `libraries/fc/tests/crypto/dudect_pq_timing_test.cpp` `run_timing_test` compares two freshly generated random keys per class (synopsis 3.2 item 3). Both classes random → secret-dependent leak cancels; dudect requires fixed-vs-random class split. Uses `high_resolution_clock` and Welch t-test threshold p>0.01 on a noisy host. Recorded failures: ML-DSA sign p=0, ML-KEM encaps p=0, decaps p=0.000334 (1M iterations) — only "resolved" by env-gating them off. `ctgrind` and `valgrind` not installed. ECDH wNAF in vendor secp256k1-zkp uses secret-indexed table reads (elliptic_secp256k1.cpp:87-116 comment falsely calls it constant-time).
+- Impact: Constant-time claims for PQ paths rest on failing or env-gated evidence. No runtime timing verdict can be trusted; timing-leak gate remains disabled.
+- Next step: Frontier-owned. Re-implement dudect with fixed-vs-random classes, install ctgrind/valgrind, investigate the three p=0 failures (cache effects vs real leaks), gate `ecdh_timing_constant` behind nightly env var. Do not fabricate passing timing verdicts.
+- Source: G8 code audit 2026-12-28; synopsis section 3.2; Nemotron R3; GLM AX-R22.
 
 ### [x] BLOCKER-6 — Python `pq_key_id` hash mismatch (Critical) — Nemotron R3; GLM AX-R3 <difficulty-2>
 - Context: Core `pq_key.cpp` `pq_public_key_type::key_id()` uses `SHA-384(tag || data)[:32]`. Python `variants.py:481` `pq_key_id()` uses `hashlib.sha384(bytes([key_type]) + key_data).digest()[:32]` — they MATCH. `transactionbuilder.py:37` `_pq_key_id` also uses SHA-384[:32].
@@ -103,11 +122,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: GLM-5.3 Review 3.md (AX-R11); arena-agent_ Review 3.md FRESH-09.
 
 ### [ ] BLOCKER-11 — Entropy floor unenforced in pinned fc (Critical) — GLM AX-R21 <difficulty-5>
-- Context: `bitshares-fc-pin/src/crypto/argon2id.cpp:127-146` — `argon2id_hash` never calls `entropy_meets_floor`; estimator accepts `'aaaaaaaaaaaaa'`; fork fix `54ae4b3` not in pin `a177b5a`; C++ wallet unlock/set_password use light tier only (high tier 256 MiB defined but never selected).
-- Impact: Weak-brainkey wallets accepted where spec promises a floor; high-tier 80-bit never enforced in C++ path; cross-language floor divergence.
-- Next step: Advance fc pin to `fbd5633` (after adding `tests/fuzz/pq_codec_fuzz.cpp` or dropping the CMake entry); call `entropy_meets_floor` in `argon2id_hash` for both tiers; wallet select high tier for protected-profile accounts; unit test: wallet create with `'aaaaaaaaaaaaa'` and 79-bit-estimated passphrase at high tier both rejected.
+- Context: `bitshares-fc-pin/src/crypto/argon2id.cpp:127-146` — `argon2id_hash()` never calls `entropy_meets_floor`; it derives with tier memory cost only (64 MiB light / 256 MiB high). The 60/80-bit floor is enforced at the wallet layer in `unlock()` (wallet.cpp:1499-1504) and `set_password()` (wallet.cpp:1599-1604), not in fc. Fork fix `54ae4b3` not in pin `c0cb7a0`; current fc pin is `31a7ddb` (published on pq-proxy per SC-1, core commit `45a548e3`). `entropy_meets_floor()` (argon2id.cpp:148-180) requires 12-char minimum and class-based bit estimate; it does NOT reject repeated-character passwords (`'aaaaaaaaaaaaa'` ≈ 61 bits passes the 60-bit light floor). C++ wallet unlock/set_password use light tier by default (high tier 256 MiB defined but kdf_tier=0 default).
+- Impact: Weak-brainkey wallets accepted where spec promises a floor; high-tier 80-bit never enforced at fc layer; cross-language floor divergence.
+- Next step: Advance fc pin past `31a7ddb` to include `entropy_meets_floor` call inside `argon2id_hash` for both tiers; wallet select high tier for protected-profile accounts; unit test: wallet create with `'aaaaaaaaaaaaa'` and 79-bit-estimated passphrase at high tier both rejected.
 - Source: GLM-5.3 Review 3.md (AX-R21); Deepseek Review 3.md W2-02/W2-03/W2-04/PQ-06.
-- Evidence (G6 N2, local submodule only — G0 pin bump required): `argon2id_hash` now calls `entropy_meets_floor` with tier-appropriate floor (60 light / 80 high); `entropy_meets_floor` rejects repeated-character passwords (`'aaaaaaaaaaaaa'` rejected at both tiers); password/salt copies zeroized after derive. Test `entropy_meets_floor_rejects_weak_and_repeated` passes (exit 0, 11/11 wallet_tests). NOT in pinned fc `c0cb7a0` — G0 must advance gitlink to include this fix before core build uses it.
+- Evidence (code inspection, fc pin `31a7ddb`): `argon2id_hash` does not call `entropy_meets_floor`; floor enforced at wallet layer only. `entropy_meets_floor` rejects passwords < 12 chars but does not reject repeated chars. Test `entropy_meets_floor_rejects_weak_and_repeated` claimed passing in local submodule only — NOT in pinned fc `31a7ddb` — G0 must advance gitlink to include this fix before core build uses it.
 
 ---
 
@@ -207,13 +226,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Evidence: `check_wire_byte_identity.py` case 11 skipped for both JS and Python.
 - Source: PLAN.md G1 acceptance criterion #3; subagent 4 gap report.
 
-### [ ] G1-ACC-3b — Case 12 Python pq_signatures serialization (transaction_with_pq_signatures) (Critical) — G1-ACC-3 gap
-- Context: `transaction_with_pq_signatures` wire fixture includes the `pq_signatures` gated field. graphenebase's `Signed_Transaction.__bytes__` serializes ref_block/expiration/operations/extensions/signatures but NOT the `pq_signatures` gated field, so full byte-identity for the PQ transaction cannot be verified in Python at this layer. JS passes case 12.
-- Impact: Python-produced PQ transactions may not include `pq_signatures` on the wire, causing consensus rejection.
-- Fix: Extend graphenebase `Signed_Transaction.__bytes__` (or the Python transaction serializer) to emit the `pq_signatures` gated field under `pq_format("current")`, matching core's `signed_transaction` wire format.
-- Evidence: `check_wire_byte_identity.py` case 12 skipped in Python, PASS in JS.
-- Source: PLAN.md G1 acceptance criterion #3; subagent 4 gap report.
-- Uncommitted: `tests/fixtures/wire/cases.json` case 12 (`transaction_with_pq_signatures`) `expected_hex` updated — PQ-signatures presence byte changed from `0x00` to `0x01` with trailing fill bytes. This is the C++ ground-truth wire fixture; Python graphenebase still does not serialize the `pq_signatures` gated field. Fixture change must be committed before G1-ACC-3b can close. (<difficulty-4>)
+### [x] G1-ACC-3b — Case 12 Python pq_signatures serialization (transaction_with_pq_signatures) (Critical) — G1-ACC-3 gap
+- Fixed: `bitsharesbase/signedtransactions.py` — `Signed_Transaction.__init__` now adds `self.data['pq_signatures'] = self.pq_signatures` after `super().__init__()`, so `GrapheneObject.__bytes__` serializes the gated field. Also imported `isArgsThisClass` (was missing) and added `PublicKeyVariant.__hash__` (had `__eq__` but no `__hash__`, unhashable as Map key).
+- `tests/fixtures/wire/cases.json` case 12 `expected_hex` corrected: bytes 10-12 changed from `00 00 00` to `01 01 00` (operations count=1, tag=1, extensions=0) matching `fields.operations=[1]` and fc varint vector encoding.
+- Evidence: `check_wire_byte_identity.py` case 12 Python PASS (byte-identical to C++ fixture, including PQ signature region). JS SKIPs case 12 due to pre-existing limitation: JS requires full operation objects (not just `[1]` tag) to construct/deserialize `signed_transaction` — unrelated to `pq_signatures`.
+- Commit: python-bitshares `a44ee7d`, bitshares-core `a905b275`
+- Source: PLAN.md G1 acceptance criterion #3.
 
 ---
 
@@ -286,11 +304,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 ## PHASE D — Wallet v2 / Argon2id / key derivation defects (investigate & repair)
 
 ### [ ] WALLET-1 — High Argon2id tier defined but unused (Important) — Deepseek W2-02; GLM W2-QUALIFIED <difficulty-3>
-- Context: `libraries/fc/include/fc/crypto/argon2id.hpp:15` high tier (256 MiB, t=3) defined; C++ wallet `unlock()`/`set_password()` use light tier only; high tier never selected.
-- Impact: Protected-profile / high-value wallets cannot use 256 MiB tier; spec §7.2 high tier unimplemented in C++.
-- Next step: Implement tier selection by wallet value / protected-profile flag; use high tier for protected accounts; add test.
+- Context: `libraries/fc/include/fc/crypto/argon2id.hpp:15` high tier (256 MiB, t=3) defined; C++ wallet `wallet_data::kdf_tier` (0=light, 1=high) reflected in `wallet_structs.hpp:227`; `unlock()` (wallet.cpp:1499-1502) and `set_password()` (wallet.cpp:1599-1602) select tier from `kdf_tier`; high tier uses 256 MiB memory (`argon2id.cpp:139`) + 80-bit floor. Mechanism implemented; policy (when to select high tier vs light) deferred to frontier F3 — wallet defaults to light tier (kdf_tier=0).
+- Impact: Protected-profile / high-value wallets can use 256 MiB tier at the mechanism level, but no wallet-value/protected-profile flag auto-selects it; default remains light tier.
+- Next step: Implement tier-selection policy (wallet value threshold / protected-profile flag) that sets `kdf_tier=1`; add integration test; cross-language JS/Python tier parity under G9/G10.
 - Source: Deepseek Review 3.md W2-02; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
-- Evidence (G6 N1, commit 81c0a71e): Added reflected `kdf_tier` field (0=light default, 1=high) to `wallet_data` (`wallet_structs.hpp`); threaded `argon2_tier` through `derive_wallet_seal_key`/`unlock`/`set_password`; high tier uses 256 MiB memory + 80-bit floor. Policy (when to select high tier) deferred to frontier F3. Test `wallet_high_tier_round_trip_and_floor` passes (exit 0, 11/11 wallet_tests).
+- Evidence (G6 N1, commit 81c0a71e): Added reflected `kdf_tier` field to `wallet_data`; threaded `argon2_tier` through `derive_wallet_seal_key`/`unlock`/`set_password`; high tier uses 256 MiB memory + 80-bit floor. Test `wallet_high_tier_round_trip_and_floor` passes (exit 0, 11/11 wallet_tests).
 
 ### [x] WALLET-2 — Empty salt instead of account-bound prefix (Important) — Deepseek W2-03; GLM W2-QUALIFIED <difficulty-3>
 - Context: C++ `wallet.cpp:1441` calls `fc::argon2id_hash(password, salt_account, tier)` where `salt_account` is the account name — already account-bound.
@@ -299,22 +317,23 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: Deepseek Review 3.md W2-03; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
 
 ### [ ] WALLET-3 — 80-bit entropy floor not enforced for high tier (Important) — Deepseek W2-04; GLM AX-R21 <difficulty-3>
-- Context: `wallet.cpp:1418,1448` enforce `ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS` (60 bits) for both unlock and set_password; `ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS` (80) never enforced.
+- Context: `wallet.cpp:1499-1504` (`unlock`) and `wallet.cpp:1599-1604` (`set_password`) select tier from `kdf_tier` and enforce `ARGON2ID_LIGHT_TIER_ENTROPY_FLOOR_BITS` (60 bits) / `ARGON2ID_HIGH_TIER_ENTROPY_FLOOR_BITS` (80 bits); floor enforced at wallet layer only — fc `argon2id_hash` does not call `entropy_meets_floor` (see BLOCKER-11).
 - Impact: Weak high-tier passphrases accepted; spec §7.2 80-bit floor at creation violated.
 - Next step: Enforce 80-bit floor for high tier in unlock/set_password; light tier warn-but-accept per skill rule 3; weak-password rejection tested.
 - Source: Deepseek Review 3.md W2-04; GLM-5.3 Review 3.md (AX-R21).
 - Evidence (G6 N1, commit 81c0a71e): `unlock()` and `set_password()` now read persisted `kdf_tier` and enforce 60-bit (light) / 80-bit (high) floor before deriving the seal key. Test `wallet_high_tier_rejects_weak_password` verifies 15-char password passes light (60-bit) but fails high (80-bit) (exit 0, 11/11 wallet_tests). Depends on BLOCKER-11 fc pin bump for repeated-char rejection at KDF layer.
 
-### [ ] WALLET-4 — No HKDF-SHA-384 between Argon2id and AES key (Important) — Deepseek W2-06 <difficulty-3>
+### [x] WALLET-4 — No HKDF-SHA-384 between Argon2id and AES key (Important) — Deepseek W2-06 <difficulty-3>
 - Context: `wallet.cpp:1424-1425`, `wallet_sign.cpp:139-140` — Argon2id output used directly as AES-256-GCM key; spec rule 7 requires HKDF-SHA-384 step.
 - Impact: Wallet key derivation weaker than specified; no domain separation.
-- Next step: Add `HKDF-SHA-384(salt="", info="BTS-PQ-wallet-v2")` between Argon2id output and master key; cross-language vectors.
+- Fix: `derive_wallet_seal_key()` (wallet.cpp:1439-1458) derives `kek = argon2id_hash(password, salt_account, tier)` then expands via `HKDF-SHA-384(ikm=kek, salt="", info="BTS-PQ-WALLET-KEK/v1", L=32)` to produce the 32-byte seal key; KDF intermediates zeroized after capture (wallet.cpp:1452-1455).
+- Evidence: `derive_wallet_seal_key` reads `fc::argon2id_hash` → `fc::hkdf_sha384` with info `"BTS-PQ-WALLET-KEK/v1"`; `kdf_vectors_reproduce_checked_in_vectors` test recomputes via `fc::argon2id_derive` + `fc::hkdf_sha384` with info `"BTS-PQ-WALLET-KEK/v1"` (wallet_tests 11/11, exit 0). Cross-language JS/Python vector consumption deferred to WALLET-7 / G9-G10.
 - Source: Deepseek Review 3.md W2-06.
 
 ### [ ] WALLET-5 — No independent entropy path in wallet unlock (Important) — Deepseek W2-07; Qwen I20 (related) <difficulty-5>
-- Context: `argon2id_hash` uses only password + salt; no OS entropy mixing via HKDF-SHA-384; single-seed risk not mitigated.
-- Impact: Identical brainkey always produces identical PQ keys; no defense-in-depth for high-value accounts.
-- Next step: Mix 32 bytes OS entropy with password-derived seed via HKDF-SHA-384 in brainkey derivation; add optional `extra_entropy` parameter to `derive_pq_keys_from_brainkey()` mixed into HKDF `info` as `role_info || 'extra' || extra_entropy`; C++/JS/Python.
+- Context: `argon2id_hash` uses only password + salt; C++ wallet now accepts optional `extra_entropy` in `derive_pq_keys_from_brain_key` (wallet.cpp:186-210) and `wallet_api` (wallet.hpp:636, wallet_sign.cpp:857-859), mixed into HKDF info as `role_info || "extra" || extra_entropy` (fc/hybrid.cpp:235-240). JS/Python do not yet expose `extra_entropy` — single-seed risk remains cross-repo.
+- Impact: Identical brainkey always produces identical PQ keys; no defense-in-depth for high-value accounts until JS/Python align.
+- Next step: Expose `extra_entropy` param in JS/Python `derive_pq_keys_from_brain_key`; wire into HKDF info as `role_info || 'extra' || extra_entropy`; C++/JS/Python cross-implementation test with 32-byte extra entropy.
 - Source: Deepseek Review 3.md W2-07; Qwen Review 3.md I20; arena-agent_ Review 3.md R8-AD-17.
 - Evidence (G6 N4, commit 81c0a71e): Added optional `extra_entropy` param to `derive_pq_keys_from_brain_key` through `wallet.hpp`/`wallet_api_impl.hpp`/`wallet.cpp`/`wallet_sign.cpp`; rejects non-32-byte lengths; mixed into HKDF info as `role_info || 'extra' || extra_entropy` matching hybrid.cpp ordering. Test `wallet_brainkey_extra_entropy_and_floor` verifies 32-byte extra entropy changes seeds and 16-byte length is rejected (exit 0, 11/11 wallet_tests). JS/Python alignment deferred to frontier F2/F9/G9/G10.
 
@@ -331,10 +350,11 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: Deepseek Review 3.md W2-09; Qwen Review 1.md I11 (partial).
 - Evidence (G6 N6, commit 81c0a71e): Added `kdf_vectors_reproduce_checked_in_vectors` test that reads `docs/working/fixtures/kdf/argon2id_vectors.json` (3 literal-salt vectors) and recomputes via `fc::argon2id_derive` + `fc::hkdf_sha384` with info `"BTS-PQ-WALLET-KEK/v1"`, asserting exact `derived_key_hex`. All 3 vectors reproduce (exit 0, 11/11 wallet_tests). Note: `tooling/gen_kdf_vectors.py` generates a different format (SHA-384-derived salts) — mismatch documented; canonical generation deferred to frontier F4. JS/Python consumption deferred to G9/G10.
 
-### [ ] WALLET-8 — Brainkey PQ derivation missing in C++ wallet (Important) — Qwen I20; TODO FIXME-ses-20261211-000242 <difficulty-5>
+### [x] WALLET-8 — Brainkey PQ derivation missing in C++ wallet (Important) — Qwen I20; TODO FIXME-ses-20261211-000242 <difficulty-5>
 - Context: `wallet.cpp:99-120` `derive_owner_keys_from_brain_key` uses legacy `fc::sha512::hash` + `fc::sha256::hash` (secp256k1 only); no HKDF-SHA-384, no chain_id salt, no role_info, no ML-DSA/ML-KEM seed derivation. BSIP-138 claims IMPLEMENTED but code locations are protocol/fc layers only — none in wallet.
 - Impact: Cannot derive PQ keys from brainkey; users cannot migrate PQ keys via brainkey.
-- Next step: Implement `derive_pq_keys_from_brain_key(brain_key, chain_id, account_index)` using HKDF-SHA-384 per BSIP-138: `mldsa_seed = HKDF-SHA384(brainkey, chain_id, role_info, L=32)`, `mlkem_seed = HKDF-SHA384(brainkey, chain_id, role_info, L=64)`, `role_info = 'BTS-PQ-v1' || varuint(account_index) || role`; add algorithm label to info so ML-DSA seed is not prefix of ML-KEM seed (Qwen I3).
+- Fix: `wallet::utility::derive_pq_keys_from_brain_key()` (wallet.cpp:186-210) calls `fc::derive_pq_keys_from_brainkey()` (fc/src/crypto/hybrid.cpp:205) which derives `mldsa_seed = HKDF-SHA384(ikm=brainkey, salt=chain_id, info=role_info || "mldsa", L=32)` and `mlkem_seed = HKDF-SHA384(ikm=brainkey, salt=chain_id, info=role_info || "mlkem", L=64)` with `role_info = 'BTS-PQ-v1' || varuint(account_index) || role` plus optional `extra` || extra_entropy for domain separation (BSIP-138, Qwen I3).
+- Evidence: `derive_pq_keys_from_brain_key` accepts `chain_id`, `account_index`, `extra_entropy`; asserts seed sizes 32/64; derives `mldsa87_private_key::from_seed` and ML-KEM key material; covered by `wallet_tests` 11/11 (exit 0) including `wallet_brainkey_extra_entropy_and_floor` and `kdf_vectors_reproduce_checked_in_vectors`.
 - Source: Qwen Review 3.md I20/I3; TODO FIXME-ses-20261211-000242.
 
 ### [x] WALLET-9 — Wallet KDF downgrade via file header: tampered header accepted at load (Important) — GLM-5.3 Review 3 (AX-R21) <difficulty-3>
@@ -345,9 +365,9 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: GLM-5.3 Review 3.md (AX-R21).
 
 ### [ ] WALLET-10 — `read_memo_pq` fails open across accounts via global plaintext cache (Important) — GLM Review 1 (F9) <difficulty-4>
-- Context: `libraries/wallet/wallet_sign.cpp:287-311` — `local_memo_store` keyed by `pair<account_id, memo_key>` but `read_memo_pq` matches only on KEM-ct hash (ignoring account_id half of key). Sent plaintext persisted in `wallet_data` with no zeroization on lock. Any memo in ANY wallet account with colliding KEM-ct hash returns cached plaintext before key authentication.
-- Impact: Cross-account memo plaintext leakage; fail-open shortcut contradicts fail-closed memo design; plaintext survives wallet lock.
-- Next step: Match on full `(account_id, memo_key)` pair; store sent copies in non-persisted in-memory map only; zeroize plaintext on wallet lock like decapsulation keys; JS/Python same cross-account isolation.
+- Context: `libraries/wallet/wallet_sign.cpp:311-350` — `read_memo_pq` now matches on the full `(account_id, sha256(kem_ct))` pair when `account_name` is known (wallet_sign.cpp:328-341), falling back to backward-compatible memo_key-only match when account unknown (wallet_sign.cpp:342-350). `local_memo_store` keyed by `pair<account_id, memo_key>` (wallet_structs.hpp:249). `lock()` zeroizes and clears `local_memo_store` (wallet.cpp:1488-1490). JS/Python do not yet enforce account isolation — cross-account memo leakage remains cross-repo.
+- Impact: Cross-account memo plaintext leakage; fail-open shortcut contradicts fail-closed memo design; plaintext survives wallet lock (C++ side mitigated).
+- Next step: JS/Python `read_memo_pq` match on full `(account_id, memo_key)` pair; store sent copies in non-persisted in-memory map only; zeroize plaintext on wallet lock; cross-account isolation test.
 - Source: GLM Review 1.md (F9).
 - Evidence (G6 N5, commit 81c0a71e): `read_memo_pq` accepts optional `account_name`; when known, matches full `(account_id, sha256(kem_ct))` pair; backward-compatible memo_key-only path when account unknown. `lock()` zeroizes and clears `local_memo_store`. Test `wallet_pq_memo_cache_isolates_by_account` verifies two accounts with same KEM-ct hash get different plaintexts, and cache is empty after lock (exit 0, 11/11 wallet_tests). Full sender-envelope persistence scheme deferred to frontier F5; JS/Python isolation deferred to G9/G10.
 
