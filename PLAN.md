@@ -1,6 +1,6 @@
 # BTS-PQ-1 Repair Coordination Plan v3
 
-**Basis:** Round 3 review synthesis (Nemotron, GLM-5.3, Grok, arena-agent, Deepseek, Qwen, gpt-6) + verified source-state audit. All items are open `[ ]` in `TODO.md`; prior-round "resolved" claims were contradicted by Round 3 reviews and are treated as re-opened.
+**Basis:** Round 3 review synthesis (Nemotron, GLM-5.3, Grok, arena-agent, Deepseek, Qwen, gpt-6) + verified source-state audit. Prior-round "resolved" claims were contradicted by Round 3 reviews and are treated as re-opened unless re-verified against code. TODO.md checkmarks reflect the last claimed state and are NOT authoritative; see per-group status lines below.
 **Work queue:** `TODO.md` — 82 open items across 8 phases (A–H), 41 Critical, 35 Important, 6 Minor.
 **Aggregate evidence:** `build/audit-round-*/` — per-skill JSONs with `auditor_model` per AGENTS.md §11.
 
@@ -72,6 +72,13 @@
 
 **Acceptance:** `operation_unit_tests` green; `check_wire_fixtures.py` fails on any placeholder; core/JS/Python produce identical bytes for mandated case types; reserved tag 1 rejected everywhere.
 **Re-audit:** `pqc-protocol-variant-audit`, `legacy-coexistence-invariance-audit`, `cross-branch-merge-audit`.
+**Status (2026-12-28): SUBSTANTIALLY COMPLETE — gaps tracked.** All four G1 acceptance criteria addressed:
+1. `operation_unit_tests` green — 19/19 PASS under `FC_PQ_REQUIRE_DUAL_VERIFIER=ON` (test-only dual-verifier hook, production fail-closed intact). Committed: fc `31a7ddb`, core `a0244913`.
+2. `check_wire_fixtures.py` passes — 13 cases, no all-zero placeholders, exit 0.
+3. Cross-repo byte-identity test — `/workspace/tooling/check_wire_byte_identity.py` exits 0. Cases 1/7/8 match C++/JS/Python. Case 12 JS passes. Two gaps tracked as open TODO items: G1-ACC-3a (case 11 base58 PQ key round-trip in JS/Python), G1-ACC-3b (case 12 Python `pq_signatures` serialization in graphenebase).
+4. Reserved tag 1 rejected everywhere — C++ throws, JS throws, Python raises.
+Remaining C++ wire-codec fixes in place: WIRE-1 (0x03/0x07 SLH pset bytes), WIRE-5 (gated `pq_key_auths`), WIRE-6 (Python sort now matches C++ address-hash order, committed python-bitshares `6718cb2`), WIRE-7 (`to_variant`/`from_variant` + full FC_REFLECT). GOV-20 consolidated onto `pq_key_id()` (SHA-384(tag||data)[:32]), committed core `8e7eb26f`.
+Group stays open until G1-ACC-3a and G1-ACC-3b close.
 
 ---
 

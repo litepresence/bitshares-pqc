@@ -159,8 +159,10 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: arena-agent_ Review 3.md R2-LC-01/R2-LC-04; GLM Review 1.md WIRE-01; Deepseek Review 1.json PY-01.
 
 ### [x] WIRE-6 — public_key_type operator< / base58 changed (Critical) — arena R2-LC-02/R2-LC-03 <difficulty-5>
-- Fix: `types.cpp` lines 75-81 define `operator<` using `address(p1) < address(p2)` (ripemd160(sha512(key))), matching upstream. `operator std::string()` and string constructor use `[data(33)][check(4)]` with checksum last.
-- Evidence: types.cpp already contains both fixes.
+- C++ side FIXED: `types.cpp` lines 75-81 define `operator<` using `address(p1) < address(p2)` (ripemd160(sha512(key))), matching upstream. `operator std::string()` and string constructor use `[data(33)][check(4)]` with checksum last.
+- Python side FIXED: `bitsharesbase/objects.py:315-319` now sorts classical authority keys by `ripemd160(sha512(key_bytes))` (address hash), matching C++ `operator<`. Previously sorted by raw 33-byte `public_key_data` bytes, which diverged for multi-key classical authorities → wire-parity bug. Comment at objects.py:309-314 updated to describe the C++ comparator.
+- Verification: `/workspace/tooling/check_py_key_sort_matches_cpp.py` — 5/5 cases match C++ address-hash ordering, including divergent pairs where raw order != address order. Existing `tests/test_pq_variants.py` + `tests/test_pq_authority_discovery.py`: 42 passed. `tests/test_pq_authority_wire.py`: 4 pre-existing failures unrelated to this change (baseline 4 failed / 42 passed).
+- Commit: python-bitshares `6718cb2`
 - Source: arena-agent_ Review 3.md R2-LC-02/R2-LC-03.
 
 ### [x] WIRE-7 — to_variant/from_variant for public_key_type deleted; authority FC_REFLECT renamed weight_threshold (Critical) — arena R3-API-01/R3-API-02 <difficulty-4>
@@ -183,6 +185,34 @@ Round 3 review inventory (all 10 artifacts read in full):
   - Included in OrderedDict alongside `new_signing_key` (line 724)
 - Evidence: operations.py already contains the PQ-gated witness signing key field.
 - Source: Qwen Review 1.md I8.
+
+### [x] G1-ACC-1 — operation_unit_tests green under dual-verifier gate (Critical) — G1 acceptance criterion #1
+- Fixed `db_block.cpp:512-517` dual-verifier assert blocking block production in test builds without liboqs/AWS-LC. Added test-only hook `fc::pq_dual_verification_available_test_hook` (null by default) in `pq_verifier.hpp/.cpp`, consulted at top of `dual_verification_available()` when `FC_PQ_REQUIRE_DUAL_VERIFIER` is set. `serialization_tests.cpp::state_hash_at_hardfork_boundary` sets the hook to return true around `generate_blocks()`, restores to nullptr after.
+- Production security unchanged: hook is null in production, so `dual_verification_available()` falls through to the real OpenSSL + liboqs/AWS-LC runtime check and fails closed when no second backend exists.
+- Evidence: `operation_unit_tests` 19/19 PASS (was 19 failures on `state_hash_at_hardfork_boundary`). `chain_test` builds clean under `FC_PQ_REQUIRE_DUAL_VERIFIER=ON`.
+- Commit: fc `31a7ddb`, bitshares-core `a0244913` (bumps fc submodule).
+- Source: PLAN.md G1 acceptance criterion #1; G8 crypto-assurance (dual verifier).
+
+### [x] G1-ACC-3 — Cross-repo wire byte-identity test (Critical) — G1 acceptance criterion #3
+- Created `/workspace/tooling/check_wire_byte_identity.py` + `/workspace/tooling/js_wire_probe.js`. Verifies C++ `expected_hex` (ground truth from cases.json) matches JS and Python re-serialization for mandated cases.
+- Results (exit 0): Case 1 (legacy_transfer) PASS/PASS; Case 7 (pq_public_key_mldsa87) PASS/PASS; Case 8 (pq_signature_mldsa87) PASS/PASS; Case 11 (authority_with_pq_key_auths) SKIP/SKIP — no base58 PQ key decode in JS or Python; Case 12 (transaction_with_pq_signatures) SKIP/PASS — Python graphenebase doesn't serialize pq_signatures gated field, JS passes.
+- Gaps tracked as follow-up items: G1-ACC-3a (case 11 base58 PQ key round-trip), G1-ACC-3b (case 12 Python pq_signatures serialization).
+- Commit: workspace `c7bcc56`
+- Source: PLAN.md G1 acceptance criterion #3.
+
+### [ ] G1-ACC-3a — Case 11 base58 PQ key round-trip (authority_with_pq_key_auths) (Critical) — G1-ACC-3 gap
+- Context: `authority_with_pq_key_auths` wire fixture carries a base58 PQ key string (`BTSMLD...`) in `pq_key_auths`. Neither JS (`Types.public_key_variant` expects raw hex bytes) nor Python (no `PublicKeyVariant.from_object`/base58 decode into wire codec) can decode a base58 PQ key into the wire codec, so case 11 cannot be serialized from fields or round-tripped from `expected_hex`.
+- Impact: Cross-repo byte parity for authorities with PQ key auths is unverified in JS and Python. A PQ authority serialized by Python/JS may not match core's wire format.
+- Fix: Add `PublicKeyVariant.from_object(base58_string)` in JS and Python that decodes the base58 PQ key (tag + data + checksum) into the wire variant format, enabling case 11 round-trip verification.
+- Evidence: `check_wire_byte_identity.py` case 11 skipped for both JS and Python.
+- Source: PLAN.md G1 acceptance criterion #3; subagent 4 gap report.
+
+### [ ] G1-ACC-3b — Case 12 Python pq_signatures serialization (transaction_with_pq_signatures) (Critical) — G1-ACC-3 gap
+- Context: `transaction_with_pq_signatures` wire fixture includes the `pq_signatures` gated field. graphenebase's `Signed_Transaction.__bytes__` serializes ref_block/expiration/operations/extensions/signatures but NOT the `pq_signatures` gated field, so full byte-identity for the PQ transaction cannot be verified in Python at this layer. JS passes case 12.
+- Impact: Python-produced PQ transactions may not include `pq_signatures` on the wire, causing consensus rejection.
+- Fix: Extend graphenebase `Signed_Transaction.__bytes__` (or the Python transaction serializer) to emit the `pq_signatures` gated field under `pq_format("current")`, matching core's `signed_transaction` wire format.
+- Evidence: `check_wire_byte_identity.py` case 12 skipped in Python, PASS in JS.
+- Source: PLAN.md G1 acceptance criterion #3; subagent 4 gap report.
 
 ---
 
@@ -484,9 +514,13 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: GLM-5.3 Review 3.md (AX-R4).
 
 ### [x] GOV-20 — Three unrelated key-identity schemes in one codebase (Important) — GLM Review 1 (F15) <difficulty-4>
-- Context: Core `pq_key.cpp` `key_id()` uses `SHA-384(tag || data)[:32]`; Python `variants.py:481` and `transactionbuilder.py:37` also use SHA-384[:32]; `account_object.cpp` calls `key_id()` which returns the same. All implementations agree.
-- Impact: None — all key identity derivations use SHA-384(tag || data)[:32].
-- Evidence: C++ `pq_key.cpp` `key_id()`, Python `variants.py:481`, both confirmed SHA-384[:32].
+- Consolidated all PQ key-identity schemes onto `pq_key_id()` = SHA-384(tag || data)[:32] per BSIP-151:
+  1. `account_object.cpp:145-153` — uses `ka.first.key_id().str()` ✓ (comment fixed: was SHA-256, now SHA-384[:32])
+  2. `pq_key.cpp:117-125` — `pq_public_key_type::key_id()` = SHA-384(tag || data)[:32] ✓ canonical (return type fc::sha256, .str() = hex)
+  3. `account_evaluator.cpp:728-739` — registry fingerprint changed from SHA-384(key.data()) [raw bytes only, no tag] to `o.new_memo_key->key_id().str()` — now matches account_object scheme
+  4. `registry_object.hpp:24` — field comment updated to reference key_id()/BSIP-151
+- Evidence: `registry_tests` 4/4 pass, exit 0. `chain_test` builds clean.
+- Commit: bitshares-core `8e7eb26f`
 - Source: GLM Review 1.md (F15).
 
 ### [ ] GOV-21 — `precompute_parallel` has no PQ precompute; PQ verification stays on critical block-push path (Important) — GLM Review 1 (F18) <difficulty-5>
