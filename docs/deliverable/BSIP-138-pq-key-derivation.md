@@ -49,19 +49,33 @@ For high-value accounts, an `extra_entropy` parameter (32 bytes from CSPRNG) can
 ### Normative Pseudocode (all repos implement identically)
 
 ```
-# PQ seeds from brainkey (HKDF-SHA-384)
+# EVID-4 / AX-R16: brainkeys are Unicode NFC-normalized, then UTF-8 encoded.
+# NFC and NFD forms of the same phrase derive identical seeds.
+brainkey_bytes = UTF8(NFC(brainkey))
+
 role_info = 'BTS-PQ-v1' || varuint(account_index) || role
 # role: 'owner' | 'active' | 'memo'
 
-mldsa_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info, L=32)
-mldsa_sk, mldsa_pk = ML-DSA-87.KeyGen(seed=mldsa_seed)  # deterministic (FIPS 204)
-
-mlkem_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info, L=64)
-(ek, dk) = ML-KEM-1024.KeyGen(seed=mlkem_seed)  # dk only for memo keys
+# Per-algorithm labels provide domain separation (R9-005).
+mldsa_info = role_info || "mldsa"
+mlkem_info = role_info || "mlkem"
 
 # With independent entropy (optional):
 role_info_with_entropy = role_info || b"extra" || extra_entropy
-mldsa_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=role_info_with_entropy, L=32)
+mldsa_info_with_entropy = role_info_with_entropy || "mldsa"
+mlkem_info_with_entropy = role_info_with_entropy || "mlkem"
+
+# [ML-DSA-87] seed derivation
+mldsa87_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=mldsa_info, L=32)
+mldsa87_sk, mldsa87_pk = ML-DSA-87.KeyGen(seed=mldsa87_seed)  # deterministic (FIPS 204)
+
+# [ML-KEM-1024] seed derivation
+mlkem1024_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=mlkem_info, L=64)
+mlkem1024_ek, mlkem1024_dk = ML-KEM-1024.KeyGen(seed=mlkem1024_seed)  # dk only for memo keys
+
+# With independent entropy (optional), replace info with the *_with_entropy form:
+mldsa87_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=mldsa_info_with_entropy, L=32)
+mlkem1024_seed = HKDF-SHA384(ikm=brainkey_bytes, salt=chain_id, info=mlkem_info_with_entropy, L=64)
 ```
 
 ### Wallet KEK (Argon2id)
@@ -76,16 +90,19 @@ kek = HKDF-SHA384(ikm=argon2_output, salt="", info="BTS-PQ-WALLET-KEK/v1", L=32)
 
 | Parameter | Value | Purpose |
 |-----------|-------|---------|
-| PQ KDF | HKDF-SHA-384 | Key derivation function for PQ seeds |
-| Wallet KDF | Argon2id + HKDF-SHA-384 | Wallet encryption key derivation |
+| [ML-DSA-87] PQ KDF | HKDF-SHA-384 | Key derivation function for ML-DSA-87 PQ seeds |
+| [ML-KEM-1024] PQ KDF | HKDF-SHA-384 | Key derivation function for ML-KEM-1024 PQ seeds |
 | PQ Salt | chain_id | Binds keys to specific BitShares chain |
 | Wallet Salt | `BTS-PQ-<TIER>/v1/<account>` | Account-bound, domain-separated salt |
 | Info prefix | `BTS-PQ-v1` | Domain separation for PQ seeds |
 | Wallet KEK info | `BTS-PQ-WALLET-KEK/v1` | Domain separation for wallet KEK |
 | account_index | varuint | Multiple accounts per brainkey |
 | Role | `owner` \| `active` \| `memo` | Role separation |
-| ML-DSA seed length | L=32 | FIPS 204 requirement |
-| ML-KEM seed length | L=64 | FIPS 203 requirement |
+| [ML-DSA-87] seed length | L=32 | FIPS 204 requirement |
+| [ML-KEM-1024] seed length | L=64 | FIPS 203 requirement |
+| Brainkey Unicode normalization | NFC before UTF-8 encoding | EVID-4 / AX-R16 cross-device recovery |
+| [ML-DSA-87] HKDF info suffix | `"mldsa"` | Per-algorithm domain separation |
+| [ML-KEM-1024] HKDF info suffix | `"mlkem"` | Per-algorithm domain separation |
 | Argon2id light memory | 64 MiB (65536 KiB) | Light tier |
 | Argon2id high memory | 256 MiB (262144 KiB) | High tier |
 | Argon2id time cost | 3 | Iterations |
@@ -102,6 +119,7 @@ kek = HKDF-SHA384(ikm=argon2_output, salt="", info="BTS-PQ-WALLET-KEK/v1", L=32)
 5. **Cross-repo identical:** Core C++, bitshares-js, python-bitshares produce identical derived keys from identical inputs (verified by x/interop-matrix CI job)
 6. **Entropy floor:** High-tier wallets require 80-bit passphrase entropy; light tier requires 12-char minimum
 7. **Independent entropy:** extra_entropy makes PQ keys non-derivable from brainkey alone
+8. **Unicode-normalized:** Brainkeys are NFC-normalized before UTF-8 encoding, so NFC and NFD forms of the same phrase derive identical keys on every device
 
 ## Acceptance Criteria
 
@@ -110,6 +128,7 @@ kek = HKDF-SHA384(ikm=argon2_output, salt="", info="BTS-PQ-WALLET-KEK/v1", L=32)
 - Different roles (owner, active, memo) derive different keys from the same brainkey.
 - Same brainkey + chain_id + account_index but different role produces different keys.
 - Chain separation: same brainkey on different chains (different chain_id) derives different keys.
+- Unicode normalization: NFC and NFD forms of an equivalent brainkey derive identical seeds in C++, JS, and Python.
 - Brainkey with 16 words and account_index=0, role=owner produces the published golden vectors in build/fixtures/.
 - `extra_entropy` parameter, when supplied, changes the derived keys (independent entropy path).
 - All four repos pass cross-repo KDF vector verification via the x/interop-matrix CI job.
