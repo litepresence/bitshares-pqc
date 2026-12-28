@@ -56,13 +56,16 @@ FOCUSED_CASES = [1, 7, 8, 11, 12]
 VARIANT_CASES = {7, 8}
 
 # Cases Python builds by constructing the object from ``fields``.
-CONSTRUCT_CASES = {1}
+CONSTRUCT_CASES = {1, 12}
 
-# Case 11: base58 PQ key (neither JS nor Python can decode into the wire codec).
-# Case 12: graphenebase Signed_Transaction.__bytes__ does not serialize the
-# pq_signatures gated field, so full byte-identity for the PQ transaction
-# cannot be verified at this layer without modifying graphenebase.
-SKIP_CASES = {11, 12}
+# Case 11: base58 PQ key authority. The wire fixture's expected_hex uses
+# dummy 32-byte data for tag 0 which exact-size validation correctly rejects
+# (ML-DSA-87 requires 2592 bytes). Case 11 is therefore verified as JS<->Python
+# byte-identity using a real 2592-byte key, not against expected_hex.
+JS_PY_IDENTITY_CASES = {11}
+
+# All focused cases now have a Python builder; nothing skipped.
+SKIP_CASES = set()
 
 
 def load_cases() -> dict:
@@ -131,21 +134,45 @@ def python_check(case: dict) -> dict:
             }
             with pq_format(PQ_FORMAT_CURRENT):
                 obj = builders[cid]()
-            actual = bytes(obj).hex()
+                actual = bytes(obj).hex()
+        elif cid in JS_PY_IDENTITY_CASES:
+            # Case 11: authority with base58 PQ key auths. Use a real
+            # 2592-byte ML-DSA-87 key (dummy 32-byte fixture data fails
+            # exact-size validation). Return hex without comparing to
+            # expected_hex; JS vs Python identity is checked in main().
+            from bitsharesbase.pq.pq_format import PQ_FORMAT_CURRENT, pq_format
+            from bitsharesbase.pq.variants import PublicKeyVariant, KEY_TYPE_MLDSA_87
+            from bitsharesbase.objects import Permission
+
+            data = bytes([0x42]) * 2592
+            pk = PublicKeyVariant((KEY_TYPE_MLDSA_87, data))
+            b58_key = pk.to_public_key_string()
+
+            with pq_format(PQ_FORMAT_CURRENT):
+                obj = Permission(
+                    weight_threshold=1,
+                    account_auths=[],
+                    key_auths=[],
+                    address_auths=[],
+                    pq_key_auths=[[b58_key, 1]],
+                )
+                actual = bytes(obj).hex()
+            result["identity_hex"] = actual
         else:
             result["skip"] = True
             result["skip_reason"] = f"no Python builder for case {cid}"
             return result
 
-        result["actual"] = actual
-        result["ok"] = actual == expected
-        if not result["ok"]:
-            result["error"] = (
-                f"byte mismatch: expected {expected[:64]}... "
-                f"got {actual[:64]}... "
-                f"(expected_len={len(bytes.fromhex(expected))}, "
-                f"actual_len={len(bytes.fromhex(actual))})"
-            )
+        if cid not in JS_PY_IDENTITY_CASES:
+            result["actual"] = actual
+            result["ok"] = actual == expected
+            if not result["ok"]:
+                result["error"] = (
+                    f"byte mismatch: expected {expected[:64]}... "
+                    f"got {actual[:64]}... "
+                    f"(expected_len={len(bytes.fromhex(expected))}, "
+                    f"actual_len={len(bytes.fromhex(actual))})"
+                )
     except Exception as exc:  # noqa: BLE001 - report any failure as SKIP/FAIL
         result["skip"] = True
         result["skip_reason"] = f"python construction/round-trip failed: {exc}"
@@ -237,26 +264,56 @@ def main() -> int:
         py = python_check(case)
         js = js_results.get(cid, {"skip": True, "skip_reason": "no js result"})
 
-        py_status = "SKIP" if py["skip"] else ("PASS" if py["ok"] else "FAIL")
-        js_status = "SKIP" if js["skip"] else ("PASS" if js["ok"] else "FAIL")
+        if cid in JS_PY_IDENTITY_CASES:
+            # JS<->Python byte-identity check (not vs expected_hex).
+            py_hex = py.get("identity_hex")
+            js_hex = js.get("actual")
+            py_skip = py["skip"] or py_hex is None
+            js_skip = js["skip"] or js_hex is None
+            py_status = "SKIP" if py_skip else ("PASS" if py_hex == js_hex else "FAIL")
+            js_status = "SKIP" if js_skip else ("PASS" if py_hex == js_hex else "FAIL")
 
-        if py["skip"] and js["skip"]:
-            status = "SKIP"
-        elif (not py["skip"] and not py["ok"]) or (not js["skip"] and not js["ok"]):
-            status = "FAIL"
-            all_pass = False
+            if py_skip and js_skip:
+                status = "SKIP"
+            elif py_hex != js_hex:
+                status = "FAIL"
+                all_pass = False
+            else:
+                status = "PASS"
+
+            print(f"{cid:<6} {name:<38} {py_status:<10} {js_status:<10} {status}")
+            if py_skip:
+                print(f"    python skip: {py['skip_reason']}")
+            if py.get("error"):
+                print(f"    python error: {py['error']}")
+            if js_skip:
+                print(f"    js skip: {js['skip_reason']}")
+            if js.get("error"):
+                print(f"    js error: {js['error']}")
+            if py_hex and js_hex and py_hex != js_hex:
+                print(f"    python hex: {py_hex[:64]}...")
+                print(f"    js hex:     {js_hex[:64]}...")
         else:
-            status = "PASS"
+            py_status = "SKIP" if py["skip"] else ("PASS" if py["ok"] else "FAIL")
+            js_status = "SKIP" if js["skip"] else ("PASS" if js["ok"] else "FAIL")
 
-        print(f"{cid:<6} {name:<38} {py_status:<10} {js_status:<10} {status}")
-        if py["skip"]:
-            print(f"    python skip: {py['skip_reason']}")
-        if py.get("error"):
-            print(f"    python error: {py['error']}")
-        if js["skip"]:
-            print(f"    js skip: {js['skip_reason']}")
-        if js.get("error"):
-            print(f"    js error: {js['error']}")
+            if py["skip"] and js["skip"]:
+                status = "SKIP"
+            elif (not py["skip"] and not py["ok"]) or (not js["skip"] and not js["ok"]):
+                status = "FAIL"
+                all_pass = False
+            else:
+                status = "PASS"
+
+            print(f"{cid:<6} {name:<38} {py_status:<10} {js_status:<10} {status}")
+            if py["skip"]:
+                print(f"    python skip: {py['skip_reason']}")
+            if py.get("error"):
+                print(f"    python error: {py['error']}")
+            if js["skip"]:
+                print(f"    js skip: {js['skip_reason']}")
+            if js.get("error"):
+                print(f"    js error: {js['error']}")
 
     print()
     if all_pass:

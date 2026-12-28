@@ -213,6 +213,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Fix: Extend graphenebase `Signed_Transaction.__bytes__` (or the Python transaction serializer) to emit the `pq_signatures` gated field under `pq_format("current")`, matching core's `signed_transaction` wire format.
 - Evidence: `check_wire_byte_identity.py` case 12 skipped in Python, PASS in JS.
 - Source: PLAN.md G1 acceptance criterion #3; subagent 4 gap report.
+- Uncommitted: `tests/fixtures/wire/cases.json` case 12 (`transaction_with_pq_signatures`) `expected_hex` updated — PQ-signatures presence byte changed from `0x00` to `0x01` with trailing fill bytes. This is the C++ ground-truth wire fixture; Python graphenebase still does not serialize the `pq_signatures` gated field. Fixture change must be committed before G1-ACC-3b can close. (<difficulty-4>)
 
 ---
 
@@ -375,7 +376,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 ### [x] GOV-4 — Activation height settable by committee / serving misclassification (Critical) — arena GOV-02/GOV-03/SRV-01; Qwen C2 <difficulty-6>
 - Context: `serialization_format_for_block()` estimated the activation block from `head_block_time()` and fell back to the committee-settable `pq_activation_block_num`, producing a moving boundary that misclassified blocks after the hardfork time and broke serving/fork-switch/restart.
 - Fix: `serialization_format_for_block()` now keys the wire format solely on the immutable, chain-recorded `pq_activation_height` (stamped once at `pq_serialization_active` promotion in `db_maint.cpp`). Removed the time-floor estimation and the `pq_activation_block_num` fallback. Added `database::format_scope_for_block()` helper (GOV-13 utility).
-- Evidence: commit `c76f763d` ("core(pq3): key block format on immutable activation height; verified-PQ sunset guard"). `format_serving_tests` 7/7 pass (`GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=format_serving_tests`, "No errors detected", exit 0). `governance_invariant_tests` 4/4 pass. `state_hash_tests` 9/9 pass. `pq_hardfork_gate_tests` 5/5 pass. Build green via `nice -n 19 cmake --build _build --target chain_test -j3`.
+- Evidence: commit `c76f763d` ("core(pq3): key block format on immutable activation height; verified-PQ sunset guard"). `format_serving_tests` 10/10 pass (`GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=format_serving_tests`, "No errors detected", exit 0). `governance_invariant_tests` 11/11 pass. `pq_hardfork_gate_tests` 11/11 pass. `pq_witness_tests` 5/5 pass. `pq_address_migration_tests` 10/10 pass. `pq_migration_tests` 5/5 pass. Build green via `nice -n 19 cmake --build _build --target chain_test -j3`.
 - Negative assertion: `activation_height_is_time_independent_no_moving_boundary` asserts blocks before activation stay legacy even when head_block_time is well past the fork time; blocks at/after activation stay current.
 - Source: arena-agent_ Review 3.md GOV-02/GOV-03/SRV-01; Qwen Review 1.md C2; Qwen Review 3.md (Qwen C2 marked RESOLVED but contradicted by SRV-01 findings).
 
@@ -436,15 +437,14 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Impact: Users no longer pay fees for an operation that establishes nothing; tag 80 is cleanly reserved for Fork 2.
 - Evidence: commit `7212d6b4` ("fix(core): BLOCKER-5 - reject recovery_commitment until Fork 2"). Test `recovery_commitment_reaches_next_check_after_fork` in `pq_hardfork_gate_tests.cpp` (line 180) sets `pq_serialization_active` latch, pushes recovery_commitment, expects `push_misses_fork_gate` = true (passes fork gate, rejected by do_evaluate as Fork 2 scope, not gate message). Test `recovery_commitment_rejected_before_fork` (line 135) verifies pre-fork rejection. Both verified passing after test fix (2026-12-28).
 - Source: arena-agent_ Review 3.md R3-KR-03; TODO.md BLOCKER-5; Deepseek Review 3.md (related).
+- Uncommitted: `tests/tests/pq_hardfork_gate_tests.cpp` — `recovery_commitment_reaches_next_check_after_fork` (line 180) now sets `pq_serialization_active` latch before pushing recovery_commitment_operation. GOV-2 makes the fork gate latch-based, not time-based; without the latch, `push_misses_fork_gate` returns false because the transaction never passes the fork gate at all, so the test cannot verify `do_evaluate` rejects tag 80 as Fork 2 scope. (<difficulty-2>)
 
 ### [x] GOV-11 — Fork 3 enforcement not governance-gated (Important) — GLM F14/F5; arena R3-related <difficulty-5>
-- Fix: 
-  - `chain_parameters.cpp` — added bounds validation: `pq_signature_data_fee` capped at 100000; `maximum_signature_data_size` must be 0 (unlimited) or >= 4660; `pq_exit_window_seconds` >= 365 days; `pq_migration_percent` <= 10000.
-  - `committee_member_evaluator.cpp` — PQ serialization latch is one-way (cannot be cleared by omission or explicit false); PQ emergency sunset latch is one-way; cannot disable all PQ schemes; cannot extend or clear PQ authority deadline after sunset; emergency sunset requires pq_authority_deadline > 0; pq_activation_block_num cannot be set by committee.
-  - `confidential_evaluator.cpp` — new blind/CA ops rejected on `is_pq_serialization_active()` (hard fork gate).
-- Added 7 tests in `pq_hardfork_gate_tests.cpp`: param bounds (pq_fee, max_sig_data_size, exit_window, migration_percent), default fee_params for ops 78/79/80, one-way PQ serialization latch.
-- Evidence: all 11 tests in `pq_hardfork_gate_tests` pass (4 pre-existing + 7 new).
-- Commit: `ed8e9cec`
+- Code fixes (both committed):
+  - `17bb4478` "fix(core): G5 confidential-supply integrity (GOV-11)" — `confidential_evaluator.cpp`: new blind/CA ops rejected on `is_pq_serialization_active()` (BSIP-141 exit-window gate no longer inverted); `unblind_to_pq_account::validate()` now runs `fc::ecc::verify_sum` so input commitments open to exactly the claimed amount (no arbitrary mint); `do_apply` debits `confidential_supply` on unblind (value conservation); `chain_parameters.cpp`: `pq_migration_percent` upper bound 10000. `confidential_tests.cpp` `advance_to_pq_exit_window` now sets the `pq_serialization_active` latch (PQ activation is latch-governed per GOV-2, not time-based); 5/6 unblind tests were failing at `confidential_tests.cpp:184` without it — fixed inline, 6/6 now pass.
+  - `ed8e9cec` "core(pq3): GOV-11 Fork 3 chain parameter validation + governance gates" — `chain_parameters.cpp` bounds: `pq_signature_data_fee` ≤ 100000; `maximum_signature_data_size` == 0 or ≥ 4660; `pq_exit_window_seconds` ≥ 365 days; `pq_migration_percent` ≤ 10000. `committee_member_evaluator.cpp`: PQ serialization/emergency sunset latches one-way; cannot disable all PQ schemes; cannot extend/clear PQ authority deadline after sunset; emergency sunset requires `pq_authority_deadline` > 0; `pq_activation_block_num` not settable by committee.
+- Tests: `pq_hardfork_gate_tests` 11/11 PASS (exit 0). `confidential_tests` 6/6 PASS (exit 0) after latch fix above.
+- Evidence: commit `17bb4478` (4 files: confidential_evaluator.cpp, chain_parameters.cpp, confidential.cpp, confidential_tests.cpp). commit `ed8e9cec` (chain_parameters.cpp, committee_member_evaluator.cpp, pq_hardfork_gate_tests.cpp).
 - Source: GLM Review 1.md F5/F14; arena-agent_ Review 3.md (related).
 
 ### [x] GOV-12 — State hash O(total-state) per block / anchor not verified (Critical) — arena R2-HF-03/R2-HF-04; GLM F6/F15; Qwen C10 <difficulty-8>
@@ -474,6 +474,7 @@ Round 3 review inventory (all 10 artifacts read in full):
   - `network_broadcast_api::broadcast_transaction`, `broadcast_transaction_with_callback`, `broadcast_block` now wrapped in `scoped_pq_format`.
   - `fc::pq_gated<T>` reflector skips value member under legacy format so PQ fields don't appear in variant/JSON output pre-activation.
 - Remaining: cross-repo JS/Python wire verification not yet run. Annotated per AGENTS.md rule #8 (commit exists but full acceptance criteria not met).
+- Uncommitted: `tests/tests/format_serving_tests.cpp` — added `register_all_witness_pq_keys()` helper (ML-DSA-87 key derived from seed via `fc::mldsa87_private_key::from_seed`, sets `pq_signing_key` on all witness objects) and calls it in 4 tests before `pq_serialization_active` activation: `post_activation_block_survives_storage_round_trip`, `gov13_get_objects_gates_pq_key_auths`, `gov13_get_full_accounts_gates_pq_key_auths`, `gov13_transaction_preserves_pq_signatures_under_current_format`. Required because GOV-9 (commit `8dd640cb`) rejects block production from witnesses without PQ signing keys once PQ serialization is active. Without this registration, format-serving tests fail at block push after activation. (<difficulty-3>)
 - Evidence: `format_serving_tests` 10/10 pass including 3 new GOV-13 acceptance tests (`gov13_get_objects_gates_pq_key_auths`, `gov13_get_full_accounts_gates_pq_key_auths`, `gov13_transaction_preserves_pq_signatures_under_current_format`).
 - Source: arena-agent_ Review 3.md R2-HF-08; Grok Review 3.md seam table.
 

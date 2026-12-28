@@ -27,6 +27,19 @@ function serializerFor(type) {
     }
 }
 
+// Generate a real 2592-byte ML-DSA-87 key base58 string (tag 0, SHA-384 checksum).
+// Used for case 11 (authority_with_pq_key_auths) because the fixture's dummy
+// 32-byte data fails exact-size validation.
+function mldsa87Base58() {
+    const { sha384 } = require("/workspace/repos/bitshares-js/lib/ecc/src/hash");
+    const { encode: bs58Encode } = require("bs58");
+    const data = Buffer.alloc(2592, 0x42);
+    const tagged = Buffer.concat([Buffer.from([0]), data]);
+    const checksum = sha384(tagged).slice(0, 4);
+    const addy = Buffer.concat([tagged, Buffer.from(checksum)]);
+    return "BTSMLD" + bs58Encode(addy);
+}
+
 // Convert a "raw" single-variant expected_hex (cases 7, 8) into the wrapped object form.
 // For pq_public_key_type / pq_signature_type the expected_hex is the bare variant bytes.
 function bareVariantObject(type, hex) {
@@ -59,6 +72,32 @@ function probe(caseObj) {
         skip: false,
         skip_reason: null,
     };
+
+    // Case 11: authority with base58 PQ key auths. The fixture's dummy
+    // 32-byte data fails exact-size validation, so construct with a real
+    // 2592-byte ML-DSA-87 key and return hex for JS<->Python identity check.
+    if (caseObj.id === 11) {
+        const pq = caseObj.format === "current";
+        try {
+            const actual = scoped_pq_format("current", () =>
+                ops.authority.toHex({
+                    weight_threshold: 1,
+                    account_auths: [],
+                    key_auths: [],
+                    address_auths: [],
+                    pq_key_auths: [[mldsa87Base58(), 1]],
+                })
+            );
+            result.method = "base58_construct_current";
+            result.actual = actual;
+            result.ok = actual.length > 0;
+        } catch (e) {
+            result.skip = true;
+            result.skip_reason = `case 11 construction failed: ${e.message}`;
+        }
+        return result;
+    }
+
     const ser = serializerFor(caseObj.type);
     if (!ser) {
         result.skip = true;

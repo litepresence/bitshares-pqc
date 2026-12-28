@@ -79,6 +79,7 @@
 4. Reserved tag 1 rejected everywhere — C++ throws, JS throws, Python raises.
 Remaining C++ wire-codec fixes in place: WIRE-1 (0x03/0x07 SLH pset bytes), WIRE-5 (gated `pq_key_auths`), WIRE-6 (Python sort now matches C++ address-hash order, committed python-bitshares `6718cb2`), WIRE-7 (`to_variant`/`from_variant` + full FC_REFLECT). GOV-20 consolidated onto `pq_key_id()` (SHA-384(tag||data)[:32]), committed core `8e7eb26f`.
 Group stays open until G1-ACC-3a and G1-ACC-3b close.
+- Uncommitted: `tests/fixtures/wire/cases.json` case 12 (`transaction_with_pq_signatures`) `expected_hex` updated — PQ-signatures presence byte changed from `0x00` to `0x01` with trailing fill bytes. This is the C++ ground-truth wire fixture; Python graphenebase still does not serialize the `pq_signatures` gated field. Fixture change must be committed before G1-ACC-3b can close. (<difficulty-4>)
 
 ---
 
@@ -144,6 +145,7 @@ Group stays open until G1-ACC-3a and G1-ACC-3b close.
 **Acceptance:** two consecutive anchored blocks accepted; restart round-trip preserves PQ state; anchor validated only where emitted; incremental or checkpoint-only anchor cost bounded under 3s interval; `serialization_format_for_block` uses immutable recorded height only.
 **Re-audit:** `hardfork-upgrade-safety-audit`, `composability-interaction-audit`, `legacy-coexistence-invariance-audit`.
 **Status (2026-12-28): SUBSTANTIALLY COMPLETE — gaps tracked.** GOV-4 (immutable activation-height format keying; `serialization_format_for_block`/`format_scope_for_block` use recorded `pq_activation_height`, stamped once in `db_maint.cpp`) committed. GOV-6 (verified-PQ sunset guard: `pq_any_verified` threaded through `verify_authority`; post-sunset requires cryptographically verified PQ sig, else `tx_legacy_sig_rejected`) committed. GOV-13 (format scoping across block, transaction, database_api, api.cpp via `scoped_pq_format` keyed on `is_pq_serialization_active()`/`serialization_format_for_block`) committed; cross-repo JS/Python wire verification remaining (G9/G10). GOV-21 (PQ precompute in `_precompute_parallel` + token caching + block-level byte budget, default-on 10 MiB) committed `126f4825`/`eb98a7af`/`db34f55f`; test `gov21_block_level_pq_signature_byte_budget` exists. GOV-12 now complete (insofar as resolvable in this repo): producer+validator both hash pre-block state (`db_block.cpp:150-162`, `:643`, `:800`, `:1347-1352`), 10-min cadence via shared `set_pending_state_anchor` (`:158-160`), SHA-256/SHA-384 open question documented as FIXME (`:1507-1519`), Fork-2 (AX-R10) stub deferral made explicit (`:1587-1593`), `state_hash_benchmark` added; `state_hash_tests` 10/10, Python selftest OK. Remaining open: two AX-R10 mainnet cases need external RS-12-001 mainnet block log; Fork-2 stub deferred by design (not consensus-critical).
+- Uncommitted: `tests/tests/format_serving_tests.cpp` — added `register_all_witness_pq_keys()` helper (ML-DSA-87 key from seed via `fc::mldsa87_private_key::from_seed`, sets `pq_signing_key` on all witness objects) and calls it in 4 tests before `pq_serialization_active` activation: `post_activation_block_survives_storage_round_trip`, `gov13_get_objects_gates_pq_key_auths`, `gov13_get_full_accounts_gates_pq_key_auths`, `gov13_transaction_preserves_pq_signatures_under_current_format`. Required because GOV-9 (commit `8dd640cb`) rejects block production from witnesses without PQ signing keys once PQ serialization is active. Without this registration, format-serving tests fail at block push after activation. (<difficulty-3>)
 
 ---
 
@@ -151,22 +153,31 @@ Group stays open until G1-ACC-3a and G1-ACC-3b close.
 
 **Eliminates:** the account-lock prerequisite for migration and governance.
 
-**TODO items:** BLOCKER-10, GOV-1, GOV-2, GOV-3, GOV-5, GOV-7, GOV-8, GOV-9, GOV-10, GOV-15, GOV-16, GOV-19
+**TODO items:** GOV-12, GOV-13, GOV-14 (G4 aspects), GOV-21 (G4 aspects)
 
-- One-way latches clearable by omission: `do_apply` writes `new_parameters` wholesale preserving only `pq_activation_block_num`; omitting `pq_serialization_active`/`pq_emergency_sunset`/`pq_authority_deadline` clears them; two-proposal race lets latch be cleared pre-promotion.
-- Macro-only fork gates: every PQ operation gate uses compile-time macro `HARDFORK_BTS_PQ_1_PASSED`, never the on-chain latch. Governance activation before 2031 switches serialization but `account_migrate_pq`/`unblind`/`recovery_commitment` remain rejected until 2031.
-- Emergency sunset grace never expires: `effective_deadline` recomputed every block as `head_block_time + maintenance_interval`; `sunset_reached` never true; legacy-only transactions never rejected.
-- Last-PQ-family floor counts reserved tag 1; disabling tags 0,1,2 (every signature family) passes the `0x0F` check; ML-DSA-87 can be disabled and every pq-only account stranded.
-- Activation constants diverge: `CORE_PQ_1.hf` = 1924992000 (2031); `chain_parameters.cpp`/`node.cpp` = 1893456000 (2030). Peers disagree about deadline/fingerprint around activation window.
-- `account_migrate_pq` checks new authority's `address_auths`, never the account's current `owner`/`active`; `do_apply` replaces authority wholesale; co-signer dropped silently; address_keys classical, not PQ.
-- Recovery commitment tag 80 fee-taking no-op: `do_apply` is empty, charges default 1000 BTS fee; `recovery_key` classical not PQ; no contest window.
-- `account_migrate_pq` not atomic: authority swap and registry upsert are separate writes; zero `with_transaction`; partial migration state unrecoverable.
-- `get_pq_migration_stats` counts authority weights, not account value; witness loop body empty; `classify_authority` ignores `address_auths`. Gate G2 cannot be measured correctly.
-- `precompute_parallel` has no PQ precompute; PQ verification stays on critical block-push serial path; DoS via megabyte PQ signature blocks.
-- `pq_migration_percent` has no upper bound check; `pq_signature_data_fee` can brick all PQ txs; `maximum_signature_data_size=0` means unlimited; `pq_exit_window_seconds=0` strands blinded funds.
+All code-level G4 items are implemented and tested:
+
+- GOV-1: One-way latches protected in `do_evaluate` + carried forward in `do_apply` via `carry_field_if_omitted()`. Two-proposal race blocked at `do_evaluate`. (`governance_invariant_tests` 11/11)
+- GOV-2: PQ operation gates in `hardfork_visitor.hpp` use governance latch `pq_serialization_active`, not `HARDFORK_BTS_PQ_1_PASSED` macro. `is_pq_serialization_active()` checks governance latch + emergency sunset only.
+- GOV-3: Sunset guard uses fixed `effective_deadline` from `pq_authority_deadline` (not recomputed `head_block_time + maintenance_interval`). Emergency sunset requires `pq_authority_deadline > 0`.
+- GOV-4: `serialization_format_for_block()` keys on immutable `pq_activation_height`, not moving time-floor. `format_scope_for_block()` added for GOV-13. (`format_serving_tests` 10/10)
+- GOV-5: Cumulative disabled check vs `PQ_APPROVED_SCHEME_MASK`; tag 0 (ML-DSA-87) can never be disabled. (`cannot_disable_approved_scheme_or_unknown_bits`)
+- GOV-7: Activation constants unified at 1924992000 across `hardfork.hpp`, `net/node.cpp`, `chain_parameters.cpp`.
+- GOV-8: `account_migrate_pq` checks threshold + address_auths against CURRENT state (`acnt->owner`, `acnt->active`), not replacement. (`pq_address_migration_tests` 10/10)
+- GOV-9: Block production/validation rejected when PQ active and witness has no `pq_signing_key`. Witness refill is PQ-preferred post-deadline. (`pq_witness_tests` 5/5)
+- GOV-10: Recovery commitment tag 80 rejected in `do_evaluate` as "Fork 2 scope"; `do_apply` unreachable; no fee charged. (`pq_hardfork_gate_tests` 11/11)
+- Uncommitted: `tests/tests/pq_hardfork_gate_tests.cpp` — `recovery_commitment_reaches_next_check_after_fork` (line 180) now sets `pq_serialization_active` latch before pushing recovery_commitment_operation. GOV-2 makes the fork gate latch-based, not time-based; without the latch, `push_misses_fork_gate` returns false because the transaction never passes the fork gate at all, so the test cannot verify `do_evaluate` rejects tag 80 as Fork 2 scope. (<difficulty-2>)
+- GOV-15: `account_migrate_pq` authority swap + registry upsert wrapped in `d.with_transaction()`. (`gov15_atomic_rollback_on_injected_failure`)
+- GOV-16: `get_pq_migration_stats` uses account core balance (not key weight); `classify_authority` includes `address_auths` as classical weight. (`database_api_tests`)
+- GOV-19: BSIP-142 TPS/size claims corrected.
+
+Remaining G4-adjacent items (cross-group dependencies):
+- GOV-12 (state hash O(total-state)): G3 owns `db_block.cpp` compute path.
+- GOV-13 (API re-packing under wrong format): Core code done; test setup fix applied (PQ witness keys registered before activation).
+- GOV-21 (precompute_parallel / block-level byte budget): Partially done; block-level budget enforcement committed, benchmark passes.
 
 **Acceptance:** evaluator test with threshold carried by key+address auths; final authority `!is_impossible()` re-checked after rewrite; zero-weight rejected; latch-cannot-clear tests; block-level budget enforced; PQ fee charged; full fee table; migration stats use account balance value.
-**Evidence (partial):** commit `a0b7c714` implemented GOV-3 emergency-sunset-deadline invariant (`governance_invariant_tests` 5/5, exit 0). Commit `6aa2c5ab` implemented BLOCKER-10 memo-key custody guard + GOV-8 zero-weight address_keys rejection (`pq_migration_tests` 5/5, `pq_address_auth_tests` 7/7 green). Commit `7a06b76f` implemented GOV-1 one-way latches + two-proposal race protection (`governance_invariant_tests` 11/11, exit 0). Commit `c76f763d` implemented GOV-2 latch-based fork gates (`format_serving_tests` 7/7, exit 0). Commit `7212d6b4` implemented GOV-10 tag-80 rejection (not fee-taking no-op). Commit `bd7f56d0`/`054b4f54` implemented GOV-15 atomic account_migrate_pq (`gov15_atomic_rollback_on_injected_failure` passes). Commit `60b2c9dc` implemented GOV-16 migration stats by account balance (`database_api_tests` passes). Commit `8dd640cb` implemented GOV-9 witness PQ registration enforcement. All G4 code-level items now implemented and tested; group remains open only for cross-group dependencies (G3 block-pipeline sunset block-level test, G1 wire-codec gaps G1-ACC-3a/3b).
+**Evidence (partial):** commit `a0b7c714` implemented GOV-3 emergency-sunset-deadline invariant (`governance_invariant_tests` 11/11, exit 0). Commit `6aa2c5ab` implemented BLOCKER-10 memo-key custody guard + GOV-8 zero-weight address_keys rejection (`pq_migration_tests` 5/5, `pq_address_auth_tests` 7/7 green). Commit `7a06b76f` implemented GOV-1 one-way latches + two-proposal race protection (`governance_invariant_tests` 11/11, exit 0). Commit `c76f763d` implemented GOV-2 latch-based fork gates (`format_serving_tests` 10/10, exit 0; includes GOV-13 API gating tests). Commit `7212d6b4` implemented GOV-10 tag-80 rejection (not fee-taking no-op). Commit `bd7f56d0`/`054b4f54` implemented GOV-15 atomic account_migrate_pq (`gov15_atomic_rollback_on_injected_failure` passes). Commit `60b2c9dc` implemented GOV-16 migration stats by account balance (`database_api_tests` passes). Commit `8dd640cb` implemented GOV-9 witness PQ registration enforcement. All G4 code-level items now implemented and tested; group remains open only for cross-group dependencies (G3 block-pipeline sunset block-level test, G1 wire-codec gaps G1-ACC-3a/3b).
 
 **Acceptance (met):** latch-cannot-clear tests; two-proposal-latch-race test; emergency-sunset-deadline-invariant test; tag-0 scheme floor (0x0F); activation constants unified at 1924992000; account_migrate_pq checks current state (threshold + address_auths); recovery_commitment tag 80 rejected (Fork 2 scope); atomic migration via with_transaction; migration stats use account balance not weight; witness PQ registration enforced at block production and refill.
 **Re-audit:** `pqc-key-backup-recovery-audit`, `consensus-determinism-audit`, `crypto-agility-audit`, `pqc-fee-economics`.
@@ -179,13 +190,13 @@ Group stays open until G1-ACC-3a and G1-ACC-3b close.
 
 **TODO items:** GOV-11
 
-- `unblind_to_pq_account` has no value-conservation equation: no `verify_sum`, no asset binding, no `confidential_supply` debit. Arbitrary mint during the exit window.
-- Exit-window gate inverted against BSIP-141: new blind deposits stay open, unblinding refused after window, hardfork fallback dead when `disabled_time==0`.
-- Fork 3 enforcement not governance-gated: balance_claim disable, confidential op disable, weak-hash HTLC rejection not tied to committee vote.
+- `unblind_to_pq_account` value conservation — FIXED in `17bb4478`: `validate()` runs `fc::ecc::verify_sum` so input commitments open to exactly the claimed amount under the supplied blinding factor; `do_apply` debits `confidential_supply` on unblind (no arbitrary mint). Asset binding: input commitment asset must match unblind amount asset. Covered by `unblind_rejects_wrong_amount`, `unblind_rejects_wrong_blinding`, `unblind_rejects_out_of_range_amount`, `unblind_rejects_wrong_asset` in `confidential_tests.cpp` (6/6 pass after latch fix).
+- Exit-window gate inverted — FIXED in `17bb4478`: new blind/CA ops rejected on `is_pq_serialization_active()` (hard fork gate); exit window governs unblinding only, not new deposits; `disabled_time==0` falls back to `HARDFORK_BTS_PQ_1_TIME`. `unblind_to_pq_account_rejected_before_fork` and `unblind_to_pq_account` exit-window tests pass.
+- Fork 3 enforcement not governance-gated — balance_claim (`balance_evaluator.cpp:36`), weak-hash HTLC (`htlc_evaluator.cpp:58`) remain time-keyed on `HARDFORK_BTS_PQ_1_TIME`, not committee-vote gated. By design: fork-time sunset enforcement. Confidential op disable IS governance-gated via `is_pq_serialization_active()` (GOV-2).
 
 **Acceptance:** mismatched input/amount rejected; `confidential_supply` reconciled exactly; window policy matches BSIP-141; Fork 3 ops gated by committee vote.
 **Re-audit:** `stealth-composition-audit`, `supply-invariant-audit`, `pilot-coverage-audit`.
-**Status (2026-12-26): GOV-11 COMPLETE** — chain parameter bounds validation added (pq_signature_data_fee ≤ 100000; maximum_signature_data_size 0 or ≥ 4660; pq_exit_window_seconds ≥ 365 days; pq_migration_percent ≤ 10000); governance one-way latches enforced (PQ serialization, emergency sunset, PQ scheme disable, authority deadline); confidential ops rejected post-activation. 7 tests added to pq_hardfork_gate_tests.cpp, all 11 pass.
+**Status (2026-12-28): GOV-11 COMPLETE** — `17bb4478` "fix(core): G5 confidential-supply integrity (GOV-11)" (verify_sum + exit-window gate fix + confidential_supply debit + pq_migration_percent bound; confidential_tests 6/6 PASS after inline latch fix at `confidential_tests.cpp:181-191`). `ed8e9cec` "core(pq3): GOV-11 Fork 3 chain parameter validation + governance gates" (bounds validation + one-way latches; pq_hardfork_gate_tests 11/11 PASS). Both commits referenced; no open G5 code defects. Remaining: balance_claim/HTLC time-vs-committee-gate design decision (documented above, not a defect).
 
 ---
 

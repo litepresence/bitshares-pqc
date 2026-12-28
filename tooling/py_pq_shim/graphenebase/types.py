@@ -92,7 +92,18 @@ class Int64(int):
 
 
 class Map(dict):
-    """Minimal map type."""
+    """Minimal map type with bytes serialization matching graphenebase.types.Map."""
+
+    def __init__(self, data):
+        dict.__init__(self)
+        self.data = data
+
+    def __bytes__(self):
+        b = b""
+        b += varint(len(self.data))
+        for e in self.data:
+            b += bytes(e[0]) + bytes(e[1])
+        return b
 
 
 class ObjectId:
@@ -159,9 +170,15 @@ class Uint8(int):
 class Uint16(int):
     """Minimal 16-bit unsigned integer type."""
 
+    def __bytes__(self):
+        return struct.pack("<H", int(self))
+
 
 class Uint32(int):
     """Minimal 32-bit unsigned integer type."""
+
+    def __bytes__(self):
+        return struct.pack("<I", int(self))
 
 
 class Uint64(int):

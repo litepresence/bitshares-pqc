@@ -8,6 +8,7 @@ the build environment; it is NOT a replacement for production code.
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from typing import Any
 
 
@@ -16,6 +17,9 @@ class GrapheneObject:
 
     Accepts *args and **kwargs and stores them as attributes for basic
     attribute access. Supports equality comparison based on __dict__.
+
+    If the first positional argument is an OrderedDict (or dict), it is
+    stored as ``self.data`` and serialized field-by-field in __bytes__.
     """
 
     def __init__(self, *args, **kwargs):
@@ -23,6 +27,10 @@ class GrapheneObject:
         self._kwargs = kwargs
         for key, value in kwargs.items():
             setattr(self, key, value)
+        # If an OrderedDict/dict is passed as the first positional arg,
+        # store it as self.data for field-by-field serialization.
+        if args and isinstance(args[0], (OrderedDict, dict)):
+            self.data = OrderedDict(args[0])
 
     def __eq__(self, other):
         if not isinstance(other, GrapheneObject):
@@ -36,7 +44,13 @@ class GrapheneObject:
         )
 
     def __bytes__(self):
-        """Minimal bytes serialization: encode _kwargs values as bytes."""
+        """Serialize self.data fields field-by-field, matching graphene wire format."""
+        if hasattr(self, "data") and self.data is not None:
+            result = bytearray()
+            for key, value in self.data.items():
+                result.extend(bytes(value))
+            return bytes(result)
+        # Fallback to kwargs-based serialization
         result = bytearray()
         for key, value in self._kwargs.items():
             if isinstance(value, bytes):
