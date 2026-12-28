@@ -1,6 +1,6 @@
 # BTS-PQ-1 Security Target
 
-This document enumerates the seven non-guarantees declared in BTS-PQ-1 Base Specification §4.15 (A3 Repair Specification §4.15).
+This document enumerates eight non-guarantees: the seven declared in BTS-PQ-1 Base Specification §4.15 (A3 Repair Specification §4.15), plus Phase 1 stall risk in §8.
 Each item states a property the protocol does **not** promise. Implementers and auditors must not assume these properties hold.
 
 ---
