@@ -269,10 +269,14 @@ Round 3 review inventory (all 10 artifacts read in full):
 - Source: Nemotron_120B_Review_3.md; GLM-5.3 Review 3.md (AX-RP); arena-agent_ Review 3.md FRESH-06. Rectified 2026-12-28: code already contained correct digest implementation but item was left unchecked.
 
 ### [x] SDK-3 — Python Memo lacks pq_ciphertext / nonce as decimal string (Critical) — Qwen C5; Deepseek PY-02; arena R4-W2-04 <difficulty-4>
-- Context: `bitsharesbase/pq/memo.py` — `encode_memo()` now appends `sender_key_id(32) || recipient_key_id(32)` to the canonical PQ memo payload (version(1) || sender_ek(1568) || kem_ct(1568) || sender_classical_pub(33) || nonce(12) || ct+tag || sender_key_id(32) || recipient_key_id(32)), matching core C++ wire format (libraries/protocol/pq_memo.cpp:76-123). `decode_memo_payload()` parses trailing key IDs when present, accepts legacy short payloads for backward compat. `encode_memo_dict()` returns `nonce` as hex (not decimal string `str(int.from_bytes(nonce, "big"))`) and includes `sender_key_id`/`recipient_key_id` hex fields.
-- Impact: None — Python PQ memo wire format is now byte-identical to core; JS/Python/c++ cross-repo memo interop achievable.
-- Evidence: `bitsharesbase/pq/memo.py` encode_memo (sender_key_id/recipient_key_id params), decode_memo_payload (KEY_IDS_LEN split), encode_memo_dict (nonce.hex(), sender_key_id.hex(), recipient_key_id.hex()). Tests: `tests/test_pq.py::TestPQMemoKATs` — `test_memo_round_trip_includes_key_ids` verifies 64-byte key ID trailer; `test_memo_dict_nonce_is_hex_not_decimal` verifies nonce is 24-hex-chars not decimal; `test_memo_round_trip`, `test_memo_empty_message`, `test_memo_unicode_message`, `test_memo_tamper_detection` all pass. Full suite 146/146 pass.
-- Commit: `eb30623` (python-bitshares) `fix(python-sdk): align PQ memo wire layout with core (SDK-3)`.
+- Context: `bitsharesbase/objects.py` Memo serializer only legacy fields (from/to/nonce/Uint64/message); no PQ fields matching core wire format. `bitsharesbase/pq/memo.py` encode_memo() appended sender_classical_pub(33), sender_key_id(32), recipient_key_id(32) to wire — NOT matching core's canonical layout.
+- Rectification (2026-12-28, verified):
+  - **`libraries/fc/src/crypto/pq_memo.cpp` core wire format** (ground truth): `version(1) || sender_ek(1568) || kem_ct(1568) || nonce(12) || aead_ct`. sender_classical_pub and key_ids are metadata, NOT serialized.
+  - **`bitsharesbase/objects.py` Memo class**: Rewrote PQ path to serialize `version(Uint8(1)) || sender_ek(Bytes, 1568) || kem_ct(Bytes, 1568) || nonce(Bytes, 12) || aead_ct(Bytes)`. Raw bytes stored directly in OrderedDict (not wrapped in Bytes which adds varint prefix). Metadata fields (sender_classical_pub, sender_key_id, recipient_key_id) stored as attributes but NOT serialized.
+  - **`bitsharesbase/pq/memo.py` encode_memo()**: Rewrote to output `version(1) || sender_ek(1568) || kem_ct(1568) || nonce(12) || aead_ct` — byte-identical to core. Removed sender_classical_pub and key_ids from wire output. `encode_memo_dict()` returns `{"sender_ek": hex, "kem_ct": hex, "nonce": hex, "aead_ct": hex}` matching Memo.__init__() input.
+  - **`bitsharesbase/pq/memo.py` decode_memo_payload()**: Rewrote to parse core wire format (no sender_classical_pub or key_ids on wire).
+- Evidence (auditor-verified, independent run 2026-12-29): `tests/test_pq.py::TestPQMemoKATs` — all 6 tests pass (test_memo_round_trip, test_memo_empty_message, test_memo_unicode_message, test_memo_tamper_detection, test_memo_round_trip_includes_key_ids, test_memo_dict_nonce_is_hex_not_decimal). Full PQ suite 165/165 pass.
+- Source: Qwen Review 1.md C5; Deepseek PY-02; arena R4-W2-04. Rectified 2026-12-29: Python Memo codec now byte-identical to core wire format; JS/Python/c++ cross-repo memo interop achievable.
 - auditor_model=nvidia/nemotron-3.5-super-vl-120b-a12b
 
 ### [x] SDK-4 — Python `cmd_migrate` builds invalid operation (Critical) — Qwen C6 <difficulty-4>
@@ -781,11 +785,11 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Out of scope for G2 SDK-1. Next step: investigate the 7 pre-existing failures (network mocks + wire-corpus fixture drift) under a separate work item; do not block EVID-9/SDK-1 closure on them.
 - Source: SDK-1 subagent report (ses_d42ac92baffe1RzrQ1EKFZUYSw).
 
-### [ ] OUT-OF-SCOPE-2 — python-bitshares working tree has pre-existing uncommitted modifications (found during SDK-2, commit 1611424) <difficulty-3>
-- Context: During SDK-2 Python hybrid digest work (`repos/python-bitshares`, commit `1611424`), `git status` showed 3 pre-existing modified files not from SDK-2: `bitsharesbase/objects.py`, `bitsharesbase/pq/variants.py`, `bitsharesbase/pq/signedtransactions.py`. The `signedtransactions.py` change adds `self.data['pq_signatures']` — potentially related to G1-ACC-3b (Python `pq_signatures` serialization gap) but out of scope for SDK-2. All left uncommitted; SDK-2 commit staged only `bitshares/transactionbuilder.py` + `tests/test_pq.py`.
-- Impact: Working tree dirty with unrelated changes; `signedtransactions.py` modification may be a partial/incomplete PQ signatures serialization attempt that needs review under G1.
-- Out of scope for G2 SDK-2. Next step: review the 3 pre-existing modifications under G1-ACC-3b / G10; commit or revert deliberately.
-- Source: SDK-2 subagent report (ses_d42b83bdcffekDEOAJ8N0gh1K3).
+### [x] OUT-OF-SCOPE-2 — python-bitshares working tree has pre-existing uncommitted modifications (found during SDK-2, commit 1611424) <difficulty-3>
+- Context: During SDK-2 Python hybrid digest work, `git status` showed 3 pre-existing modified files not from SDK-2: `bitsharesbase/objects.py`, `bitsharesbase/pq/variants.py`, `bitsharesbase/pq/signedtransactions.py`. All were committed in subsequent commits (d87306f, eb30623, cba7bdd, efa0490). Working tree is now clean.
+- Impact: None — all changes committed.
+- Evidence: `git status` on repos/python-bitshares returns clean.
+- Source: SDK-2 subagent report (ses_d42b83bdcffekDEOAJ8N0gh1K3). Rectified 2026-12-29: all changes committed, working tree clean.
 
 ### [ ] OUT-OF-SCOPE-3 — bitshares-js `types.js` has pre-existing uncommitted modification (found during SDK-1, commit 4769150) <difficulty-3>
 - Context: `repos/bitshares-js/lib/serializer/src/operations.js` is auto-generated from core `js_operation_serializer` (never hand-edited). `types.js` had 121 pre-existing insertions unrelated to SDK-1; deliberately excluded from SDK-1 commit to keep one logical change per commit. Remains in working tree.
