@@ -90,6 +90,10 @@ def _convertbits(data: bytes, frombits: int, tobits: int) -> list[int]:
         while bits >= tobits:
             bits -= tobits
             out.append((acc >> bits) & ((1 << tobits) - 1))
+    if bits > 0:
+        # Pad the final group with zero bits so the checksum covers the same
+        # 5-bit stream as every conformant bech32m encoder.
+        out.append((acc << (tobits - bits)) & ((1 << tobits) -1))
     return out
 
 
