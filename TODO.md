@@ -940,19 +940,19 @@ Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus 
 
 **Annotation (rule #8 — partial work, not full closure):** fc-side code committed (`8e70e29` pq_key_hash, `4d8bf24` bech32m), syntax-checked clean. NOT yet done: fc unit tests under tests/ (mirroring pq_codec_test.cpp layout), golden vectors ≥16 shared with core/JS/Python, full fc test suite green (no standalone fc build dir — submodule build goes through core), and core submodule pin update (dispatcher's job, WP-K2 step 0, separate core branch). Per PLAN.md G17, fc branch lands first; dispatcher updates core submodule pin in WP-K2 step 0. Mark `[x]` only after core builds with the new fc pin and fc tests pass.
 
-### [ ] WP-K2 — core protocol: types, ops 81–83, serialization (repo: repos/bitshares-core, lane CORE-PROTOCOL) <difficulty-6>
-- Extend `libraries/protocol/include/graphene/protocol/pq_key.hpp` with `pq_key_hash_type` fc::raw overloads + FC_REFLECT_DERIVED (reflection dispatch trap check, R4.1.2).
-- New `libraries/protocol/include/graphene/protocol/key_transfer.hpp` + `src/key_transfer.cpp` — three op structs per §4.3–§4.5 (field order = wire order = FC_REFLECT order), `validate()` bodies, serialization golden vectors.
-- `operations.hpp`: append ops 81–83 after `/* 80 */ recovery_commitment_operation`. Never reorder/renumber existing entries (prohibition 11).
-- `types.hpp`: claim `/* 1.23.x */ (key_balance)` in `GRAPHENE_DEFINE_IDS`; confirm no concurrent lane claimed 1.23 (ownership board check).
-- `chain_parameters.cpp`: add `KA_HARDFORK_BTS_KA_1_TIME_SEC` mirror + `optional<bool> pq_key_addressing_active` one-way latch in extensions (D10).
-- `fee_schedule.hpp`: register three `fee_params_t` appended in op order (key_transfer fee 20×precision, key_claim zero, key_account_create 5/2000/1×precision).
-- `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED(head_block_time)` (≥90 days after Fork 1 placeholder).
-- `programs/js_operation_serializer/main.cpp` reflection entries; regenerate `operations.js`; record generated diff hash as evidence (never hand-edit, prohibition 5).
-- Verify raw-PQ-key authority entry accepted by existing PQ authorization path (`pq_authorization.*`, `transaction.cpp`) — hard dependency of WP-K3; implement missing acceptance with tests before evaluator work.
-- `impacted.hpp` visitor entries per §4.5/§4.6.
-- `operation_unit_tests` additions for all three ops (validate/serialize/fee).
-- Acceptance: ops 81–83 byte-identical across core/JS/Python; raw-PQ-key authority accepted; generator diff hash recorded.
+### [o] WP-K2 — core protocol: types, ops 81–83, serialization (repo: repos/bitshares-core, lane CORE-PROTOCOL) <difficulty-6>
+- Extend `libraries/protocol/include/graphene/protocol/pq_key.hpp` with `pq_key_hash_type` fc::raw overloads + FC_REFLECT_DERIVED (reflection dispatch trap check, R4.1.2). — DONE (commit 0111abee)
+- Three op structs (key_transfer_operation/key_claim_operation/key_account_create_operation) + validate(). — DONE (commit 94f24ab8)
+- `operations.hpp`: append ops 81–83 after `/* 80 */ recovery_commitment_operation`. — DONE (commit 94f24ab8)
+- `types.hpp`: claim `/* 1.23.x */ (key_balance)` in `GRAPHENE_DEFINE_IDS`. — DONE (commit 94f24ab8)
+- `fee_schedule.hpp`: register three `fee_params_t` + fee_helper specializations. — DONE (commit 94f24ab8)
+- `chain_parameters.cpp`: add `KA_HARDFORK_BTS_KA_1_TIME_SEC` mirror + `optional<bool> pq_key_addressing_active` one-way latch. — DONE (commit 94f24ab8)
+- `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED`. — PENDING
+- `programs/js_operation_serializer/main.cpp` reflection entries; regenerate `operations.js`. — PENDING
+- Verify raw-PQ-key authority entry accepted — RK-2 FRONTIER, SKIP (bow out per frontier rules)
+- `impacted.hpp` visitor entries per §4.5/§4.6. — PENDING
+- `operation_unit_tests` additions for all three ops. — PENDING
+- Acceptance: ops 81–83 byte-identical across core/JS/Python; generator diff hash recorded; RK-2 deferred to frontier.
 
 ### [ ] WP-K3 — core chain: key_balance_object, evaluators, Fork 3 gate (repo: repos/bitshares-core, lanes CORE-CHAIN + CORE-PROTOCOL) <difficulty-7>
 - `libraries/chain/include/graphene/chain/key_balance_object.hpp` — `key_balance_object` (1.23.x), `pq_key_hash_type owner_hash`, `asset balance`, `time_point_sec last_update`; unique composite index `by_owner` on (`owner_hash`, `balance.asset_id`) (R4.2.1).

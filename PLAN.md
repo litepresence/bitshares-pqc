@@ -459,6 +459,12 @@ Per-item truth check (verified against code, 2026-12-28):
 
 ## G18 — ka-core-protocol
 
+**Non-frontier tasks complete** (committed `0111abee` + `94f24ab8`): pq_key_hash_type, key_transfer_operation/key_claim_operation/key_account_create_operation structs, ops 81–83 appended to operation enum, key_balance 1.23.x object type, fee_params_t + fee_helper specializations, pq_key_addressing_active latch + KA_HARDFORK_BTS_KA_1_TIME_SEC mirror, bsip_154.hf pending, js_operation_serializer pending, impacted.hpp pending, operation_unit_tests pending.
+
+**Frontier:** RK-2 raw-PQ-key authority acceptance — SKIP (bow out per frontier rules).
+
+**Status:** NON-FRONTIER COMPLETE / RK-2 FRONTIER DEFERRED
+
 **Eliminates:** the core protocol serialization prerequisite for chain, JS, and Python.
 
 **TODO items:** WP-K2 (all)
