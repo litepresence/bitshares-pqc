@@ -43,13 +43,14 @@ documents are subordinate and must be corrected to match.
 | 1 | **External Standards** (FIPS 203, 204, 205; SP 800-56C, 800-208, 800-227; CNSA 2.0; NIST IR 8547) | Binding. Conflict → deviation note in branch README. | N/A |
 | 2 | **BTS-PQ-1 Base Specification** (Revision 1.0, Dec 2026) | Program policy, algorithm selection, economics, governance model. | `BitShares_PQC_Build_Specification.md` |
 | 3 | **BTS-PQ-1-A3 Consolidated Repair Specification** (Revision 1.2) | Merged normative repair spec. Adjudicates A1 vs A2 conflicts. Wins over A1/A2 only where it records explicit adjudication. | `docs/BTS-PQ-1-A3-Repair-Specification.md` |
-| 4 | **BTS-PQ-1-A3 Repair Implementation Plan** | Ordered task execution. Subordinate to A3 spec. If task and spec disagree, spec wins. | `docs/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md` |
-| 5 | **BTS-PQ-1-A2** (bitshares-core PR #2869 adoption) | Later guidance. Qwen 4 wrote it with knowledge of A1. Wins over A1 where they differ. | `reviews/Comparison Spec vs Core Pull 2869.md` |
-| 6 | **BTS-PQ-1-A1** (pi314x repository adoption) | Mechanism source. Adopted where A2 is silent. | `reviews/Comparison Spec vs Pi314.md` |
-| 7 | **Audit Plan** | Coordinates skill execution. Subordinate to spec and plan. | `tooling/AUDIT_PLAN.md` |
-| 8 | **Individual Skills** | Audit checklists. Subordinate to audit plan. | `skills/*/SKILL.md` |
+| 4 | **BTS-KA-1 Agent Build Specification** (Revision 1.0, Dec 2026) | Fork 3 Key-Addressed Transfers feature amendment subordinate to BTS-PQ-1. Defines ops 81-83, key_balance_object (1.23.x), bts1 bech32m address. | `docs/deliverable/BTS-KA-1_Nemotron_3.5_120B_A12_Agent_Build_Spec.md` |
+| 5 | **BTS-PQ-1-A3 Repair Implementation Plan** | Ordered task execution. Subordinate to A3 spec. If task and spec disagree, spec wins. | `docs/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md` |
+| 6 | **BTS-PQ-1-A2** (bitshares-core PR #2869 adoption) | Later guidance. Qwen 4 wrote it with knowledge of A1. Wins over A1 where they differ. | `reviews/Comparison Spec vs Core Pull 2869.md` |
+| 7 | **BTS-PQ-1-A1** (pi314x repository adoption) | Mechanism source. Adopted where A2 is silent. | `reviews/Comparison Spec vs Pi314.md` |
+| 8 | **Audit Plan** | Coordinates skill execution. Subordinate to spec and plan. | `tooling/AUDIT_PLAN.md` |
+| 9 | **Individual Skills** | Audit checklists. Subordinate to audit plan. | `skills/*/SKILL.md` |
 
-**Three consequences from Rank 5 (A2 later than A1):**
+**Three consequences from Rank 6 (A2 later than A1):**
 1. Wire gating, activation, migration metrics, API compatibility, memo correctness, conformance, replay → A2 doctrine wins.
 2. Where A1 and A2 conflict on wire format, activation, migration, P2P directionality, replay → A2 wins.
 3. A1 wins only where A2 is silent: constant-time ECDH, canonical state anchor, canary, formal models, governance floors, KDF tiers, hash-family separation.

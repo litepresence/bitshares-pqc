@@ -453,7 +453,7 @@ Per-item truth check (verified against code, 2026-12-28):
 
 **Acceptance:** `pq_key_hash` and bech32m round-trip byte-identical across fc/JS/Python on shared vectors; fc tests green; submodule pin publishable.
 **Re-audit:** `pqc-crypto-primitive-audit`, `pqc-js-sdk-audit`, `pqc-python-sdk-audit`.
-**Status:** OPEN
+**Status:** PARTIAL — fc-side code committed (`8e70e29` pq_key_hash, `4d8bf24` bech32m), syntax-checked clean. Pending: core submodule pin update (dispatcher, WP-K2 step 0, separate core branch), fc unit tests + golden vectors, full fc test suite via core build. Mark complete only after core builds with new fc pin and fc tests pass.
 
 ---
 
