@@ -198,23 +198,23 @@ Remaining G4-adjacent items (cross-group dependencies):
 
 **TODO items:** WALLET-1, WALLET-2, WALLET-3, WALLET-4, WALLET-5, WALLET-6, WALLET-7, WALLET-8, WALLET-9, WALLET-10, BLOCKER-2 (C++ side), BLOCKER-11
 
-**Status (2026-12-28): SUBSTANTIALLY COMPLETE — C++ wallet layer implemented; JS/Python parity and fc-level entropy floor pending.**
+**Status (2026-12-29): SUBSTANTIALLY COMPLETE — C++ wallet layer implemented; JS/Python parity and memo wire alignment resolved.**
 
 - Resolved in C++ (code + wallet_tests 11/11):
   - WALLET-2: account-bound salt `argon2_salt_prefix(tier) + account` with `BTS-PQ-LIGHT/v1/` / `BTS-PQ-HIGH/v1/` domain prefixes (fc/include/fc/crypto/argon2id.hpp:28-31).
+  - WALLET-3: wallet layer enforces 60-bit (light) / 80-bit (high) floor in `unlock`/`set_password`; fc `argon2id_hash()` ALSO calls `entropy_meets_floor()` with tier-appropriate floor (fc commit 64b70f8, core commit 5e1b8b63 gitlink bump) — KDF-layer bypass closed.
   - WALLET-4: `derive_wallet_seal_key()` (wallet.cpp:1439-1458) does Argon2id → HKDF-SHA-384(info="BTS-PQ-WALLET-KEK/v1", L=32); intermediates zeroized (wallet.cpp:1452-1455).
   - WALLET-6: `secure_wipe_mem`/`secure_wipe_container` (explicit_bzero) applied to `kek`/`seal_key`/`info`/`decrypted`/PQ key material throughout `lock()`/`unlock()`/`set_password()` (wallet.cpp:1415-1490, 1549-1551).
   - WALLET-8: `derive_pq_keys_from_brain_key()` (wallet.cpp:186-210) → `fc::derive_pq_keys_from_brainkey()` (fc/src/crypto/hybrid.cpp:205): HKDF-SHA-384(ikm=brainkey, salt=chain_id, info=role_info||"mldsa"/"mlkem", L=32/64), `role_info='BTS-PQ-v1'||varuint(account_index)||role`, optional extra_entropy.
   - WALLET-9: `wallet_api_impl.cpp:378` rejects `kdf_tier > 1` at wallet file load.
+  - BLOCKER-11: fc `argon2id_hash()` calls `entropy_meets_floor(password, floor_bits)` (60 light / 80 high) before deriving; `entropy_meets_floor()` rejects repeated-character passwords. fc 64b70f8, core 5e1b8b63. `wallet_tests` exit 0.
 - Partially resolved (C++ done; JS/Python cross-repo deferred to G9/G10):
   - WALLET-1: `kdf_tier` field reflected (wallet_structs.hpp:227); tier selection in `unlock`/`set_password`; high tier 256MiB + 80-bit floor implemented; policy (when to set kdf_tier=1) deferred to frontier F3.
-  - WALLET-3: wallet layer enforces 60-bit (light) / 80-bit (high) floor in `unlock`/`set_password`; fc `argon2id_hash` does NOT call `entropy_meets_floor` — blocked on BLOCKER-11 / G0 fc pin bump.
   - WALLET-5: `extra_entropy` param implemented at C++ wallet layer (wallet.cpp:186-210, wallet_sign.cpp:857-859); mixed into HKDF info as `role_info||"extra"||extra_entropy`; JS/Python alignment deferred.
   - WALLET-7: C++ kdf vectors reproduce (3 literal-salt vectors, info "BTS-PQ-WALLET-KEK/v1"); `tooling/gen_kdf_vectors.py` format mismatch documented; JS/Python consumption deferred.
   - WALLET-10: `read_memo_pq` matches full `(account_id, sha256(kem_ct))` pair when account known; backward-compatible memo_key-only path; `lock()` zeroizes `local_memo_store`; JS/Python isolation deferred.
-- Open (no C++ resolution yet):
-  - BLOCKER-2 (C++ side): `pq_memo.cpp` appends 64-byte key-ID trailer after AEAD tag; C++ parser requires it; JS/Python omit them — canonical layout decision pending.
-  - BLOCKER-11: `argon2id_hash()` (fc/src/crypto/argon2id.cpp:127-146) never calls `entropy_meets_floor`; floor enforced at wallet layer only; `entropy_meets_floor` does NOT reject repeated-char passwords (`'aaaaaaaaaaaaa'` ≈ 61 bits passes 60-bit light floor); current fc pin `31a7ddb` (published on pq-proxy per SC-1), G0 must advance gitlink for fc-level enforcement.
+- Open (cross-repo wire alignment resolved; JS/Python isolation still deferred):
+  - BLOCKER-2: RESOLVED — canonical flat wire `version || sender_ek || kem_ct || nonce || aead_ct` (BSIP-139) now byte-identical in C++ (commit 429a4196), Python `encode_memo`/`decode_memo_payload`, and JS `encodePQMemoRaw` (sender_classical_pub removed from wire output; kept only for KDF context). Verified: core pq_memo_tests 9/9 + wallet_tests 12/12 (EXIT=0); Python test_memo.py 6/6; JS test/ecc/PQMemo.js 14/14 (EXIT=0). Remaining: bidirectional raw-payload decrypt tests + tamper tests across all three stacks (follow-up); JS has no raw-payload decode function (dict-based decodePQMemo only).
 
 **Acceptance:** seal and open share one passphrase-derived KEK; all PQ key material reflected and encrypted; C++→Python/JS and reverse decrypt vectors pass; entropy floor enforced both tiers; brainkey PQ derivation in C++.
 **Re-audit:** `pqc-wallet-v2-audit`, `pqc-memo-registry-audit`, `pqc-brainkey-derivation`.
