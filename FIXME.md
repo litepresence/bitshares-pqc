@@ -579,6 +579,12 @@ time. Items are checked off when resolved.
     - Next step: Obtain a recorded mainnet block log from a witness node, place it in the workspace (or build/evidence/), and run `tooling/replay_mainnet_log.py --log <path> --expect-head <head_id>`. Update build/evidence/replay-scope.md with the actual block range once a log is available.
     - Tags: deferred|replay|needs-human|no-mainnet-log
 
+[ ] FIXME-ses_d427a2172ffeIg0m3zOVEvOQTb-20261229-012742 G5 balance_claim/HTLC time-gate vs committee-gate design decision
+    - Context: PLAN.md G5 status marks GOV-11 COMPLETE (commits 17bb4478, ed8e9cec, 813259fd). balance_claim disable (`balance_evaluator.cpp:36`) and weak-hash HTLC rejection (`htlc_evaluator.cpp:58`) remain time-keyed on `HARDFORK_BTS_PQ_1_TIME` (compile-time macro), NOT committee-vote gated via `is_pq_serialization_active()` / `pq_emergency_sunset`. Confidential op disable IS governance-gated (GOV-2). Question: should Fork 3 enforcement (balance_claim, weak-hash HTLC) be committee-vote gated to match BSIP-141's governed exit-window doctrine, or is time-gated fork-time sunset acceptable per Spec §10.3?
+    - Impact: If committee-gated is required, balance_evaluator.cpp and htlc_evaluator.cpp need evaluator-level gate checks keyed on `is_pq_serialization_active()` or emergency sunset latch. If time-gated is acceptable, no code change needed but decision must be documented so auditors don't re-file as an open defect.
+    - Next step: Bitshares-core maintainers or governance working group to confirm Fork 3 enforcement gating model. Document decision in branch README as deviation note if time-gated is accepted.
+    - Tags: deferred|governance|needs-human|design-decision
+
 ---
 
 ## Frontier / Bow-Out Items
