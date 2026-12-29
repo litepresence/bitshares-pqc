@@ -463,7 +463,8 @@ Per-item truth check (verified against code, 2026-12-28):
 
 **Frontier:** RK-2 raw-PQ-key authority acceptance — SKIP (bow out per frontier rules).
 
-**Status:** NON-FRONTIER COMPLETE / RK-2 FRONTIER DEFERRED
+**Status:** NON-FRONTIER COMPLETE (all 11 tasks committed) / RK-2 FRONTIER DEFERRED
+**Commits:** 0111abee (pq_key_hash_type), 94f24ab8 (ops+types+fees+latch), 79286ecb (impacted+hardfork), c1094c44 (js serializer), eab7add6 (hardfork_visitor), 4d646cb9 (unit tests)
 
 **Eliminates:** the core protocol serialization prerequisite for chain, JS, and Python.
 

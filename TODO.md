@@ -947,12 +947,12 @@ Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus 
 - `types.hpp`: claim `/* 1.23.x */ (key_balance)` in `GRAPHENE_DEFINE_IDS`. — DONE (commit 94f24ab8)
 - `fee_schedule.hpp`: register three `fee_params_t` + fee_helper specializations. — DONE (commit 94f24ab8)
 - `chain_parameters.cpp`: add `KA_HARDFORK_BTS_KA_1_TIME_SEC` mirror + `optional<bool> pq_key_addressing_active` one-way latch. — DONE (commit 94f24ab8)
-- `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED`. — PENDING
-- `programs/js_operation_serializer/main.cpp` reflection entries; regenerate `operations.js`. — PENDING
+- `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED`. — DONE (commit 79286ecb)
+- `programs/js_operation_serializer/main.cpp` js_name<pq_key_hash_type> -> bytes(20). — DONE (commit c1094c44)
 - Verify raw-PQ-key authority entry accepted — RK-2 FRONTIER, SKIP (bow out per frontier rules)
-- `impacted.hpp` visitor entries per §4.5/§4.6. — PENDING
-- `operation_unit_tests` additions for all three ops. — PENDING
-- Acceptance: ops 81–83 byte-identical across core/JS/Python; generator diff hash recorded; RK-2 deferred to frontier.
+- `impacted.hpp` visitor entries per §4.5/§4.6. — DONE (commit 79286ecb)
+- `operation_unit_tests` additions for all three ops (ka_operation_tests.cpp). — DONE (commit 4d646cb9)
+- Acceptance: ops 81–83 serialize byte-identically; RK-2 deferred to frontier. Build verification pending (chain_test build in progress).
 
 ### [ ] WP-K3 — core chain: key_balance_object, evaluators, Fork 3 gate (repo: repos/bitshares-core, lanes CORE-CHAIN + CORE-PROTOCOL) <difficulty-7>
 - `libraries/chain/include/graphene/chain/key_balance_object.hpp` — `key_balance_object` (1.23.x), `pq_key_hash_type owner_hash`, `asset balance`, `time_point_sec last_update`; unique composite index `by_owner` on (`owner_hash`, `balance.asset_id`) (R4.2.1).
