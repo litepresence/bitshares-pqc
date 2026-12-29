@@ -117,8 +117,6 @@ workspace/
 ├── FIXME.md                                       # deferred / out-of-scope / frontier tasks
 ├── TODO.md                                        # running todo list (commit after every item)
 ├── REQUIREMENTS.md                                # build environment requirements (apt packages, local toolchain)
-├── BitShares_PQC_Build_Specification.md           # converted spec (normative plan BTS-PQ-1, Rank 2)
-├── BitShares_PQC_Build_Specification.pdf          # source specification
 ├── docs/
 │   ├── attack-tree.md                              # priced attack vectors (R6-AD-03)
 │   ├── bsip-index.json                             # BSIP → gate mapping
@@ -127,9 +125,20 @@ workspace/
 │   │   ├── BitShares_PQC_Build_Specification.md    # converted spec (normative plan BTS-PQ-1, Rank 2)
 │   │   ├── BitShares_PQC_Build_Specification.pdf   # source specification
 │   │   ├── BitShares_PQC_Build_Specification_Version_2.0.md  # legacy v2.0
+│   │   ├── BitShares_PQC_Build_Specification_Version_2.0.pdf # source v2.0 PDF
 │   │   ├── BitShares_PQC_Developer_Whitepaper.md   # technical whitepaper
+│   │   ├── BitShares_PQC_Developer_Whitepaper.pdf  # whitepaper PDF
 │   │   ├── BitShares_PQC_Exchange_Pitchdeck.md     # investor pitch deck
+│   │   ├── BitShares_PQC_Exchange_Pitchdeck.pdf    # pitchdeck PDF
 │   │   ├── BitShares_PQC_Investor_Lightpaper.md    # investor lightpaper
+│   │   ├── BitShares_PQC_Investor_Lightpaper.pdf   # lightpaper PDF
+│   │   ├── BITSHAREs_PQC_Build_Specification_Version_2.0_DELIVERABLE_ALIGNMENT_AUDIT.md
+│   │   ├── PQ_API_DOCUMENTATION.md
+│   │   ├── gpg-key-rotation-transition.md
+│   │   ├── replay-scope.md
+│   │   ├── retractions.md
+│   │   ├── security-target.md
+│   │   ├── bsip-index.json                         # BSIP → gate mapping
 │   │   ├── BSIP-137-variant-types.md               # BSIP drafts (137-153)
 │   │   ├── BSIP-138-pq-key-derivation.md
 │   │   ├── BSIP-139-pq-memo-format.md
@@ -147,12 +156,9 @@ workspace/
 │   │   ├── BSIP-151-hash-families.md
 │   │   ├── BSIP-152-commitment-mode.md
 │   │   ├── BSIP-153-api-compat.md
-│   │   ├── PQ_API_DOCUMENTATION.md
-│   │   ├── gpg-key-rotation-transition.md
-│   │   ├── replay-scope.md
-│   │   ├── retractions.md
-│   │   ├── security-target.md
-│   │   └── bsip-index.json                         # BSIP → gate mapping
+│   │   ├── BTS-KA-1_Nemotron_3.5_120B_A12_Agent_Build_Spec.md   # BTS-KA-1 Fork 3 build spec (Rank 4, subordinate to BTS-PQ-1)
+│   │   ├── BTS-KA-1_Technical_Overview.pdf         # BTS-KA-1 technical overview
+│   │   └── BTS-KA-1_Marketing_Presentation.pdf     # BTS-KA-1 investor presentation
 │   ├── superpowers/                                # superpowers skill plans & specs (canonical)
 │   │   ├── plans/                                  # implementation plans (2026-12-*)
 │   │   └── specs/                                  # design specs (wp-js-pq*-design.md)
@@ -167,7 +173,6 @@ workspace/
 │       ├── wp-x4-sunset-guard-drill.md
 │       ├── wp-x4-testnet-rehearsal-plan.md
 │       ├── wp-x4-witness-drill-procedure.md
-│       ├── wp-c1-implementation-plan.md
 │       ├── liboqs-commit-pin.md
 │       ├── operation-tags.csv
 │       ├── references.json
@@ -221,6 +226,11 @@ workspace/
 │   └── python-bitshares/                          # github.com/bitshares/python-bitshares (+ graphenelib)
 │       ├── bitshares/                             # SDK surface
 │       └── bitsharesapi/                          # RPC/WS bindings
+│   [NOTE] `bitshares-pqc` on remote = this workspace on local: the `bitshares-pqc` program
+│          space referenced in specs (BSIPs, attack tree, whitepaper addenda) lives under
+│          `docs/deliverable/` and `docs/working/` — NOT as a separate `repos/bitshares-pqc/`
+│          checkout. When a spec says "repo repos/bitshares-pqc", read it as `docs/deliverable/`
+│          plus `docs/working/superpowers/` in this workspace.
 ├── skills/                                        # agentic skills for the PQC build (Rank 8)
 │   ├── acceptance-criteria-audit/
 │   ├── afk-keep-rolling/
