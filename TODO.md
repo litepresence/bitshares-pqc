@@ -927,6 +927,103 @@ The following items were marked complete in TODO.md but Round 3 reviews contradi
 - PQ memo fail-closed at crypto layer — confirmed by Grok Review 3 / GLM Review 1 F9, subject to BLOCKER-2/SDK-3 (wire/layout).
 - CBOMs committed to all 4 repos — confirmed by Nemotron R3 and GLM-5.3 Review 3, subject to SC-2/SC-3 (release signing / nightly).
 
+## PHASE I — BTS-KA-1 (Fork 3: Key-Addressed Transfers)
+
+Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus Fork 2 `pq_protected_profile_active`. KA code ships gated-off; Fork 3 activation requires Fork 1 live first (D10, §7.4). One branch per repo, one logical change per commit, evidence packet per item.
+
+### [ ] WP-K1 — fc: key hash + bech32m codec (repo: repos/bitshares-fc, lane FC-CRYPTO) <difficulty-4>
+- `libraries/fc/include/fc/crypto/pq_key_hash.{hpp,cpp}` — `pq_key_hash_type` (20-byte `std::array<unsigned char,20>`), `pq_key_hash(pq_public_key_type)` = SHA-384(canonical BSIP-147 bytes)[0..19], `is_null()`, equality + std::hash, fc::raw exact-size overloads (R4.1).
+- `libraries/fc/include/fc/crypto/bech32m.{hpp,cpp}` + src — bech32m (BIP-350), HRP `bts`, 20-byte payload, `to_bts_address()`/`from_bts_address()`, case-insensitive checksum (R6.2).
+- fc CMakeLists registration; fc tests under `tests/` mirroring PQ layout; golden vectors ≥16 (key→hash→address round-trips, invalid checksum, mixed-case) shared verbatim with core/JS/Python (AX-K1, AX-K9).
+- Land fc branch first; dispatcher updates core submodule pin in a separate core branch (WP-K2 step 0). No branch mixes repos.
+- Acceptance: `pq_key_hash` + bech32m byte-identical across fc/JS/Python on shared vectors; fc tests green under `nice -n 19 -j3`.
+
+### [ ] WP-K2 — core protocol: types, ops 81–83, serialization (repo: repos/bitshares-core, lane CORE-PROTOCOL) <difficulty-6>
+- Extend `libraries/protocol/include/graphene/protocol/pq_key.hpp` with `pq_key_hash_type` fc::raw overloads + FC_REFLECT_DERIVED (reflection dispatch trap check, R4.1.2).
+- New `libraries/protocol/include/graphene/protocol/key_transfer.hpp` + `src/key_transfer.cpp` — three op structs per §4.3–§4.5 (field order = wire order = FC_REFLECT order), `validate()` bodies, serialization golden vectors.
+- `operations.hpp`: append ops 81–83 after `/* 80 */ recovery_commitment_operation`. Never reorder/renumber existing entries (prohibition 11).
+- `types.hpp`: claim `/* 1.23.x */ (key_balance)` in `GRAPHENE_DEFINE_IDS`; confirm no concurrent lane claimed 1.23 (ownership board check).
+- `chain_parameters.cpp`: add `KA_HARDFORK_BTS_KA_1_TIME_SEC` mirror + `optional<bool> pq_key_addressing_active` one-way latch in extensions (D10).
+- `fee_schedule.hpp`: register three `fee_params_t` appended in op order (key_transfer fee 20×precision, key_claim zero, key_account_create 5/2000/1×precision).
+- `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED(head_block_time)` (≥90 days after Fork 1 placeholder).
+- `programs/js_operation_serializer/main.cpp` reflection entries; regenerate `operations.js`; record generated diff hash as evidence (never hand-edit, prohibition 5).
+- Verify raw-PQ-key authority entry accepted by existing PQ authorization path (`pq_authorization.*`, `transaction.cpp`) — hard dependency of WP-K3; implement missing acceptance with tests before evaluator work.
+- `impacted.hpp` visitor entries per §4.5/§4.6.
+- `operation_unit_tests` additions for all three ops (validate/serialize/fee).
+- Acceptance: ops 81–83 byte-identical across core/JS/Python; raw-PQ-key authority accepted; generator diff hash recorded.
+
+### [ ] WP-K3 — core chain: key_balance_object, evaluators, Fork 3 gate (repo: repos/bitshares-core, lanes CORE-CHAIN + CORE-PROTOCOL) <difficulty-7>
+- `libraries/chain/include/graphene/chain/key_balance_object.hpp` — `key_balance_object` (1.23.x), `pq_key_hash_type owner_hash`, `asset balance`, `time_point_sec last_update`; unique composite index `by_owner` on (`owner_hash`, `balance.asset_id`) (R4.2.1).
+- Register in `db_init.cpp`; wire into BSIP-145 state hash like `balance_object` (1.15.x).
+- Merge-on-credit: at most one `key_balance_object` per (owner_hash, asset_id); `key_transfer` credits existing via `db().modify`, never creates second (R4.2.2).
+- Fork 3 gate: evaluators throw pre-activation when `!HARDFORK_BTS_KA_1_PASSED || !pq_key_addressing_active` (D10, §7.4).
+- `key_transfer_evaluator.{hpp,cpp}` — debit `from` (fee + amount), create/credit object, `last_update`, `get_impacted_accounts` = `from`, `get_required_active_authorities` = `from`.
+- `key_claim_evaluator.{hpp,cpp}` — verify `object.owner_hash == pq_key_hash(balance_owner_key)`, full-claim semantics, `db().remove(object)`, zero fee, PQ signature authority (authority(1, balance_owner_key, 1)).
+- `key_account_create_evaluator.{hpp,cpp}` — name checks (`is_valid_name`, `is_cheap_name` + fee-scale hook), account creation reusing account_create path (statistics, membership index), atomic sweep of all key balances for hash(key), fee from `fee_paying_account` or swept core balance; insufficient → fail, nothing created.
+- `evaluator.cpp` registration of all three evaluators.
+- Chain tests: merge-on-credit invariant test; state-hash change test (AX-K8); pre-gate rejection test (AX-K7) using genesis-timestamp harness both sides of `HARDFORK_BTS_KA_1_TIME` with latch on.
+- `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=key_addressing_tests` green.
+- Acceptance: Fork 1 active + `pq_serialization_active` latched before KA evaluation; merge-on-credit holds; state hash changes on create/remove; pre-gate ops rejected; all chain tests green.
+
+### [ ] WP-K4 — core wallet + API (repo: repos/bitshares-core, lanes CORE-WALLET + CORE-APP) <difficulty-4>
+- `libraries/wallet/wallet_transfer.{cpp,hpp}` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`.
+- `libraries/wallet/wallet_account.{cpp,hpp}` + `wallet.hpp` API surface — `claim_key_balances <deposit_account> <key_wif/pq-scheme>`, `create_key_account <name> <key> [fee_paying_account]`.
+- `libraries/app/` database API impl — `get_key_balances`, `get_key_account`, `list_key_accounts` (read-only, pull-not-push recipient history per §4.6).
+- `libraries/wallet/operation_printer.cpp` entries for the three ops.
+- Wallet tests + `tooling/check_api_arity.py` exits 0.
+- Acceptance: wallet commands succeed end-to-end on testnet rehearsal; API arity preserved.
+
+### [ ] WP-K5 — bitshares-js (repo: repos/bitsharesjs, lane JS-SDK) <difficulty-5>
+- Regenerate `lib/serializer/src/operations.js` from WP-K2 `js_operation_serializer` output; never hand-edit (prohibition 5).
+- JS codec for `pq_key_hash_type` + `bts1` bech32m address (port fc vectors) in `lib/ecc/src/address.js` or new `pqAddress.js`.
+- `lib/chain/src/TransactionBuilder.js` — `transfer_to_key(from, bts1addr, amount, memo)`; claim and key-account-create builders; PQ memo to arbitrary PQ key per §6.3 (frontier rule applies).
+- `test/serializer/ka_wire_interop_test.js` against shared fixtures (AX-K1); memo round-trip test (AX-K10); address codec tests (AX-K9).
+- Wallet v2 integration: receive-first flow helper (generate PQ key → address) per BSIP-157 UX contract.
+- Acceptance: JS byte-identical to core fixtures; `ka_wire_interop_test.js` green; address codec byte-equal to fc/Python.
+
+### [ ] WP-K6 — python-bitshares (repo: repos/python-bitshares, lane PY-CODECS + PY-WALLET) <difficulty-5>
+- `bitsharesbase/objects.py`, `operations.py`, `operationids.py`, `signedtransactions.py` — wire codecs for ops 81–83 + `pq_key_hash_type` (byte-exact with core, shared fixtures).
+- `bitshares/transactionbuilder.py`, `bitshares/bitshares.py` — `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key (frontier rule per §6.3).
+- `bitsharesbase/pq/` — address codec + key-hash helper with fc vectors.
+- `tests/test_ka_operations.py`, `tests/test_ka_interop.py`, aio variants per house test style.
+- Acceptance: Python byte-identical to core fixtures; `test_ka_interop.py` green; address codec byte-equal to fc/JS.
+
+### [ ] WP-K7 — docs + BSIP package (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-4>
+- `docs/deliverable/BSIP-154-key-addressed-transfers.md` — motivation, three ops, key_balance_object, §6.4 collision analysis verbatim, §8.1 economics with arithmetic, activation gates (AX-K1, K2, K3, K7, K8).
+- `docs/deliverable/BSIP-155-purchased-attributes.md` — claim + name purchase semantics, custom-authority non-application, fee model (AX-K4, K5, K6).
+- `docs/deliverable/BSIP-156-bts1-address-format.md` — bech32m normative spec + vectors reference (AX-K9).
+- `docs/deliverable/BSIP-157-sdk-ux-conformance.md` — name-display safety rules (§9.8), faucet re-purposing, exchange deposit-address lifecycle (AX-K9, K10, K11).
+- `docs/deliverable/bsip-index.json` — add 154–157 (158 deferred), `acceptance_gates` mapped to AX-K ids.
+- `python3 tooling/check_bsip_package.py` exits 0 on the four files.
+- Acceptance: BSIPs present; index valid; checker green.
+
+### [ ] WP-K8 — UX conformance assets (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-3>
+- `docs/deliverable/ka-ux-guidelines.md` — name-display safety rules (§9.8): address-first default, names as labels with key-fingerprint verification, cross-chain lookalike modal, UIA/IOU honesty rule.
+- Exchange onboarding note — deposit-address lifecycle, claim-job requirement (RK-5 mitigation).
+- Faucet repurpose runbook — account gatekeeper → optional name-retail registrar via `fee_paying_account`.
+- Acceptance: UX guidelines published; exchange runbook covers claim job; faucet runbook documents registrar repurposing.
+
+### [ ] WP-K9 — formal model + governance invariants (repo: docs/working program space, lanes FORMAL + DOCS-BSIP) <difficulty-8> [frontier risk: TLC/Java]
+- `formal/pq_authority/PQAuthority.tla` extend — key_transfer/claim/name-purchase transitions over key balances (no unauthorized claim; merge-on-credit preserved; sweep atomicity).
+- Config cases: classical-only, pq-only, mixed (reuse `formal/pq_authority/configs/` matrix style).
+- Governance invariant: `pq_key_addressing_active` one-way latch modeled like Fork 2 latch.
+- Cross-check formal model against core `check_authority()`/`verify_authority()` with test vectors.
+- TLC/Java not installed locally — if TLC cannot run, tag frontier and bow out; document Python-only results.
+- Acceptance: `run.sh` exits 0 with matching counts per config; invariants catch forged/insufficient weight; cross-check vs core.
+
+### [ ] WP-K10 — evidence packets + AX-K gate verification + re-audit (all KA repos) <difficulty-5>
+- Evidence packet per WP: changed files, commit hash, test command, test output, remaining handoff (BTS-KA-1 §0.3.5).
+- AX-K1..K12 all green on authoritative build (no stale binaries).
+- BSIP package validator passes (WP-K7).
+- Re-audit round recorded with `auditor_model` per AGENTS.md §11; baselines (`git rev-parse HEAD`) before/diff after.
+- Gate G-K readiness: Fork 1 activated + `pq_serialization_active` latched; AX-K1..K12 green; BSIP package passes; SDK releases published; faucet runbook published; committee vote sets `pq_key_addressing_active` with time gate ≥ 90 days past Fork 1.
+- Acceptance: all AX-K gates green with evidence committed; re-audit JSONs in `build/audit-round-*/`.
+
+### Frontier risks (tag `frontier`, bow out if unverifiable)
+- RK-2: raw-PQ-key authority acceptance in `transaction.cpp`/`pq_authorization.*` — hard dependency, do not invent plumbing.
+- RK-3: BSIP-139 memo generalization to arbitrary PQ key — derived vectors or stop; no new KEM construction.
+- WP-K9: TLC/Java availability — Python-only results documented if TLC unavailable.
+
 ## Execution rules (binding)
 
 - One logical change per commit; conventional-commit messages; each commit compiles and passes the test suite.

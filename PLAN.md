@@ -33,6 +33,16 @@
 | G14 | release-supply | `tooling/{release_sign,verify_release,generate_cbom}.py`, `cyclonedx.json`/`sbom.json` per repo, publish workflows, `docs/release-signing-runbook.md` | - | AX-R19/AX-R20 supply-chain gates |
 | G15 | governance-docs | `docs/BSIP-*.md`, `docs/bsip-index.json`, `tooling/check_bsip_package.py`, `AGENTS.md` status claims | - | BSIP readiness, claim truthfulness |
 | G16 | external-gate | `docs/working/wp-x4-*.md`, `docs/working/evidence/rollback-rehearsal.log`, explorer/exchange coordination docs | all | Gate G1 external conditions, final GO |
+| G17 | ka-fc-codec | `repos/bitshares-fc/libraries/fc/include/fc/crypto/pq_key_hash.{hpp,cpp}`, `bech32m.{hpp,cpp}`, fc tests | G0 | G18 |
+| G18 | ka-core-protocol | `repos/bitshares-core/libraries/protocol/include/graphene/protocol/pq_key.hpp`, `key_transfer.{hpp,cpp}`, `operations.hpp` (append 81-83), `types.hpp` (1.23.x), `chain_parameters.cpp`, `fee_schedule.hpp`, `hardfork.d/BSIP_154.hf`, `programs/js_operation_serializer/main.cpp` | G17 | G19, G21, G22 |
+| G19 | ka-core-chain | `repos/bitshares-core/libraries/chain/include/graphene/chain/key_balance_object.hpp`, `key_transfer_evaluator.{hpp,cpp}`, `evaluator.cpp`, `db_init.cpp`, chain tests | G18, G3 | G20, G23, G25 |
+| G20 | ka-core-wallet-api | `repos/bitshares-core/libraries/wallet/wallet_transfer.{cpp,hpp}`, `wallet_account.{cpp,hpp}`, `wallet.hpp`, `libraries/app/` database API impl, `operation_printer.cpp` | G19 | - |
+| G21 | ka-js-sdk | `repos/bitshares-js/lib/serializer/src/operations.js` (regenerated), `types.js`, `address.js`/`pqAddress.js`, `TransactionBuilder.js`, `test/serializer/`, `test/ecc/` | G18 | - |
+| G22 | ka-python-sdk | `repos/python-bitshares/bitsharesbase/objects.py`, `operations.py`, `operationids.py`, `signedtransactions.py`, `transactionbuilder.py`, `bitsharesbase/pq/`, `tests/` | G18 | - |
+| G23 | ka-docs-bsip | `docs/deliverable/BSIP-154..157.md`, `docs/deliverable/bsip-index.json`, `tooling/check_bsip_package.py` | G19 | G24 |
+| G24 | ka-ux-conformance | `docs/deliverable/ka-ux-guidelines.md`, exchange onboarding note, faucet repurpose runbook | G23 | - |
+| G25 | ka-formal-model | `formal/pq_authority/PQAuthority.tla` (extend), config files, `docs/deliverable/BSIP-148-governance-invariants.md` addendum | G19 | G26 |
+| G26 | ka-evidence-audit | Evidence packets for AX-K1..K12, `build/audit-round-*/` JSONs, re-audit | G17-G25 | - |
 
 ---
 
@@ -426,6 +436,193 @@ Per-item truth check (verified against code, 2026-12-28):
 
 **Acceptance:** each condition has published, independently checkable evidence; `production-readiness-gate` returns GO.
 **Re-audit:** `production-readiness-gate`, `acceptance-criteria-audit`, `external-audit-engagement`, `audit-director`.
+
+---
+
+## G17 — ka-fc-codec
+
+**Eliminates:** the fc primitive prerequisite for every KA group. Nothing in KA can serialize or address without the key hash and bech32m codec.
+
+**TODO items:** WP-K1 (all)
+
+- `pq_key_hash_type` exact-size 20-byte struct in `libraries/fc/include/fc/crypto/pq_key_hash.hpp` + `pq_key_hash(pq_public_key_type)` = SHA-384(canonical BSIP-147 bytes)[0..19] in `libraries/fc/src/crypto/pq_key_hash.cpp`. Must match `account_to_pq_key_hash_memberships` hashing convention exactly (R4.1.1).
+- bech32m codec (BIP-350), HRP `bts`, 20-byte payload, case-insensitive, checksum verify. `to_bts_address()` / `from_bts_address()` (R6.2).
+- Golden vectors file (≥16 vectors: key→hash→address round-trips, invalid checksum, mixed-case), shared verbatim with core/JS/Python fixtures (AX-K1, AX-K9).
+- fc CMakeLists registration, unit tests, valgrind-clean build under `nice -n 19 -j3`.
+- Land fc branch first; dispatcher updates core submodule pin in a separate core branch (WP-K2 step 0). No branch mixes repos.
+
+**Acceptance:** `pq_key_hash` and bech32m round-trip byte-identical across fc/JS/Python on shared vectors; fc tests green; submodule pin publishable.
+**Re-audit:** `pqc-crypto-primitive-audit`, `pqc-js-sdk-audit`, `pqc-python-sdk-audit`.
+**Status:** OPEN
+
+---
+
+## G18 — ka-core-protocol
+
+**Eliminates:** the core protocol serialization prerequisite for chain, JS, and Python.
+
+**TODO items:** WP-K2 (all)
+
+- Extend `pq_key.hpp` with `pq_key_hash_type` exact-size fc::raw overloads + FC_REFLECT_DERIVED (reflection dispatch trap check per R4.1.2).
+- Three op structs exactly per §4.3–§4.5 (field order = wire order = FC_REFLECT order): `key_transfer_operation` (81), `key_claim_operation` (82), `key_account_create_operation` (83). `validate()` bodies. Serialization golden vectors.
+- Append ops 81–83 to `operations.hpp` enum after `/* 80 */ recovery_commitment_operation`. Never reorder/renumber existing entries (prohibition 11).
+- Claim `/* 1.23.x */ (key_balance)` in `GRAPHENE_DEFINE_IDS` in `types.hpp`. Confirm no concurrent lane claimed 1.23 (ownership board check; dispatcher renumbers later claim).
+- `chain_parameters.cpp`: add `KA_HARDFORK_BTS_KA_1_TIME_SEC` mirror + `optional<bool> pq_key_addressing_active` in extensions (one-way latch, Fork 3 gate per D10).
+- `fee_schedule.hpp`: register three `fee_params_t` (key_transfer, key_claim zero, key_account_create) appended in op order.
+- `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED(head_block_time)`.
+- `js_operation_serializer/main.cpp` reflection entries; regenerate `operations.js`; record generated diff hash as evidence (never hand-edit).
+- Verify `get_required_authorities` accepting a raw PQ key authority entry works through existing PQ authorization path (`pq_authorization.*`, `transaction.cpp`) — hard dependency of WP-K3, implement missing acceptance with tests before evaluator work.
+- Impacted-accounts visitor entries in `impacted.hpp` per §4.5/§4.6.
+- Unit tests: `operation_unit_tests` additions for all three ops (validate/serialize/fee).
+
+**Acceptance:** ops 81–83 serialize byte-identically across core/JS/Python; `pq_key_hash_type` exact-size; raw-PQ-key authority accepted by transaction authority path; generator diff hash recorded.
+**Re-audit:** `pqc-protocol-variant-audit`, `consensus-determinism-audit`, `cross-branch-merge-audit`.
+**Status:** OPEN
+
+---
+
+## G19 — ka-core-chain
+
+**Eliminates:** the chain consensus prerequisite for wallet, API, and both SDKs. Fork 3 activation depends on Fork 1 (`pq_serialization_active` latched).
+
+**TODO items:** WP-K3 (all)
+
+- `key_balance_object` + unique composite index `by_owner` on (`owner_hash`, `balance.asset_id`) in `libraries/chain/include/graphene/chain/key_balance_object.hpp`. Protocol object type 1.23.x. Register in `db_init.cpp`, wire into BSIP-145 state hash like `balance_object` (1.15.x) (R4.2.1).
+- Merge-on-credit invariant: at most one live `key_balance_object` per (owner_hash, asset_id); `key_transfer` credits existing object via `db().modify`, never creates second (R4.2.2).
+- Fork 3 gate enforcement: evaluators throw pre-activation when `!HARDFORK_BTS_KA_1_PASSED || !pq_key_addressing_active` (D10, §7.4).
+- `key_transfer_evaluator` do_evaluate/do_apply per §4.3 — debit `from`, create/credit object, `last_update`, `get_impacted_accounts` = `from`, `get_required_active_authorities` = `from`.
+- `key_claim_evaluator` per §4.4 — verify `object.owner_hash == pq_key_hash(balance_owner_key)`, full-claim semantics (`total_claimed` == full balance), `db().remove(object)`, zero fee, PQ signature authority.
+- `key_account_create_evaluator` per §4.5 — name checks (`is_valid_name`, `is_cheap_name` + fee-scale hook), account creation reusing account_create path (statistics, membership index), atomic sweep of all key balances for hash(key), fee from `fee_paying_account` or swept core balance, insufficient → fail nothing created.
+- `evaluator.cpp` registration of all three evaluators.
+- Chain tests: merge-on-credit invariant test, state-hash change test (AX-K8), pre-gate rejection test (AX-K7) using genesis-timestamp harness both sides of `HARDFORK_BTS_KA_1_TIME` with latch on.
+- `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=key_addressing_tests` green.
+
+**Acceptance:** Fork 1 active + `pq_serialization_active` latched before KA evaluation allowed; merge-on-credit holds; state hash changes on key balance create/remove; pre-gate ops rejected; all chain tests green.
+**Re-audit:** `consensus-determinism-audit`, `hardfork-upgrade-safety-audit`, `composability-interaction-audit`.
+**Status:** OPEN
+
+---
+
+## G20 — ka-core-wallet-api
+
+**Eliminates:** the wallet/API prerequisite for CLI and end-to-end user flows.
+
+**TODO items:** WP-K4 (all)
+
+- cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`, `claim_key_balances <deposit_account> <key_wif/pq-scheme>`, `create_key_account <name> <key> [fee_paying_account]`.
+- API: `get_key_balances`, `get_key_account`, `list_key_accounts` (read-only, by key hash or address; pull-not-push recipient history per §4.6).
+- `operation_printer.cpp` entries so wallet history renders the three ops readably.
+- Wallet tests + API arity check via `tooling/check_api_arity.py`.
+
+**Acceptance:** wallet commands succeed end-to-end on testnet rehearsal; API arity preserved; `check_api_arity.py` exits 0.
+**Re-audit:** `pqc-wallet-v2-audit`, `api-surface-audit`.
+**Status:** OPEN
+
+---
+
+## G21 — ka-js-sdk
+
+**Eliminates:** the JS half of KA cross-repo interop.
+
+**TODO items:** WP-K5 (all)
+
+- Regenerate `lib/serializer/src/operations.js` from WP-K2 `js_operation_serializer` output; never hand-edit (prohibition 5).
+- JS codec for `pq_key_hash_type` + `bts1` bech32m address (port fc vectors).
+- `TransactionBuilder.transfer_to_key(from, bts1addr, amount, memo)`; claim and key-account-create builders; PQ memo to arbitrary PQ key per §6.3 (frontier rule applies).
+- Interop test `test/serializer/ka_wire_interop_test.js` against shared fixtures (AX-K1); memo round-trip test (AX-K10); address codec tests (AX-K9).
+- Wallet v2 integration: receive-first flow helper (generate PQ key → address) per BSIP-157 UX contract.
+
+**Acceptance:** JS byte-identical to core fixtures for ops 81–83; `ka_wire_interop_test.js` green; address codec round-trip byte-equal to fc/Python.
+**Re-audit:** `pqc-js-sdk-audit`, `pqc-interop-matrix`.
+**Status:** OPEN
+
+---
+
+## G22 — ka-python-sdk
+
+**Eliminates:** the Python half of KA cross-repo interop.
+
+**TODO items:** WP-K6 (all)
+
+- Wire codecs for ops 81–83 + `pq_key_hash_type` (byte-exact with core; test against shared fixtures).
+- `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key (frontier rule per §6.3).
+- Address codec + key-hash helper in `bitsharesbase/pq/` with fc vectors.
+- Tests: `tests/test_ka_operations.py`, `tests/test_ka_interop.py`, aio variants per house test style.
+
+**Acceptance:** Python byte-identical to core fixtures; `test_ka_interop.py` green; address codec byte-equal to fc/JS.
+**Re-audit:** `pqc-python-sdk-audit`, `pqc-interop-matrix`.
+**Status:** OPEN
+
+---
+
+## G23 — ka-docs-bsip
+
+**Eliminates:** the BSIP package prerequisite for Gate G-K (BSIP validator must pass).
+
+**TODO items:** WP-K7 (all)
+
+- BSIP-154: Key-Addressed Transfers and the Key Balance Object (motivation, three ops, key_balance_object, §6.4 collision analysis verbatim, §8.1 economics with arithmetic, activation gates).
+- BSIP-155: Key Claim and Account Attribute Purchase (claim + name purchase semantics, custom-authority non-application, fee model).
+- BSIP-156: The `bts1…` bech32m Address Format (normative spec + vectors reference).
+- BSIP-157: SDK, Wallet and Faucet Conformance (name-display safety rules §9.8, faucet re-purposing guidance, exchange deposit-address lifecycle).
+- `docs/deliverable/bsip-index.json`: add 154–157 (158 deferred/optional), `acceptance_gates` mapped to AX-K ids.
+- `python3 tooling/check_bsip_package.py` passes on the four files.
+
+**Acceptance:** BSIP-154..157 present; index entries valid; checker exits 0.
+**Re-audit:** `bsip-readiness-review`, `protocol-claim-truthfulness-audit`, `deliverable-alignment-audit`.
+**Status:** OPEN
+
+---
+
+## G24 — ka-ux-conformance
+
+**Eliminates:** the UX conformance prerequisite for exchange/wallet adoption.
+
+**TODO items:** WP-K8 (all)
+
+- `docs/deliverable/ka-ux-guidelines.md`: name-display safety rules (§9.8) — address-first default, names as labels with key-fingerprint verification, cross-chain lookalike modal, UIA/IOU honesty rule.
+- Exchange onboarding note: deposit-address lifecycle, claim job requirement (RK-5 mitigation).
+- Faucet repurpose runbook: from account gatekeeper to optional name-retail registrar via `fee_paying_account`.
+
+**Acceptance:** UX guidelines published; exchange runbook addresses claim-job workflow; faucet runbook documents registrar repurposing.
+**Re-audit:** `deliverable-alignment-audit`.
+**Status:** OPEN
+
+---
+
+## G25 — ka-formal-model
+
+**Eliminates:** the formal-model prerequisite for AX-K authority-model assurance (Fork 3 latch + merge-on-credit).
+
+**TODO items:** WP-K9 (all)
+
+- TLA+ model: extend `PQAuthority.tla` with key_transfer/claim/name-purchase transitions over key balances (no unauthorized claim; merge-on-credit preserved; sweep atomicity).
+- Config cases: classical-only, pq-only, mixed (reuse existing config matrix style in `formal/pq_authority/configs/`).
+- Governance invariant: `pq_key_addressing_active` one-way latch modeled like Fork 2 latch.
+- Cross-check formal model against core `check_authority()`/`verify_authority()` with test vectors.
+- TLC/Java not installed locally — if TLC cannot run, tag frontier and bow out per AGENTS.md; document Python-only results.
+
+**Acceptance:** `run.sh` exits 0 and prints matching Python/TLC counts for every config; invariants strong enough to catch forged/insufficient weight; cross-check against core with test vectors.
+**Re-audit:** `formal-verification-audit`.
+**Status:** OPEN (TLC/Java availability is a frontier risk)
+
+---
+
+## G26 — ka-evidence-audit
+
+**Eliminates:** the Gate G-K readiness evidence prerequisite. No gate closes without evidence.
+
+**TODO items:** WP-K10 (evidence/audit)
+
+- Evidence packet per completed WP: changed files, commit hash, test command, test output, remaining handoff (per BTS-KA-1 §0.3.5).
+- AX-K1..K12 all green on the authoritative build (no stale binaries — PLAN.md build rules).
+- BSIP package validator passes (G23).
+- Re-audit round recorded with `auditor_model` per AGENTS.md §11; audit baselines (`git rev-parse HEAD`) recorded before/diff after.
+- Gate G-K readiness: Fork 1 activated + `pq_serialization_active` latched; AX-K1..K12 green; BSIP package passes; exchange/SDK releases published; faucet runbook published; committee vote sets `pq_key_addressing_active` with time gate ≥ 90 days past Fork 1.
+
+**Acceptance:** all AX-K gates green with evidence committed; re-audit JSONs in `build/audit-round-*/`; Gate G-K evidence complete.
+**Re-audit:** `acceptance-criteria-audit`, `audit-director`, `production-readiness-gate`.
+**Status:** OPEN
 
 ---
 
