@@ -388,6 +388,13 @@ time. Items are checked off when resolved.
     - Tags: resolved|crypto|bug|consensus|needs-human
     - Resolved: 2026-12-11
 
+[ ] FIXME-ses-20261229-212000 Build: liboqs version mismatch causes PQ dual-verifier disagreement (Critical - consensus)
+    - Context: CMake cache pointed OQS_ROOT_DIR/OQS_LIBRARY/OQS_INCLUDE_DIR at /workspace/tooling/liboqs_install, a pre-standard liboqs build (sig_ml_dsa.h aliases ML-DSA-ipd) whose OQS_SIG_ml_dsa_87_verify rejects FIPS 204 ML-DSA-87 signatures produced by OpenSSL. Result: primary=true, secondary=false on every valid signature, pq_dual_verify disagreement logged, PQ authority verification fails closed at transaction layer (all PQ authority tests failed with dual-verifier disagreement).
+    - Fix: Retargeted OQS_ROOT_DIR/OQS_LIBRARY/OQS_INCLUDE_DIR to /workspace/tooling/liboqs_install_017 (liboqs 0.17.0, OQS_ENABLE_SIG_ml_dsa_87=1, FIPS 204 ML-DSA-87). Not committed: _build/ is gitignored; future rebuilds must pass -DOQS_ROOT_DIR=/workspace/tooling/liboqs_install_017 (or equivalent) when FC_PQ_REQUIRE_DUAL_VERIFIER=ON.
+    - Impact: Before the retarget, pq_authority_tests.cpp (incl. pq_only_account_transfers), pq_authority_e2e_tests.cpp hybrid tests, and all tag-0 ML-DSA-87 authority verification failed under the dual-verifier gate. After: all PQ authority tests green; RK-2 acceptance tests pass.
+    - Tags: build|crypto|consensus|environment
+    - Resolved: 2026-12-29 (build-cache only; no code change committed)
+
 [x] FIXME-ses-20261211-000129 C++ PQ block signature not validated (Critical - consensus determinism)
     - Resolution: validate_block_header calls validate_pq_signee when witness has PQ signing key and PQ serialization is active; rejects classically-signed blocks from PQ-registered witnesses. Uses dual verification for ML-DSA-87 block signatures.
     - Tags: resolved|frontier|crypto|bug|consensus|needs-human
