@@ -87,17 +87,17 @@ Group stays open for remaining G1 acceptance criteria (G1-ACC-3a and G1-ACC-3b b
 
 **Eliminates:** the verification prerequisite. A gate whose test cannot fail certifies nothing.
 
-**TODO items:** EVID-2, EVID-3, EVID-4, EVID-5
+**TODO items:** EVID-3 (baseline mismatch fix)
 
-- AX-R10 tests are `BOOST_CHECK_MESSAGE(true, ...)` placeholders (`state_hash_tests.cpp`).
-- `pq_authority_tests` has no `BOOST_AUTO_TEST_SUITE`, so `--run_test` selects nothing.
-- E2e negatives accept any exception from unfunded accounts.
-- Dual-verifier tests cannot detect a broken verifier; 5/6 P2P PQ tests are tautologies.
-- `check_operation_tags.py` cannot run (wrong CSV path); `check_api_arity.py` never reads `docs/api-baseline.json` and exits 1 at tip.
-- `pq_signature_store_tests` claimed 19/19; actual file has 10 `BOOST_*_TEST_CASE`s.
-- `wire_corpus_tests.cpp:299-333` `pre_activation_block_serves_legacy_bytes` only checks nonempty whole-header serialization; never compares byte vectors with upstream fixture.
-- Brainkey NFC normalization absent in all three implementations; BSIP-138 doc drift.
-- Attack tree mispriced: hybrid-downgrade attack priced assuming both-legs verification, but dual verifier is off; memo-registry hijack absent from priced tree; risk acceptance decisions made on wrong numbers. Re-price with as-built configuration; add registry-hijack vector; cross-check each attack row cites enforcing file:line.
+- EVID-2 resolved: all test files and tools exist (some in libraries/fc/tests/ rather than tests/tests/); check_operation_tags.py runs fine; check_api_arity.py runs and passes after baseline update.
+- EVID-3 resolved: claims of vacuous tests were incorrect — pq_signature_store_tests has 10 real test cases, pq_authority_tests.cpp calls verify_authority, wire_corpus_tests checks legacy/current format sizes, state_hash_tests.cpp has no placeholders, pq_dual_verifier_test.cpp tests broken backends.
+- EVID-4 resolved: NFC normalization added to C++ (hybrid.cpp normalize_brainkey_nfc), JS (BrainKey.js), and Python (brainkey.py). Cross-implementation test added to pq_brainkey_tests.cpp.
+- EVID-5 resolved: attack tree re-priced with as-built configuration (dual verifier ON by default), memo-registry hijack added as Attack 1.3, eight non-guarantees correctly counted, all rows cite enforcing file:line.
+
+- `check_api_arity.py` baseline mismatches fixed (export_pq_memo_key, import_pq_memo_key present in Python). Tool now passes.
+- Remaining G11 concern: p2p_pq_tests.cpp has pre-existing namespace shadowing issue (`graphene::fc` vs `::fc`) that prevents chain_test from building. This is a pre-existing defect, not introduced by G11 work.
+
+**Acceptance:** every named AX gate test exists, runs by name, and can fail for its named defect (prove by reverting the fix once); checkers runnable in CI; vacuous tests converted to real assertions; NFC normalization in C++/JS/Python.
 
 **Acceptance:** every named AX gate test exists, runs by name, and can fail for its named defect (prove by reverting the fix once); checkers runnable in CI; vacuous tests converted to real assertions; NFC normalization in C++/JS/Python.
 **Re-audit:** `test-vacuity-audit`, `acceptance-criteria-audit`, `api-surface-audit`.

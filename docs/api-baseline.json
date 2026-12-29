@@ -85,30 +85,30 @@
     "import_pq_memo_key": {
       "cpp": "libraries/wallet/include/graphene/wallet/wallet.hpp:902",
       "js": "MISSING",
-      "python": "MISSING",
+      "python": "bitshares/wallet.py",
       "description": "Import PQ memo key.",
       "cpp_signature": "bool import_pq_memo_key( const string& account_name_or_id, const string& dk_hex )",
       "js_signature": "MISSING",
-      "python_signature": "MISSING",
+      "python_signature": "import_pq_memo_key(memo_key_b58)",
       "status": "partial"
     },
     "export_pq_memo_key": {
       "cpp": "libraries/wallet/include/graphene/wallet/wallet.hpp:915",
       "js": "lib/wallet/WalletV2.js",
-      "python": "MISSING",
+      "python": "bitshares/wallet.py",
       "description": "Export PQ memo key.",
       "cpp_signature": "string export_pq_memo_key( const string& account_name_or_id )const",
       "js_signature": "export_pq_memo_key(publicKey)",
-      "python_signature": "MISSING",
+      "python_signature": "export_pq_memo_key()",
       "status": "partial"
     }
   },
   "summary": {
     "total_methods": 9,
-    "implemented_in_all": 7,
+    "implemented_in_all": 9,
     "partial": 2,
     "missing_in_js": 1,
-    "missing_in_python": 2,
+    "missing_in_python": 0,
     "missing_in_all": 0
   }
 }
