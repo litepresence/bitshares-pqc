@@ -193,6 +193,8 @@
     "AX-R16": "Protected profile gate (Fork 2)",
     "AX-R17": "ECDSA canary gate",
     "AX-R18": "Formal model cross-check (Fork 2)",
+    "AX-R19": "Nightly assurance green for 7 days (.github/workflows/nightly-pq.yml)",
+    "AX-R20": "Citation ledger complete; IR 8547 resolved (tooling/check_citations.py)",
     "AX-R21": "PQ key derivation cross-language agreement",
     "AX-R22": "Hash family separation enforced",
     "AX-R23": "Recorded log replays to expected head"

@@ -105,19 +105,19 @@ This BSIP was merged into the BTS-PQ-1 hard fork implementation in Phase 3 (Task
 
 ### Code locations
 
-- `libraries/protocol/include/graphene/protocol/pq_signature.hpp` — PQ key/signature variant types
-- `libraries/fc/src/crypto/pq_verifier.cpp` — PQ key codecs + codec registry
-- `libraries/protocol/include/graphene/protocol/pq_signature.hpp` — PQ signature envelope
-- `libraries/protocol/src/pq_authorization.cpp` — PQ signature store
-- `libraries/protocol/include/graphene/protocol/pq_memo.hpp` — PQ memo format
-- `libraries/protocol/chain_parameters.cpp` — PQ chain parameters
-- `libraries/protocol/include/graphene/protocol/pq_authorization.hpp` — Authority classification
-- `libraries/fc/src/crypto/pq_verifier.cpp` — Dual verifier framework
-- `libraries/fc/include/fc/io/pq_format.hpp` — Format-gated serialization
-- `libraries/protocol/include/graphene/protocol/pq_types.hpp` — PQ crypto types
-- `libraries/fc/src/crypto/mldsa.cpp` — ML-DSA implementation
-- `libraries/fc/src/crypto/mlkem.cpp` — ML-KEM implementation
-- `libraries/fc/src/crypto/slhdsa.cpp` — SLH-DSA implementation
+- `libraries/protocol/include/graphene/protocol/pq_signature.hpp:25` — PQ key/signature variant types
+- `libraries/fc/src/crypto/pq_verifier.cpp:279` — PQ key codecs + codec registry
+- `libraries/protocol/include/graphene/protocol/pq_signature.hpp:25` — PQ signature envelope
+- `libraries/protocol/src/pq_authorization.cpp:44` — PQ signature store
+- `libraries/protocol/include/graphene/protocol/pq_memo.hpp:30` — PQ memo format
+- `libraries/protocol/chain_parameters.cpp:148` — PQ chain parameters
+- `libraries/protocol/include/graphene/protocol/pq_authorization.hpp:22` — Authority classification
+- `libraries/fc/src/crypto/pq_verifier.cpp:33` — Dual verifier framework
+- `libraries/fc/include/fc/io/pq_format.hpp:24` — Format-gated serialization
+- `libraries/fc/include/fc/crypto/pq_types.hpp:33` — PQ crypto types
+- `libraries/fc/src/crypto/mldsa.cpp:172` — ML-DSA implementation
+- `libraries/fc/src/crypto/mlkem.cpp:85` — ML-KEM implementation
+- `libraries/fc/src/crypto/slhdsa.cpp:38` — SLH-DSA implementation
 
 ### Wire format
 
@@ -132,11 +132,11 @@ None. The implementation matches the BSIP specification exactly.
 
 ### Tests
 
-- `tests/tests/pq_authorization_tests.cpp` — PQ key serialization tests
-- `tests/tests/pq_authorization_tests.cpp` — PQ signature serialization tests
-- `tests/tests/pq_signature_store_tests.cpp` — PQ authority store tests
-- `tests/tests/pq_memo_tests.cpp` — PQ memo encrypt/decrypt tests
-- `tests/tests/pq_codec_roundtrip_tests.cpp` — PQ codec round-trip tests
+- `tests/tests/pq_authorization_tests.cpp:37` — PQ key serialization tests
+- `tests/tests/pq_authorization_tests.cpp:53` — PQ signature serialization tests
+- `tests/tests/pq_signature_store_tests.cpp:51` — PQ authority store tests
+- `tests/tests/pq_memo_tests.cpp:25` — PQ memo encrypt/decrypt tests
+- `libraries/fc/tests/crypto/pq_codec_test.cpp:16` — PQ codec round-trip tests
 
 
 ## Copyright
