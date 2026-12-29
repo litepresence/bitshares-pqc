@@ -472,6 +472,10 @@ Per-item truth check (verified against code, 2026-12-28):
 - `hardfork.d/BSIP_154.hf`: define `HARDFORK_BTS_KA_1_TIME` + `HARDFORK_BTS_KA_1_PASSED(head_block_time)`.
 - `js_operation_serializer/main.cpp` reflection entries; regenerate `operations.js`; record generated diff hash as evidence (never hand-edit).
 - Verify `get_required_authorities` accepting a raw PQ key authority entry works through existing PQ authorization path (`pq_authorization.*`, `transaction.cpp`) — hard dependency of WP-K3, implement missing acceptance with tests before evaluator work.
+
+### 🚫 FRONTIER ITEM — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
+**RK-2 (raw-PQ-key authority acceptance)** is tagged `frontier`. If the transaction authority path does not accept a raw PQ key authority entry, do NOT invent plumbing — stop, document in FIXME.md with sessionID + timestamp, and hand off. Non-frontier agents must not attempt to resolve this.
+
 - Impacted-accounts visitor entries in `impacted.hpp` per §4.5/§4.6.
 - Unit tests: `operation_unit_tests` additions for all three ops (validate/serialize/fee).
 
@@ -528,7 +532,11 @@ Per-item truth check (verified against code, 2026-12-28):
 
 - Regenerate `lib/serializer/src/operations.js` from WP-K2 `js_operation_serializer` output; never hand-edit (prohibition 5).
 - JS codec for `pq_key_hash_type` + `bts1` bech32m address (port fc vectors).
-- `TransactionBuilder.transfer_to_key(from, bts1addr, amount, memo)`; claim and key-account-create builders; PQ memo to arbitrary PQ key per §6.3 (frontier rule applies).
+- `TransactionBuilder.transfer_to_key(from, bts1addr, amount, memo)`; claim and key-account-create builders; PQ memo to arbitrary PQ key per §6.3.
+
+### 🚫 FRONTIER ITEM — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
+**RK-3 (BSIP-139 memo generalization to arbitrary PQ key)** is tagged `frontier`. Generalizing the BSIP-139 PQ memo to an arbitrary target key may require a new KEM construction. Derived vectors or stop — NO new KEM construction. Non-frontier agents must not attempt to resolve this; hand off if the existing BSIP-139 path is hard-wired to account-resolved memo keys.
+
 - Interop test `test/serializer/ka_wire_interop_test.js` against shared fixtures (AX-K1); memo round-trip test (AX-K10); address codec tests (AX-K9).
 - Wallet v2 integration: receive-first flow helper (generate PQ key → address) per BSIP-157 UX contract.
 
@@ -545,7 +553,11 @@ Per-item truth check (verified against code, 2026-12-28):
 **TODO items:** WP-K6 (all)
 
 - Wire codecs for ops 81–83 + `pq_key_hash_type` (byte-exact with core; test against shared fixtures).
-- `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key (frontier rule per §6.3).
+- `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key per §6.3.
+
+### 🚫 FRONTIER ITEM — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
+**RK-3 (BSIP-139 memo generalization to arbitrary PQ key)** is tagged `frontier`. Generalizing the BSIP-139 PQ memo to an arbitrary target key may require a new KEM construction. Derived vectors or stop — NO new KEM construction. Non-frontier agents must not attempt to resolve this; hand off if the existing BSIP-139 path is hard-wired to account-resolved memo keys.
+
 - Address codec + key-hash helper in `bitsharesbase/pq/` with fc vectors.
 - Tests: `tests/test_ka_operations.py`, `tests/test_ka_interop.py`, aio variants per house test style.
 
@@ -600,7 +612,8 @@ Per-item truth check (verified against code, 2026-12-28):
 - Config cases: classical-only, pq-only, mixed (reuse existing config matrix style in `formal/pq_authority/configs/`).
 - Governance invariant: `pq_key_addressing_active` one-way latch modeled like Fork 2 latch.
 - Cross-check formal model against core `check_authority()`/`verify_authority()` with test vectors.
-- TLC/Java not installed locally — if TLC cannot run, tag frontier and bow out per AGENTS.md; document Python-only results.
+### 🚫 FRONTIER ITEM — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
+**WP-K9 (formal model cross-check / TLC/Java)** is tagged `frontier`. TLC/Java is not installed locally; the TLC half of the cross-check may not be runnable. If TLC cannot run, tag `frontier`, document Python-only results in FIXME.md with sessionID + timestamp, and hand off. Do not attempt to install TLC/Java or fabricate timing/formal verification verdicts.
 
 **Acceptance:** `run.sh` exits 0 and prints matching Python/TLC counts for every config; invariants strong enough to catch forged/insufficient weight; cross-check against core with test vectors.
 **Re-audit:** `formal-verification-audit`.
@@ -632,3 +645,4 @@ Per-item truth check (verified against code, 2026-12-28):
 - **No item closes** until its acceptance test runs green and evidence is committed to `build/audit-round-N/` with `auditor_model` per AGENTS.md §11.
 - **Gate G1 activates on readiness, not calendar dates.** If any G1 item slips, the fork date slips with it.
 - **Frontier tasks** (crypto/formal verification/side-channel beyond verification capability): tag `frontier` and bow out; do not guess or implement unverifiable crypto.
+- **Phase I (BTS-KA-1) frontier items — non-frontier build agents must avoid:** RK-2 (raw-PQ-key authority acceptance, G18/WP-K2 task 3 — do not invent plumbing), RK-3 (BSIP-139 memo generalization to arbitrary PQ key, G21/G22/WP-K5.3 & WP-K6.3 — derived vectors or stop, no new KEM construction), WP-K9 (TLC/Java formal model cross-check, G25 — if TLC cannot run, document Python-only results and hand off). See the 🚫 FRONTIER ITEM callouts in each group section and the frontier table in TODO.md.

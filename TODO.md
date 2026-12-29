@@ -1019,10 +1019,14 @@ Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus 
 - Gate G-K readiness: Fork 1 activated + `pq_serialization_active` latched; AX-K1..K12 green; BSIP package passes; SDK releases published; faucet runbook published; committee vote sets `pq_key_addressing_active` with time gate ≥ 90 days past Fork 1.
 - Acceptance: all AX-K gates green with evidence committed; re-audit JSONs in `build/audit-round-*/`.
 
-### Frontier risks (tag `frontier`, bow out if unverifiable)
-- RK-2: raw-PQ-key authority acceptance in `transaction.cpp`/`pq_authorization.*` — hard dependency, do not invent plumbing.
-- RK-3: BSIP-139 memo generalization to arbitrary PQ key — derived vectors or stop; no new KEM construction.
-- WP-K9: TLC/Java availability — Python-only results documented if TLC unavailable.
+### ⚠️ FRONTIER ITEMS — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
+The following Phase I items are tagged `frontier`. A non-frontier build agent must NOT claim, edit, or attempt to resolve them. They require cryptographic/formal-verification/side-channel capability beyond the standard build agent scope. If encountered, tag `frontier`, document in FIXME.md with sessionID + timestamp, and hand off. Do not guess or implement unverifiable crypto.
+
+| ID | Item | Group | Why frontier | Bow-out rule |
+|----|------|-------|--------------|--------------|
+| RK-2 | raw-PQ-key authority acceptance in `transaction.cpp`/`pq_authorization.*` | G18 (WP-K2 task 3) | Hard dependency: if the transaction authority path does not accept a raw PQ key authority entry, do not invent plumbing. | Stop, document, hand off. |
+| RK-3 | BSIP-139 memo generalization to arbitrary PQ key | G21/G22 (WP-K5.3, WP-K6.3) | Generalizing BSIP-139 PQ memo to an arbitrary target key may require a new KEM construction. | Derived vectors or stop; no new KEM construction. |
+| WP-K9 | formal model cross-check (TLC/Java) | G25 | TLC/Java not installed locally; the TLC half of the cross-check may not be runnable. | If TLC cannot run, tag frontier, document Python-only results, hand off. |
 
 ## Execution rules (binding)
 
