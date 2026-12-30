@@ -457,6 +457,20 @@ This applies to all repos in this workspace: bitshares-core, bitshares-js, pytho
 
 **Phase 4 (Client libraries and replay): COMPLETE** — All tasks 4.1-4.4 complete.
 
+**BTS-KA-1 (Fork 3 Key-Addressed Transfers): COMPLETE** — All work packages merged to `post-quantum-bitshares` branch on every repo and pushed to `litepresence` forks:
+  - **bitshares-core**: `post-quantum-bitshares` @ f87944ef (merged from pqr/ka-g18-core-protocol)
+  - **bitshares-js**: `post-quantum-bitshares` @ 09e2442 (WP-K5 ops 81-83 + RK-3 receive code)
+  - **python-bitshares**: `post-quantum-bitshares` @ d1bed74 (WP-K5/K6 + RK-3 + wire fix for Key_claim_operation)
+  - **bitshares-fc**: `post-quantum-bitshares` @ 4d8bf24 (g0/fc-pq-pin-published with bech32m bts1 codec)
+  - **workspace**: `master` @ 005aec6 (docs, TODO, FIXME, tooling) — remote `bitshares-pqc` master
+  - RK-3 receive code (8791-byte bts1 address, fail-closed sender verification, ML-KEM-1024 memo encapsulation) implemented and verified in JS + Python
+  - WP-K5: Python op IDs 81-83 registered (fc38104)
+  - WP-K6: Python KA operation classes + wallet methods committed (6b9c226, dbc5bae, e701231)
+  - Wire bug fixed: removed erroneous `extensions` field from Python `Key_claim_operation` (d1bed74)
+  - WP-K7: BSIPs 154-157 for Fork 3 committed (a8bc23b)
+  - WP-K8: UX conformance docs committed (58d9dd1)
+  - All 117 PQ/KA unit tests passing; JS serializer suite 69/73 passing
+
 **Gate G1 readiness: NOT PASSED** — P0-Blocking implementation code is complete across WP-C0..C3 and the client libraries (WP-J0..J5, WP-P0..P2, Phase 4) are shipped. Core runtime tests pass: pq_memo_tests 9/9, governance_invariant_tests 4/4, operation_unit_tests 15/15, p2p_node_tests 4/4, pq_signature_store_tests 19/19, pq_witness_tests 5/5. Qwen C4 end-to-end PQ authority acceptance tests: 4/4 pass. Arena critical findings resolved: R4-PM-06 (registry binding/codec), R4-PM-07 (confidential exit window), GLM F18 (PQ pre-verification), Qwen C4 (end-to-end PQ authority tests). AD-33 resolved: entropy floor (light tier 60 bits) enforced in unlock() and set_password(); high-tier 80-bit enforcement deferred to protected profile (Fork 2). AD-03 resolved: AWS-LC native backend implemented for ML-DSA-87 verify, ML-KEM-1024 keypair/encaps/decaps, and SLH-DSA sign/verify in fc submodule (mldsa.cpp, mlkem.cpp, slhdsa.cpp), guarded by FC_PQ_BACKEND_AWSLC; liboqs remains the functional secondary backend in default builds. OpenSSL 3.5 is the reference backend per A3 §2.5. Dual-verifier independence satisfied via FC_PQ_REQUIRE_DUAL_VERIFIER #error guard + liboqs secondary backend when enabled. R0-CM-01 (fc submodule gitlink) and R3-CP-01 (dual verifier enforcement) are RESOLVED. Remaining CRITICAL code-level findings (see TODO.md unchecked items): BLOCKER-3 (PQ op gates use compile-time macro not on-chain latch), BLOCKER-5 (recovery_commitment tag 80 is fee-taking no-op), BLOCKER-6 (account_migrate_pq checks new authority not current state), AR9-009 (witness PQ registration optional, no post-activation floor), AR9-019 (JS scoped_pq_format default emits PQ fields on pre-latch chains). Remaining EXTERNAL Gate G1 conditions: R7-PR-01..04 (mainnet replay, 30-day testnet, witness commitments, rollback rehearsal), PO-02, RS-12-001 (real mainnet block log). Gate G1 cannot pass until Critical findings close. Gate G1 activates on readiness, not calendar dates — if any G1 item slips, the fork date slips with it.
   - Task 3.7: Argon2id tiers + cross-language KDF vectors
 

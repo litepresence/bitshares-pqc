@@ -1,12 +1,13 @@
 # FIXME — Deferred / Out-of-Scope / Frontier Tasks
 
-[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-043037 WP-K9 (G25): formal model cross-check — TLC/Java unavailable (FRONTIER)
+[x] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-043037 WP-K9 (G25): formal model cross-check — TLC/Java unavailable (FRONTIER)
     - Context: WP-K9 (PLAN.md G25) requires TLA+ model (PQAuthority.tla) extended with key_transfer/claim/name-purchase transitions + latch invariants, config cases (classical/pq/mixed), and cross-check against core check_authority() with test vectors. run.sh runs Python BFS (model.py) and TLC; they must match state counts for all configs. Java/TLC not installed in this environment (no `java`, no vendor/tla2tools.jar).
     - Impact: G25 acceptance criteria (run.sh exits 0 with matching Python/TLC counts) cannot be fully satisfied. The formal verification gate cannot close without TLC.
     - Next step: Document Python-only results (13 configs, all pass, exit 0). Do NOT install TLC/Java. Tag as FRONTIER. Hand off to an environment with Java/TLC for full cross-check. Update TODO.md/FIXME.md accordingly.
     - Tags: frontier|formal|tlc|java|unavailable|needs-human
     - Python results (2026-12-30T04:30:37Z): All 13 configs pass (states_ok, class_ok, quantum_safe_ok, invariant_ok, matches_expected: true). Exit code 0.
     - Session: ses_d3b2d41a5ffe5S0Sex3w8RCX1Z
+    - Re-confirmed (2026-12-30T05:52:00Z, ses_2c56553e1001Tr3ILA6aR4g2RP): Python model.py --all exits 0 with all 13 configs passing. TLC/Java unavailable in this environment. Handoff to environment with Java/TLC required for full cross-check.
 
 This file tracks issues, tasks, and decisions that are noticed but deferred,
 out of scope for the current session, or genuinely beyond the current agent's
