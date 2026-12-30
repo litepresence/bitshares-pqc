@@ -29,7 +29,7 @@ This document is the master audit plan for the BitShares PQC hard fork build. It
 | 11 | `cross-branch-merge-audit` | Variant-type merge invariants | ⬜ |
 | 12 | `code-elegance-audit` | Hacky solutions — reinvented wheels, missing abstractions, dependency misuse | ⬜ |
 
-### PQC-Specific Skills (37 auditing skills for BTS-PQ-1-A3)
+### PQC-Specific Skills (44 auditing skills for BTS-PQ-1-A3 + PWND)
 
 | # | Skill | Scope | Status |
 |---|-------|-------|--------|
@@ -71,6 +71,18 @@ This document is the master audit plan for the BitShares PQC hard fork build. It
 | 48 | `test-vacuity-audit` | Detects vacuous or empty tests that pass without asserting behavior | ⬜ |
 | 49 | `wallet-prover-crypto-audit` | Wallet prover cryptography and key backup/recovery verification | ⬜ |
 
+### PWND-Specific Skills (7 auditing skills for Prunable Witness Nodes)
+
+| # | Skill | Scope | Status |
+|---|-------|-------|--------|
+| 50 | `anchor-attestation-audit` | Anchor records, witness attestations, challenge window (§4–5) | ⬜ |
+| 51 | `cse-encoding-conformance-audit` | CSE-1 byte-precision conformance (§2) | ⬜ |
+| 52 | `hardfork-activation-audit` | Phase 1 hardfork activation for anchor object, attestations, challenge window (§10, §4.3) | ⬜ |
+| 53 | `muhash-commitment-audit` | MuHash multiset accumulator commitment (§3) | ⬜ |
+| 54 | `node-mode-sync-audit` | Node modes and state sync protocol (§6–8) | ⬜ |
+| 55 | `pruning-invariant-audit` | Pruning rules and four invariants (§7) | ⬜ |
+| 56 | `state-hash-tool-audit` | `bts-state-hash` tool and cross-language test vectors for Phase 0 (§10) | ⬜ |
+
 ## Audit Order by Dependency (BTS-PQ-1-A3 Phase Gates)
 
 The audit follows the build topology from the spec and plan: process/governance first, then core crypto (Phase 0-1), then protocol (Phase 1-2), then client libraries (Phase 4), then cross-cutting (Phase 3), then threat model (Phase 5), then final gate.
@@ -82,8 +94,9 @@ The audit follows the build topology from the spec and plan: process/governance 
 | 0.1 | `compile-matrix-gate` | Toolchain builds on Ubuntu 24.04, Boost 1.83+, OpenSSL 3.5 | 0.0, 0.1 | AX-R0, AX-R1 |
 | 0.2 | `build-feasibility-audit` | Toolchain feasibility (was the blocker) | 0.0 | AX-R0 |
 | 0.3 | `code-elegance-audit` | Hacky solutions — reinvented wheels, missing std/Boost abstractions, dependency misuse | 0.0, 0.1 | AX-R0, AX-R1 |
+| 0.4 | `state-hash-tool-audit` | `bts-state-hash` tool, CSE-1 spec, exclusion registry, signed off-chain artifacts | 0.4, 0.7 | AX-R10 |
 
-**Gate 0 exit:** `witness_node` builds; `chain_test` compiles (ambiguity errors qualified); preflight recorded; no Critical/Important elegance findings in new code.
+**Gate 0 exit:** `witness_node` builds; `chain_test` compiles (ambiguity errors qualified); preflight recorded; no Critical/Important elegance findings in new code; state hash tool produces deterministic output.
 
 ### Round 1: FC Core Crypto & Constant-Time (Phase 0: Tasks 0.2, 1.1)
 
@@ -130,10 +143,21 @@ The audit follows the build topology from the spec and plan: process/governance 
 | 4.5 | `pqc-crypto-primitive-audit` (re-run) | ECDSA canary and emergency flag | 3.5 | AX-R17 |
 | 4.6 | `side-channel-timing-audit` (re-run) | Hash-family separation | 3.6 | AX-R22 |
 | 4.7 | `pqc-wallet-v2-audit` | Argon2id tiers, account-bound salts, entropy floor | 3.7 | AX-R21 |
+| 4.8 | `hardfork-activation-audit` | Phase 1 anchor hardfork activation, attestations, challenge window | 3.3, 3.4 | AX-R10, AX-R14 |
+| 4.9 | `anchor-attestation-audit` | Anchor records, witness attestations, challenge window | 3.3, 3.4 | AX-R10, AX-R14 |
 
-**Gate 4 exit:** PQ memo cannot be read with classical key; encryption failure never falls back; both P2P peers derive same key; state hash agreed by two serializers; governance floors enforced; canary reproduced; Argon2id tiers cross-language.
+**Gate 4 exit:** PQ memo cannot be read with classical key; encryption failure never falls back; both P2P peers derive same key; state hash agreed by two serializers; governance floors enforced; canary reproduced; Argon2id tiers cross-language; anchor hardfork activates correctly; attestations bound to witness PQ keys.
 
-### Round 5: Client Fidelity & Replay (Phase 4: Tasks 4.1-4.4)
+### Round 4.5: PWND Pruning, State Commitments, Node Modes (PWND Phase 1-3)
+
+| Order | Skill | What it checks | Plan Tasks | Spec Gates |
+|-------|-------|---------------|------------|------------|
+| 4.10 | `cse-encoding-conformance-audit` | CSE-1 byte-precision conformance; C++/Python encoder agreement | 3.3, PWND §8.8 | AX-R10 |
+| 4.11 | `muhash-commitment-audit` | MuHash order-independence, rolling vs full sweep equality | PWND §3 | AX-R10 |
+| 4.12 | `pruning-invariant-audit` | Pruning bounds history only; four invariants; opt-in default | PWND §7 | AX-R10 |
+| 4.13 | `node-mode-sync-audit` | Five node modes, segmented sync, chunk-by-chunk verification | PWND §6–8 | AX-R10 |
+
+**Gate 4.5 exit:** CSE-1 encoders agree byte-for-byte C++/Python; MuHash rolling = full sweep; pruning invariants hold; node modes correctly advertise capabilities; sync protocol validates chunks independently.
 
 | Order | Skill | What it checks | Plan Tasks | Spec Gates |
 |-------|-------|---------------|------------|------------|
@@ -187,6 +211,10 @@ The audit follows the build topology from the spec and plan: process/governance 
 | WP-X2 | x/bsips | 4.4, 5.4 | `bsip-readiness-review` | AX-RD |
 | WP-X3 | x/interop | 1.7, 4.1, 4.2 | `pqc-interop-matrix`, `deliverable-alignment-audit` | AX-R3, AX-RJ, AX-RP |
 | WP-X4 | x/testnet | 4.3 | `replay-soak-audit` | AX-R23 |
+| WP-PWND-1 | core/pwnd-anchor | 3.3, 3.4 | `hardfork-activation-audit`, `anchor-attestation-audit` | AX-R10, AX-R14 |
+| WP-PWND-2 | core/pwnd-pruning | PWND §7 | `pruning-invariant-audit`, `cse-encoding-conformance-audit` | AX-R10 |
+| WP-PWND-3 | core/pwnd-sync | PWND §6–8 | `node-mode-sync-audit`, `state-hash-tool-audit` | AX-R10 |
+| WP-PWND-4 | core/pwnd-muhash | PWND §3 | `muhash-commitment-audit` | AX-R10 |
 
 **Cross-cutting (all WPs):** `code-elegance-audit` — runs in Round 0 (preflight) and Round 6 (continuous) on all new/changed code across all repos.
 
@@ -262,6 +290,8 @@ Every skill output JSON must include (per AGENTS.md §11):
 
 **WP-X1..X4:** Complete. CBOMs committed to all 4 repos. BSIPs 137-153 drafted. Interop matrix CI job specified. Testnet rehearsal procedures written.
 
+**PWND→PQB Merge (2026-12-30):** Complete. Prunable Witness Nodes merged into post-quantum-bitshares across all three repos. Core: 18 conflict paths resolved, compile repairs, semantic repairs (anchor gate on PQ latch, attestation PQ-authority, dispute fail-closed, anchor record header validation, pruning safety, snapshot boot fail-closed, format-explicit decoding, CSE-1 PQ coverage, reflect fixes). JS: operations.js regenerated with ops 84/85 and anchor_record_v1 in future_extensions (315 tests passing). Python: Attest_anchor_operation, Dispute_anchor_operation classes, operation IDs 84/85, state_anchor object type 2.20 (24 PQ wallet tests passing). All repos pushed to pqb-pwnd-merge and fast-forwarded to post-quantum-bitshares branch.
+
 ### What remains (aligned with spec defects and plan tasks):
 
 | Defect/Task | Status | Blocker |
@@ -276,6 +306,14 @@ Every skill output JSON must include (per AGENTS.md §11):
 | WP-J5 | Task 4.1 | Independent JS audit (subagent quota until Dec 13) |
 | WP-P3..P4 | Tasks 4.2, 4.4 | Custodian reference, PyPI publishing |
 | WP-C4..C8 | Phase 3-5 | P2P, deprecation, API plugins, release signing, registry |
+
+**PWND-specific remaining (from PQB-PWND-MERGE-SPEC.md §13 frontier register):**
+- `stark_backend.cpp` / `interval_proof.cpp`: SHA-256 hash chain labelled STARK; `field_modulus` mislabelled. Not consensus-reachable. `frontier`.
+- MuHash element expansion: in-file ChaCha20; leaf instance in native byte order; finalize has no domain separator. Not consensus-reachable while `state_muhash` is zero. `frontier`.
+- MMR (`state_mmr.cpp`): home-grown; consensus-reachable through annual pins via `state_mmr_root`. Audit before any live chain reaches an annual pin. `frontier`.
+- Replacing PQB's O(state) `compute_state_hash()` with an incremental commitment. `frontier` until MuHash audit closes.
+- Pre-existing PQB items unchanged by this merge: BLOCKER-5, BLOCKER-6, AR9-009, AR9-019; the four compile-time gates.
+- `DECISION NEEDED` (BSIP author): attestation binding to witness block-signing PQ key; dispute proof format; snapshot authenticity (signature or anchor binding); challenge window C; pin cadence; MMR bagging; deployment values.
 
 ---
 
