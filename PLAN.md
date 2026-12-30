@@ -542,7 +542,7 @@ Per-item truth check (verified against code, 2026-12-28):
 - `TransactionBuilder.transfer_to_key(from, bts1addr, amount, memo)`; claim and key-account-create builders; PQ memo to arbitrary PQ key per §6.3.
 
 ### 🚫 FRONTIER ITEM — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
-**RK-3 (BSIP-139 memo generalization to arbitrary PQ key)** is tagged `frontier`. Generalizing the BSIP-139 PQ memo to an arbitrary target key may require a new KEM construction. Derived vectors or stop — NO new KEM construction. Non-frontier agents must not attempt to resolve this; hand off if the existing BSIP-139 path is hard-wired to account-resolved memo keys.
+**RK-3 (BSIP-139 memo generalization to arbitrary PQ key)** — **RESOLVED** via Option A signed receive code (BTS-KA-RECEIVE/v1). No new KEM construction required; the signed receive code carries the recipient's memo encapsulation key and binds it to the identity key via ML-DSA-87 signature. JS and Python receive-code codecs (Tasks 2/5), memo wiring (Tasks 4/7), and interop matrix (Task 8) complete.
 
 - Interop test `test/serializer/ka_wire_interop_test.js` against shared fixtures (AX-K1); memo round-trip test (AX-K10); address codec tests (AX-K9).
 - Wallet v2 integration: receive-first flow helper (generate PQ key → address) per BSIP-157 UX contract.
@@ -563,7 +563,7 @@ Per-item truth check (verified against code, 2026-12-28):
 - `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key per §6.3.
 
 ### 🚫 FRONTIER ITEM — NON-FRONTIER BUILD AGENTS: DO NOT CLAIM OR EDIT
-**RK-3 (BSIP-139 memo generalization to arbitrary PQ key)** is tagged `frontier`. Generalizing the BSIP-139 PQ memo to an arbitrary target key may require a new KEM construction. Derived vectors or stop — NO new KEM construction. Non-frontier agents must not attempt to resolve this; hand off if the existing BSIP-139 path is hard-wired to account-resolved memo keys.
+**RK-3 (BSIP-139 memo generalization to arbitrary PQ key)** — **RESOLVED** via Option A signed receive code (BTS-KA-RECEIVE/v1). No new KEM construction required; the signed receive code carries the recipient's memo encapsulation key and binds it to the identity key via ML-DSA-87 signature. JS and Python receive-code codecs (Tasks 2/5), memo wiring (Tasks 4/7), and interop matrix (Task 8) complete.
 
 - Address codec + key-hash helper in `bitsharesbase/pq/` with fc vectors.
 - Tests: `tests/test_ka_operations.py`, `tests/test_ka_interop.py`, aio variants per house test style.
@@ -652,4 +652,4 @@ Per-item truth check (verified against code, 2026-12-28):
 - **No item closes** until its acceptance test runs green and evidence is committed to `build/audit-round-N/` with `auditor_model` per AGENTS.md §11.
 - **Gate G1 activates on readiness, not calendar dates.** If any G1 item slips, the fork date slips with it.
 - **Frontier tasks** (crypto/formal verification/side-channel beyond verification capability): tag `frontier` and bow out; do not guess or implement unverifiable crypto.
-- **Phase I (BTS-KA-1) frontier items — non-frontier build agents must avoid:** RK-2 (raw-PQ-key authority acceptance, G18/WP-K2 task 3 — do not invent plumbing), RK-3 (BSIP-139 memo generalization to arbitrary PQ key, G21/G22/WP-K5.3 & WP-K6.3 — derived vectors or stop, no new KEM construction), WP-K9 (TLC/Java formal model cross-check, G25 — if TLC cannot run, document Python-only results and hand off). See the 🚫 FRONTIER ITEM callouts in each group section and the frontier table in TODO.md.
+- **Phase I (BTS-KA-1) frontier items — non-frontier build agents must avoid:** RK-2 (raw-PQ-key authority acceptance, G18/WP-K2 task 3 — do not invent plumbing), WP-K9 (TLC/Java formal model cross-check, G25 — if TLC cannot run, document Python-only results and hand off). RK-3 resolved via Option A signed receive code (no new KEM construction). See the 🚫 FRONTIER ITEM callouts in each group section and the frontier table in TODO.md.

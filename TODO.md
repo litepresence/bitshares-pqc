@@ -1031,7 +1031,7 @@ The following Phase I items are tagged `frontier`. A non-frontier build agent mu
 | ID | Item | Group | Why frontier | Bow-out rule |
 |----|------|-------|--------------|--------------|
 | RK-2 | raw-PQ-key authority acceptance in `transaction.cpp`/`pq_authorization.*` | G18 (WP-K2 task 3) | RESOLVED — transaction authority path accepts raw PQ key authority entry; no plumbing invented. Four end-to-end tests (valid ML-DSA-87 accepted, missing PQ sig rejected, wrong-key sig rejected) added to tests/tests/ka_operation_tests.cpp; chain_test green. | [o] RESOLVED — commit 897461aa; ka_operation_tests.cpp RK-2 tests |
-| RK-3 | BSIP-139 memo generalization to arbitrary PQ key | G21/G22 (WP-K5.3, WP-K6.3) | Generalizing BSIP-139 PQ memo to an arbitrary target key may require a new KEM construction. | Derived vectors or stop; no new KEM construction. |
+| RK-3 | BSIP-139 memo generalization to arbitrary PQ key | G21/G22 (WP-K5.3, WP-K6.3) | **RESOLVED** — Option A signed receive code (BTS-KA-RECEIVE/v1) carries memo ek bound by ML-DSA-87 signature; no new KEM construction. JS/Python codecs (Tasks 2/5), memo wiring (Tasks 4/7), interop (Task 8) complete. | N/A — resolved |
 | WP-K9 | formal model cross-check (TLC/Java) | G25 | TLC/Java not installed locally; the TLC half of the cross-check may not be runnable. | If TLC cannot run, tag frontier, document Python-only results, hand off. |
 
 ## Execution rules (binding)
