@@ -2477,5 +2477,4 @@ Cross-ref: AD-14 (Critical) resolved in audit round 0 — enforcement code verif
     - Impact: Full chain_test run aborts at this test, preventing completion of the remaining ~32 market tests and all subsequent test suites. Blocks Gate G1 core RC replay validation.
     - Next step: Determine whether database_fixture enables all hardforks by default or whether issue_338_etc needs explicit hardfork activation. If the test is wrong, fix the test's hardfork setup. If the matching logic is wrong, analyze the core-606 gating in market_evaluator.cpp and db_market.cpp. Rebuild and verify the test passes before considering Gate G1 core RC replay complete.
     - Reproduce: `cd /workspace/repos/bitshares-core && OQS_ROOT_DIR=/workspace/tooling/liboqs_install_017 GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=market_tests/issue_338_etc` (deterministic SIGSEGV, exit 201).
-    - Diagnostic tools: /workspace/tooling/segv_backtrace.so (LD_PRELOAD backtrace handler), /workspace/tooling/symbolize_backtrace.py (PIE offset to function name mapper).
     - Tags: unresolved|pre-existing|core|consensus|market|segfault|gate-g1-blocker
