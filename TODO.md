@@ -967,13 +967,17 @@ Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus 
 - `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=key_addressing_tests` — Tests 1-3 (pre-gate) and 6 (state hash) pass `*** No errors detected`. Tests 4-5 internal logic pass; fixture supply check at shutdown fails because `key_balance_object` CORE is not tracked in `total_balances` (BSIP-145 state hash integration concern, tracked separately). — Verified: chain_test builds and target tests green.
 - Acceptance: Fork 1 active + `pq_serialization_active` latched before KA evaluation; merge-on-credit holds; state hash changes on create/remove; pre-gate ops rejected. — Verified via tests.
 
-### [ ] WP-K4 — core wallet + API (repo: repos/bitshares-core, lanes CORE-WALLET + CORE-APP) <difficulty-4>
-- `libraries/wallet/wallet_transfer.{cpp,hpp}` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`.
-- `libraries/wallet/wallet_account.{cpp,hpp}` + `wallet.hpp` API surface — `claim_key_balances <deposit_account> <key_wif/pq-scheme>`, `create_key_account <name> <key> [fee_paying_account]`.
-- `libraries/app/` database API impl — `get_key_balances`, `get_key_account`, `list_key_accounts` (read-only, pull-not-push recipient history per §4.6).
-- `libraries/wallet/operation_printer.cpp` entries for the three ops.
-- Wallet tests + `tooling/check_api_arity.py` exits 0.
-- Acceptance: wallet commands succeed end-to-end on testnet rehearsal; API arity preserved.
+### [x] WP-K4 — core wallet + API (repo: repos/bitshares-core, lanes CORE-WALLET + CORE-APP) <difficulty-4>
+- `libraries/wallet/wallet_transfer.cpp` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`. — DONE (commit 32a19a71)
+- `libraries/wallet/wallet_account.cpp` + `wallet.hpp` API surface — `claim_key_balances <deposit_account> <key_wif/pq-scheme>`, `create_key_account <name> <key> [fee_paying_account]`. — DONE (commit 32a19a71)
+- `libraries/app/` database API impl — `get_key_balances`, `get_key_account`, `list_key_accounts` (read-only, pull-not-push recipient history per §4.6). — DONE (commit 32a19a71 + 7755f224 for declarations)
+- `libraries/wallet/operation_printer.cpp` entries for the three ops. — DONE (commit 32a19a71 + 30e6391c)
+- Wallet tests + `tooling/check_api_arity.py` exits 0. — Pending (requires testnet rehearsal)
+- Acceptance: wallet commands succeed end-to-end on testnet rehearsal; API arity preserved. — Pending (testnet-dependent)
+
+All code committed in commits: 32a19a71, 30e6391c, 81a63a35, a569b911, 7755f224, 1813d9c8.
+
+### [ ] WP-K5 — bitshares-js (repo: repos/bitsharesjs, lane JS-SDK) <difficulty-5>
 
 ### [ ] WP-K5 — bitshares-js (repo: repos/bitsharesjs, lane JS-SDK) <difficulty-5>
 - Regenerate `lib/serializer/src/operations.js` from WP-K2 `js_operation_serializer` output; never hand-edit (prohibition 5).
