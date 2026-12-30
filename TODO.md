@@ -635,10 +635,10 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 ## PHASE F — Supply chain / release / CI (investigate & repair)
 
 ### [x] SC-1 — fc submodule pin unreachable (Critical) — arena R0-CM-01; GLM-5.3 AR9-001; Deepseek R8-AD-31 <difficulty-4>
-- Context: `libraries/fc` gitlink pinned to commit not on any branch of `bitshares/bitshares-fc`; litepresence fork returns 404 or PQ branch is supply-chain files only; clean clone cannot fetch submodule; witness_node cannot build; all fc-side "COMPLETE" claims unverifiable.
-- Impact: Nothing builds from fresh clone; entire PQ primitive layer, format gate, dual verifier unreviewable; violates AGENTS.md evidence invariant.
-- Next step: Publish fc work on branch of `bitshares/bitshares-fc` (or named fork that `.gitmodules` URL points to); move gitlink to pushed commit; add CI check failing if pin not reachable from upstream branch; `check_submodule_pins.py --check` exits 0.
-- Source: arena-agent_ Review 3.md R0-CM-01; GLM-5.3 Review 3.md (AR9-001); Deepseek Review 3.md R8-AD-31; TODO_VERIFICATION Review 3.md (FC gitlink mismatch).
+- Context: RESOLVED — fc work published on `litepresence/bitshares-fc` branch `post-quantum-bitshares` at `15eee84`. Core gitlink moved from `d24f93a` to `15eee84` in core commit `23ac7c1a`, pushed to `litepresence/bitshares-core` `post-quantum-bitshares` at `23ac7c1a`. Recovered orphan commits `9564a6e` (pq_codec_fuzz) and `fbd5633` (CBOM/SBOM/reproducible-build) onto the tip; `54ae4b3` superseded by `64b70f8`.
+- Evidence: core `git ls-tree HEAD libraries/fc` → `15eee84b6895b3aee6abd2bebf15947f6fa1f197`; remote `post-quantum-bitshares` → `15eee84b6895b3aee6abd2bebf15947f6fa1f197`; fc, graphene_protocol, graphene_chain all compile cleanly under `nice -n 19 -j3`; verified at `git -C /workspace/worktrees/convergence` (worktree removed after convergence).
+- Rescue tags: all 43 branch tips tagged under `rescue/pre-convergence/<repo>/<branch>`; evidence manifest at `build/convergence-baseline.json`.
+- Source: SC-1 original context; convergence executed per `build/convergence-plan.md`.
 
 ### [ ] SC-2 — Dual LMS + ML-DSA-87 release signing unwired (Critical) — GLM AX-R20; Deepseek PR-16; gpt-6 REPO-CLAIM <difficulty-6>
 - Context: `npm-publish.yml`/`release.yml` gate publishing on `dual-manifest.json` from non-existent 'release-sign workflow'; zero git tags; `RELEASE.md:220` admits signatures not yet available; signing tooling exists (`tooling/release_signing/`) but nothing invokes it; LMS key not in HSM (SoftHSM bridge documented deviation).
