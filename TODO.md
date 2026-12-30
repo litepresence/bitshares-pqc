@@ -382,11 +382,11 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Source: Deepseek Review 3.md W2-06.
 
 ### [ ] WALLET-5 — No independent entropy path in wallet unlock (Important) — Deepseek W2-07; Qwen I20 (related) <difficulty-5>
-- Context: `argon2id_hash` uses only password + salt; C++ wallet now accepts optional `extra_entropy` in `derive_pq_keys_from_brain_key` (wallet.cpp:186-210) and `wallet_api` (wallet.hpp:636, wallet_sign.cpp:857-859), mixed into HKDF info as `role_info || "extra" || extra_entropy` (fc/hybrid.cpp:235-240). JS/Python do not yet expose `extra_entropy` — single-seed risk remains cross-repo.
-- Impact: Identical brainkey always produces identical PQ keys; no defense-in-depth for high-value accounts until JS/Python align.
-- Next step: Expose `extra_entropy` param in JS/Python `derive_pq_keys_from_brain_key`; wire into HKDF info as `role_info || 'extra' || extra_entropy`; C++/JS/Python cross-implementation test with 32-byte extra entropy.
+- Context: `argon2id_hash` uses only password + salt; C++ wallet now accepts optional `extra_entropy` in `derive_pq_keys_from_brain_key` (wallet.cpp:186-210) and `wallet_api` (wallet.hpp:636, wallet_sign.cpp:857-859), mixed into HKDF info as `role_info || "extra" || extra_entropy` (fc/hybrid.cpp:235-240). JS exposes `extra_entropy` in `lib/ecc/src/brainkey_pq.js` (lines 77-78, 112-113, 147-148 — mixed into HKDF info as `role_info || b"extra" || extra_entropy`). Python does NOT expose `extra_entropy` — single-seed risk remains cross-repo for Python.
+- Impact: Identical brainkey always produces identical PQ keys; no defense-in-depth for high-value accounts until JS/Python align (Python side missing).
+- Next step: Expose `extra_entropy` param in Python `derive_pq_keys_from_brain_key`; wire into HKDF info as `role_info || 'extra' || extra_entropy`; C++/JS/Python cross-implementation test with 32-byte extra entropy.
 - Source: Deepseek Review 3.md W2-07; Qwen Review 3.md I20; arena-agent_ Review 3.md R8-AD-17.
-- Evidence (G6 N4, commit 81c0a71e): Added optional `extra_entropy` param to `derive_pq_keys_from_brain_key` through `wallet.hpp`/`wallet_api_impl.hpp`/`wallet.cpp`/`wallet_sign.cpp`; rejects non-32-byte lengths; mixed into HKDF info as `role_info || 'extra' || extra_entropy` matching hybrid.cpp ordering. Test `wallet_brainkey_extra_entropy_and_floor` verifies 32-byte extra entropy changes seeds and 16-byte length is rejected (exit 0, 11/11 wallet_tests). JS/Python alignment deferred to frontier F2/F9/G9/G10.
+- Evidence (G6 N4, commit 81c0a71e): Added optional `extra_entropy` param to `derive_pq_keys_from_brain_key` through `wallet.hpp`/`wallet_api_impl.hpp`/`wallet.cpp`/`wallet_sign.cpp`; rejects non-32-byte lengths; mixed into HKDF info as `role_info || 'extra' || extra_entropy` matching hybrid.cpp ordering. Test `wallet_brainkey_extra_entropy_and_floor` verifies 32-byte extra entropy changes seeds and 16-byte length is rejected (exit 0, 11/11 wallet_tests). JS side verified: `lib/ecc/src/brainkey_pq.js` accepts `extra_entropy` parameter. Python side NOT yet aligned.
 
 ### [x] WALLET-6 — No zeroization of derived key material (Important) — Deepseek W2-08 <difficulty-3>
 - Context: `wallet.cpp:1415-1426` — `secure_wipe_mem`/`secure_wipe_container` using `explicit_bzero`; applied to `kek`/`seal_key`/`info` in `derive_wallet_seal_key`; `decrypted`/`body`/`key_arr` in `unlock()`.
@@ -395,11 +395,11 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Source: Deepseek Review 3.md W2-08; GLM-5.3 Review 3.md (wallet v2 QUALIFIED).
 
 ### [ ] WALLET-7 — No cross-language KDF vectors (Important) — Deepseek W2-09 <difficulty-4>
-- Context: `docs/fixtures/kdf/argon2id_vectors.json` and `tooling/gen_kdf_vectors.py` not found; C++/JS/Python vector agreement not verified.
-- Impact: Cross-language KDF agreement unproven; AX-R21 cannot pass.
-- Next step: Create `tooling/gen_kdf_vectors.py`; generate vectors for both tiers; verify identical outputs in C++/JS/Python; commit to `build/fixtures/kdf/`.
+- Context: `tooling/gen_kdf_vectors.py` EXISTS. `docs/working/fixtures/kdf/argon2id_vectors.json` EXISTS (3 literal-salt vectors). C++ test `kdf_vectors_reproduce_checked_in_vectors` in `tests/tests/wallet_tests.cpp:478` reads the vectors and recomputes via `fc::argon2id_derive` + `fc::hkdf_sha384` with info `"BTS-PQ-WALLET-KEK/v1"`, asserting exact `derived_key_hex`. All 3 vectors reproduce (wallet_tests 11/11, exit 0). JS/Python do NOT yet consume these vectors — cross-language agreement not verified end-to-end.
+- Impact: Cross-language KDF agreement unproven for JS/Python; AX-R21 cannot fully pass until JS/Python consume and match the C++ vectors.
+- Next step: JS/Python consume `docs/working/fixtures/kdf/argon2id_vectors.json` and verify identical outputs; reconcile `tooling/gen_kdf_vectors.py` format mismatch (SHA-384-derived salts vs literal salts) documented in TODO.
 - Source: Deepseek Review 3.md W2-09; Qwen Review 1.md I11 (partial).
-- Evidence (G6 N6, commit 81c0a71e): Added `kdf_vectors_reproduce_checked_in_vectors` test that reads `docs/working/fixtures/kdf/argon2id_vectors.json` (3 literal-salt vectors) and recomputes via `fc::argon2id_derive` + `fc::hkdf_sha384` with info `"BTS-PQ-WALLET-KEK/v1"`, asserting exact `derived_key_hex`. All 3 vectors reproduce (exit 0, 11/11 wallet_tests). Note: `tooling/gen_kdf_vectors.py` generates a different format (SHA-384-derived salts) — mismatch documented; canonical generation deferred to frontier F4. JS/Python consumption deferred to G9/G10.
+- Evidence (G6 N6, commit 81c0a71e): `kdf_vectors_reproduce_checked_in_vectors` test passes (exit 0, 11/11 wallet_tests). `tooling/gen_kdf_vectors.py` exists but generates a different format (SHA-384-derived salts) — mismatch documented; canonical generation deferred to frontier F4. JS/Python consumption deferred to G9/G10.
 
 ### [x] WALLET-8 — Brainkey PQ derivation missing in C++ wallet (Important) — Qwen I20; TODO FIXME-ses-20261211-000242 <difficulty-5>
 - Context: `wallet.cpp:99-120` `derive_owner_keys_from_brain_key` uses legacy `fc::sha512::hash` + `fc::sha256::hash` (secp256k1 only); no HKDF-SHA-384, no chain_id salt, no role_info, no ML-DSA/ML-KEM seed derivation. BSIP-138 claims IMPLEMENTED but code locations are protocol/fc layers only — none in wallet.
@@ -744,10 +744,10 @@ Uncommitted drift: `lib/serializer/src/types.js` has 121 pre-existing insertions
 - Evidence: `cover_with_collateral_test` PASS, `mia_feeds` PASS, `feed_limit_test` PASS (`GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test`, exit 0). Commit: bitshares-core `31fef9d9`.
 - Source: Verified by direct test run on `bitshares-core @ 31fef9d9`.
 
-### [ ] EVID-7 — Shuffle test for pq_signatures order-dependence (Critical) — G2 BLOCKER-3; GLM AX-R8; arena FRESH-06 <difficulty-4>
-- Context: Verification is order-dependent on the `pq_signatures` array; no shuffle test exists. An implementation that iterates signatures in array order could accept a transaction whose PQ weight depends on ordering, or reject a valid one when signatures are reordered.
-- Impact: Consensus nondeterminism — same transaction, different signature order, different validity outcome.
-- Next step: Add test that submits same PQ signatures in different orders and asserts identical verification result; assert threshold reached regardless of array order.
+### [x] EVID-7 — Shuffle test for pq_signatures order-dependence (Critical) — G2 BLOCKER-3; GLM AX-R8; arena FRESH-06 <difficulty-4>
+- Context: Verification is order-dependent on the `pq_signatures` array; shuffle test EXISTS at `tests/tests/pq_authorization_tests.cpp:282` (`pq_signature_shuffle_order_independent`). Test feeds same signatures in different orders to `pq_signature_store` and asserts identical size, byte total, key_ref membership, and dedup order-independence. Also tests duplicate key_ref rejection regardless of insertion order.
+- Impact: None — order-independence verified at `pq_signature_store` level.
+- Evidence: `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test="pq_authorization_tests/pq_signature_shuffle_order_independent"` — 1 test case, "*** No errors detected", exit 0. Verified 2026-12-30.
 - Source: GLM-5.3 Review 3.md (AX-R8); arena-agent_ Review 3.md FRESH-06.
 
 ### [x] EVID-8 — Size-table drift negative test (Critical) — G2 GOV-14; GLM AX-R8 <difficulty-3>

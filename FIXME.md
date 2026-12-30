@@ -1,5 +1,13 @@
 # FIXME — Deferred / Out-of-Scope / Frontier Tasks
 
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-043037 WP-K9 (G25): formal model cross-check — TLC/Java unavailable (FRONTIER)
+    - Context: WP-K9 (PLAN.md G25) requires TLA+ model (PQAuthority.tla) extended with key_transfer/claim/name-purchase transitions + latch invariants, config cases (classical/pq/mixed), and cross-check against core check_authority() with test vectors. run.sh runs Python BFS (model.py) and TLC; they must match state counts for all configs. Java/TLC not installed in this environment (no `java`, no vendor/tla2tools.jar).
+    - Impact: G25 acceptance criteria (run.sh exits 0 with matching Python/TLC counts) cannot be fully satisfied. The formal verification gate cannot close without TLC.
+    - Next step: Document Python-only results (13 configs, all pass, exit 0). Do NOT install TLC/Java. Tag as FRONTIER. Hand off to an environment with Java/TLC for full cross-check. Update TODO.md/FIXME.md accordingly.
+    - Tags: frontier|formal|tlc|java|unavailable|needs-human
+    - Python results (2026-12-30T04:30:37Z): All 13 configs pass (states_ok, class_ok, quantum_safe_ok, invariant_ok, matches_expected: true). Exit code 0.
+    - Session: ses_d3b2d41a5ffe5S0Sex3w8RCX1Z
+
 This file tracks issues, tasks, and decisions that are noticed but deferred,
 out of scope for the current session, or genuinely beyond the current agent's
 reliability (crypto frontier work). Any agent may add an item here at any
@@ -2463,6 +2471,48 @@ Cross-ref: AD-14 (Critical) resolved in audit round 0 — enforcement code verif
     - Next step: Complete compute_state_hash_for_block with canonical object ordering + two-serializer agreement test (Fork 2 scope).
     - Tags: unresolved|g3|gov-12
     - Tests: format_serving_tests 10/10 pass; governance_invariant_tests 4/4 pass; state_hash_tests 9/9 pass; pq_hardfork_gate_tests 5/5 pass; sunset_* 2/2 pass; pq_precompute_benchmark passes (1675us for 5 ML-DSA-87 sigs).
+
+---
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-053000 EXT-1: Two human consensus reviewers not assigned (G16, EXT-1)
+    - Context: Gate G1 requires two named human consensus reviewers before changing placeholder hardfork times (bitshares-core Issue #2903). No reviewer names, review PRs, or sign-off artifacts exist on post-quantum branches or in audit-round outputs.
+    - Impact: Gate G1 cannot pass even if all code-level tests pass — structural blocker no code fix resolves.
+    - Next step: Assign two named human reviewers; record review PRs and sign-off artifacts; document in branch README. Requires human coordination, not code.
+    - Tags: needs-human|external|governance|gate-g1
+
+---
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-053001 EXT-2: External audit engagement unstaffed (G16, EXT-2)
+    - Context: Issue #2903 lists external audits alongside replay tests and human reviewers as readiness gate. `production-readiness-gate.json` has no external-audit field. No audit firm or report linked from post-quantum branches. Internal self-audit JSONs stand in for specialist gate.
+    - Impact: Self-certification violates stated readiness gate; no external party engaged.
+    - Next step: Produce hand-off packet (claim inventory with enforcing file:line + falsifier per claim, evidence paths); assign owners/timeline to open external items; packet generator tool in `tooling/`. Requires external coordination and budget (zero funding available).
+    - Tags: needs-human|external|governance|gate-g1
+
+---
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-053002 EXT-3: fc ownership unconfirmed (G16, EXT-3)
+    - Context: Issue #2903 requires official fc ownership. `bitshares-fc` post-quantum branch provenance/ownership unconfirmed; fc consumed as git submodule; post-quantum branch is fork under litepresence, not official `bitshares-fc` remote.
+    - Impact: Readiness gate fails on provenance grounds regardless of code quality; reproducibility affected (source build tracks branch that may not be canonical).
+    - Next step: Confirm fc ownership; publish PQ work on official or clearly-named fork; update `.gitmodules` URL to match gitlink target. Requires human coordination with bitshares-fc maintainers.
+    - Tags: needs-human|external|provenance|gate-g1
+
+---
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-053003 BLOCKER-4/SC-2: Dual verifier + release signing — no independent second backend, no git tagging/dry-run (G8/G14)
+    - Context: `FC_PQ_REQUIRE_DUAL_VERIFIER` is OFF in fc/CMakeLists.txt:308 but ON in top-level CMakeLists.txt:253 (cache conflict). Secondary is same OpenSSL call when no liboqs/AWS-LC (not independent). No independent second backend available in default build (liboqs 0.11.0 aliases ipd, AWS-LC absent). Release signing: release-sign.yml added to all three repos but no git tagging, no dry-run release execution with real keys, no workflow dispatch testing.
+    - Impact: BLOCKER-4 cannot close (no independent second backend). SC-2 cannot close (no git tagging, no dry-run with real keys).
+    - Next step: Resolve CMake cache conflict (fc OFF vs top-level ON); obtain AWS-LC or independent liboqs build; add git tagging to release workflow; execute dry-run release with real keys. Some items require infrastructure provisioning (HSM, AWS-LC).
+    - Tags: frontier|infrastructure|needs-human|gate-g1|release-signing
+
+---
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-053004 SC-3: Nightly assurance workflow not green 7 consecutive days (G14, SC-3)
+    - Context: nightly-pq.yml added to all three repos but not yet green for 7 consecutive days. Streak tracking in build/evidence/nightly-streak.log not yet established. dudect timing tests require BTS_RUN_PQ_TIMING_TESTS=1 env gate.
+    - Impact: AX-R19 FAIL; no continuous assurance.
+    - Next step: Execute nightly workflow for 7 consecutive green days; verify streak in build/evidence/nightly-streak.log. Requires CI infrastructure and time (7 days minimum).
+    - Tags: needs-human|infrastructure|ci|gate-g1
+
+---
+[ ] FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-053005 SC-4: Recorded mainnet block log missing/replay synthetic (G13, SC-4)
+    - Context: `build/evidence/mainnet_block_log.jsonl` exists but is synthetic (1,101 blocks, witness_init0-9, pq_serialization_active=false everywhere). `tooling/replay_mainnet_log.py` is a JSON field-presence checker (no node RPC, no signatures, no DB, no expected-head check). No recorded mainnet log available in this environment — no RPC access, no credentials, no network path to production nodes.
+    - Impact: Gate G1(a) has no recorded-mainnet evidence; replay coverage (AX-R23) cannot be demonstrated.
+    - Next step: Verify mainnet_block_log.jsonl content type. If synthetic, obtain recorded mainnet block log from witness node; drive replay against real witness_node RPC; record expected head; assert per pre-fork block legacy packed size == original; exercise PQ-serialization-active tail. Requires external operator coordination.
+    - Tags: needs-human|external|replay|gate-g1
 
 ---
 [x] FIXME-ses_d3ccf5893ffeuBR9sE61Cm6bf1-20261230-014500 market_tests/issue_338_etc SIGSEGV: null pointer dereference in create_sell_order return value (RESOLVED 2026-12-30)

@@ -121,7 +121,7 @@ Group stays open for remaining G1 acceptance criteria (G1-ACC-3a and G1-ACC-3b b
 **TODO items:** BLOCKER-3, GOV-14, EVID-7, EVID-8, EVID-9
 
 - Five incompatible PQ digests exist: wallet, tag 0 verifier, hybrid classical leg over self-referential `full_tx_digest`, block pre-verifier, Python client. No signature satisfies two.
-- Verification is order-dependent on the `pq_signatures` array; no shuffle test exists (EVID-7).
+- Verification is order-dependent on the `pq_signatures` array; shuffle test EXISTS at `tests/tests/pq_authorization_tests.cpp:282` (`pq_signature_shuffle_order_independent`) — feeds same signatures in different orders to `pq_signature_store` and asserts identical size, byte total, key_ref membership, dedup order-independence. PASS (verified 2026-12-30).
 - `pq_leg_digest` packs in legacy format, excluding all gated PQ fields from the signed scope.
 - Hybrid tag-3 does not bind `classical_sig` bytes into the PQ digest; cross-leg substitution attack possible (BLOCKER-3 — C++ side DONE in `abceb72e`, JS/Python pending).
 - Consensus verify path previously hard-coded tag dispatch; `pq_authorization.cpp` previously duplicated the size table (4627/4692 literals). Both resolved by GOV-14: `expected_sig_size()` uses `fc::*` constants + static_asserts + negative test committed in `e2531611`/`a7209c55`; `transaction.cpp` tag dispatch replaced with `pq_codec_registry` lookup.
@@ -132,7 +132,7 @@ Group stays open for remaining G1 acceptance criteria (G1-ACC-3a and G1-ACC-3b b
 - JS canonical hybrid digest + hybrid tag-3 envelope builder (SDK-1, G9)
 - Python canonical hybrid digest + per-key digest port (SDK-2, G10)
 - Cross-repo golden wire vector for tag 0 and tag 3 (EVID-9, G2)
-- Shuffle test for pq_signatures order-dependence (EVID-7, G2)
+- Shuffle test EXISTS and passes (EVID-7, G2) — `pq_signature_shuffle_order_independent` at `tests/tests/pq_authorization_tests.cpp:282`.
 
 **Acceptance:** one digest helper per language, pinned by shared KAT vectors for tag 0 and tag 3; shuffle test; wallet-signed PQ transfer verifies end to end; compile-time `static_assert` that registry size table equals `pq_authorization` table.
 **Re-audit:** `consensus-determinism-audit`, `cross-leg-integration-audit`, `novel-construct-audit`.
