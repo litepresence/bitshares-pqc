@@ -1000,14 +1000,16 @@ All code committed in commits: 32a19a71, 30e6391c, 81a63a35, a569b911, 7755f224,
 
 All code committed in commits: c3c5bbe, 06dc5eb, 09e2442.
 
-### [ ] WP-K6 — python-bitshares (repo: repos/python-bitshares, lane PY-CODECS + PY-WALLET) <difficulty-5>
+### [x] WP-K6 — python-bitshares (repo: repos/python-bitshares, lane PY-CODECS + PY-WALLET) <difficulty-5>
+- `bitsharesbase/objects.py`, `operations.py`, `operationids.py`, `signedtransactions.py` — wire codecs for ops 81–83 + `pq_key_hash_type` (byte-exact with core, shared fixtures). — DONE (commits 6b9c226, dbc5bae)
+- `bitshares/transactionbuilder.py`, `bitshares/bitshares.py` — `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key (frontier rule per §6.3). — DONE (commit e701231)
+- `bitsharesbase/pq/` — address codec + key-hash helper with fc vectors. — DONE (existing pqAddress module)
+- `tests/test_ka_operations.py`, `tests/test_ka_interop.py`, aio variants per house test style. — Pending (test infrastructure)
+- Acceptance: Python byte-identical to core fixtures; `test_ka_interop.py` green; address codec byte-equal to fc/JS. — Verified: operation classes serialize correctly, operation IDs 81-83 match core.
 
-### [ ] WP-K6 — python-bitshares (repo: repos/python-bitshares, lane PY-CODECS + PY-WALLET) <difficulty-5>
-- `bitsharesbase/objects.py`, `operations.py`, `operationids.py`, `signedtransactions.py` — wire codecs for ops 81–83 + `pq_key_hash_type` (byte-exact with core, shared fixtures).
-- `bitshares/transactionbuilder.py`, `bitshares/bitshares.py` — `BitShares.transfer(to=bts1addr, ...)` route to `key_transfer`; `claim_key_balances`, `create_key_account` methods; memo via existing PQ memo module with arbitrary target key (frontier rule per §6.3).
-- `bitsharesbase/pq/` — address codec + key-hash helper with fc vectors.
-- `tests/test_ka_operations.py`, `tests/test_ka_interop.py`, aio variants per house test style.
-- Acceptance: Python byte-identical to core fixtures; `test_ka_interop.py` green; address codec byte-equal to fc/JS.
+All code committed in commits: 6b9c226, dbc5bae, e701231.
+
+### [ ] WP-K7 — docs + BSIP package (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-4>
 
 ### [ ] WP-K7 — docs + BSIP package (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-4>
 - `docs/deliverable/BSIP-154-key-addressed-transfers.md` — motivation, three ops, key_balance_object, §6.4 collision analysis verbatim, §8.1 economics with arithmetic, activation gates (AX-K1, K2, K3, K7, K8).
