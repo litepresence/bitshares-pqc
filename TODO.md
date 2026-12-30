@@ -40,8 +40,8 @@ Round 3 review inventory (all 10 artifacts read in full):
   4. F3 — Confirmation ordering fix: `libraries/net/node.cpp` sends `address_request_message` BEFORE `pq_key_confirmation_message`; `peer_connection::maybe_complete_pq_rekey()` rekeys to GCM only after both confirmations; send queue paused until mutual confirmation.
   5. F4 — GCM framing: `message_oriented_connection.cpp` `read_loop` reads exact `payload_size` in GCM mode (16-byte aligned chunks in legacy mode).
   6. F6 — Loopback tests: `f1_legacy_raw_cbc_wire_matches_upstream_framing`, `f2_canonical_transcript_order_and_mutation`, `f2_full_transcript_role_symmetry_and_binding`, `f6_gcm_record_roundtrip_odd_and_large_payloads`.
-  7. Tests registered in `tests/CMakeLists.txt` (`p2p_pq_tests.cpp`, `p2p_node_tests.cpp`). All 12 p2p_pq_tests + 24 p2p_node_tests pass.
-- Test evidence (verified 2026-12-29): `p2p_pq_tests*` — 12/12 pass, 105/105 assertions. `p2p_node_tests*` — 24/24 pass, 113/113 assertions. Build: `nice -n 19 cmake --build _build --target chain_test -j3` (BUILD_EXIT:0).
+  7. Tests registered in `tests/CMakeLists.txt` (`p2p_pq_tests.cpp`, `p2p_node_tests.cpp`). All 13 p2p_pq_tests + 24 p2p_node_tests pass.
+- Test evidence (verified 2026-12-30): `p2p_pq_tests*` — 13/13 pass (12 original + f7_gcm_replay_nonce_mismatch replay/nonce-mismatch test). `p2p_node_tests*` — 24/24 pass, 113/113 assertions. Build: `nice -n 19 cmake --build _build --target chain_test -j3` (BUILD_EXIT:0).
 - `tampered_hello_ek_is_rejected` is FLAKY: fails at `make_test_kek()` (seeded ML-KEM-1024 keygen via OpenSSL backend, `std::length_error` from `EVP_PKEY_get_raw_public_key` sizing) — pre-existing fc/G8 backend issue, not a G7 code defect.
 
 ### [x] BLOCKER-2 — Cross-repo PQ memo wire mismatch (Critical) — Nemotron R3; GLM AX-R11; arena FRESH-09; TODO_VERIFICATION line 6 <difficulty-6>
