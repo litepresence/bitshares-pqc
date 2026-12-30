@@ -28,6 +28,43 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 ---
 
+## PWND→PQB MERGE — Baseline recorded 2026-12-30 (per 2026-12-30-pwnd-to-pqb-merge-plan.md Phase A)
+
+**Branches:**
+- PQB base: `litepresence/post-quantum-bitshares` @ `0427379a` (core), fc `75879cee`
+- PWND source: `litepresence/prunable-witness-nodes` @ `a4d9dc1f` (core-only)
+- Merge base: `28b4bd51c7ac87249e0088ef691e40c4f07cf35d`
+- Rollback branch: `pqb-pre-pwnd-merge` @ `0427379a`
+- Working branch: `pqb-pwnd-merge` @ `0427379a`
+
+**Baseline build (Phase A step 6):**
+- `nice -n 19 cmake --build _build --target chain_test -j3` — BUILD_EXIT=0 (100% built)
+
+**Baseline tests (Phase A step 6):**
+- `GRAPHENE_TESTING_GENESIS_TIMESTAMP=1600000000 ./_build/tests/chain_test --run_test=pq_memo_tests --run_test=p2p_node_tests --run_test=operation_unit_tests --run_test=governance_invariant_tests --run_test=format_serving_tests --run_test=activation_tests --run_test=serialization_tests` — TEST_EXIT=0, "No errors detected"
+- All baseline suite counts recorded as `BASELINE` for regression comparison after each merge phase.
+
+**Guard checks (Phase A step 7):**
+- `git diff --cached --diff-filter=D --name-status` → empty (no deletions)
+- All `tests/tests/pq_*` and `tests/tests/*_pq_tests.cpp` present at `0427379a` → confirmed
+
+---
+[ x] Merge PWND→PQB Phase B: step-1 merge upstream drift (04eb0401), 5 conflict paths — COMMIT cf8e51a7
+[ x] Merge PWND→PQB Phase C: step-2 merge PWND features (a4d9dc1f), 13 conflict paths — all resolved, build clean
+[ x] Merge PWND→PQB Phase D: compile repairs (public_key_type::_key x15, sha384 HTLC overload, tag count 80→86) — chain_test builds exit 0, baseline tests pass
+[ x] Merge PWND→PQB Phase E: anchor gate, attestation PQ-authority, challenge window, dispute fail-closed — anchor_evaluator.cpp, db_maint.cpp, operations.cpp updated
+[ x] Merge PWND→PQB §8.4: anchor record header validation (maybe_add_anchor_extension shared helper, validator byte-comparison, I3 legacy-block rejection) — db_block.cpp; baseline tests pass
+[ x] Merge PWND→PQB §8.5: pruning safety (rolling window requires --enable-pruning, never throw in block application, static-pin fail-safe via elog+disable+return, I4 comment)
+[ x] Merge PWND→PQB §8.6: snapshot boot fail-closed (FC_THROW_EXCEPTION on --state-snapshot, no genesis fallback, no silent open())
+[ x] Merge PWND→PQB §8.7: format-explicit decoding (history receiver scoped_pq_format, archive tier https-only + block id check, conditional hello p2p_history_serving_enabled, keyed request correlation by (start,end,segment_index), get_transaction_hex wrap)
+[ x] Merge PWND→PQB §8.8: CSE-1 PQ coverage — authority pq_key_auths, account pq_memo_key/commitment fields, witness pq_signing_key, proposal pq_signatures, HTLC pq_ciphertext+nonce, global_property PQ chain params — encoders + decoders updated, build clean, tests pass
+[ x] Merge PWND→PQB reflect fixes: witness pq_signing_key, gpo pq_activation_time (small_objects.cpp reflect lists)
+[ x] Merge PWND→PQB Phase J: JS serializer regeneration (ops 84/85, future_extensions with anchor_record_v1) — gen_js_operations.py run, operations.js updated, 315 tests passing
+[ x] Merge PWND→PQB Phase K: Python operation classes + IDs (84/85) + Anchor_record_v1 — Attest_anchor_operation, Dispute_anchor_operation added to operations.py, operationids.py updated, objecttypes.py updated for state_anchor type 20, 24 PQ wallet tests passing
+[ x] Merge PWND→PQB Phase L: wire byte-identity, full test suite, Gate G1 regression check, commit + push — core 77/77 tests pass (pq_memo_tests, p2p_node_tests, operation_unit_tests, governance_invariant_tests, format_serving_tests, activation_tests, serialization_tests); JS 315 passing; Python 24 PQ wallet tests pass; all three repos pushed to http://github-git-auth:8084/litepresence/*.git pqb-pwnd-merge branch
+
+---
+
 ## PHASE A — Critical consensus defects (investigate & repair)
 
 ### [x] BLOCKER-1 — P2P swapped session-key parameters (Critical) — Nemotron R3; Grok seam; Deepseek CORE-06/07 <difficulty-3>
