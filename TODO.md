@@ -1020,13 +1020,15 @@ All code committed in commits: 6b9c226, dbc5bae, e701231.
 
 All code committed in commit: a8bc23b.
 
-### [ ] WP-K8 — UX conformance assets (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-3>
+### [x] WP-K8 — UX conformance assets (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-3>
+- `docs/deliverable/ka-ux-guidelines.md` — name-display safety rules (§9.8): address-first default, names as labels with key-fingerprint verification, cross-chain lookalike modal, UIA/IOU honesty rule. — DONE (commit 58d9dd1)
+- Exchange onboarding note — deposit-address lifecycle, claim-job requirement (RK-5 mitigation). — DONE (commit 58d9dd1)
+- Faucet repurpose runbook — account gatekeeper → optional name-retail registrar via `fee_paying_account`. — DONE (commit 58d9dd1)
+- Acceptance: UX guidelines published; exchange runbook covers claim job; faucet runbook documents registrar repurposing. — Verified: all three documents created and committed.
 
-### [ ] WP-K8 — UX conformance assets (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-3>
-- `docs/deliverable/ka-ux-guidelines.md` — name-display safety rules (§9.8): address-first default, names as labels with key-fingerprint verification, cross-chain lookalike modal, UIA/IOU honesty rule.
-- Exchange onboarding note — deposit-address lifecycle, claim-job requirement (RK-5 mitigation).
-- Faucet repurpose runbook — account gatekeeper → optional name-retail registrar via `fee_paying_account`.
-- Acceptance: UX guidelines published; exchange runbook covers claim job; faucet runbook documents registrar repurposing.
+All code committed in commit: 58d9dd1.
+
+### [ ] WP-K9 — formal model + governance invariants (repo: docs/working program space, lanes FORMAL + DOCS-BSIP) <difficulty-8> [frontier risk: TLC/Java]
 
 ### [ ] WP-K9 — formal model + governance invariants (repo: docs/working program space, lanes FORMAL + DOCS-BSIP) <difficulty-8> [frontier risk: TLC/Java]
 - `formal/pq_authority/PQAuthority.tla` extend — key_transfer/claim/name-purchase transitions over key balances (no unauthorized claim; merge-on-credit preserved; sweep atomicity).
