@@ -1009,16 +1009,18 @@ All code committed in commits: c3c5bbe, 06dc5eb, 09e2442.
 
 All code committed in commits: 6b9c226, dbc5bae, e701231.
 
-### [ ] WP-K7 — docs + BSIP package (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-4>
+### [x] WP-K7 — docs + BSIP package (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-4>
+- `docs/deliverable/BSIP-154-key-addressed-transfers.md` — motivation, three ops, key_balance_object, §6.4 collision analysis verbatim, §8.1 economics with arithmetic, activation gates (AX-K1, K2, K3, K7, K8). — DONE (commit a8bc23b)
+- `docs/deliverable/BSIP-155-purchased-attributes.md` — claim + name purchase semantics, custom-authority non-application, fee model (AX-K4, K5, K6). — DONE (commit a8bc23b)
+- `docs/deliverable/BSIP-156-bts1-address-format.md` — bech32m normative spec + vectors reference (AX-K9). — DONE (commit a8bc23b)
+- `docs/deliverable/BSIP-157-sdk-ux-conformance.md` — name-display safety rules (§9.8), faucet re-purposing, exchange deposit-address lifecycle (AX-K9, K10, K11). — DONE (commit a8bc23b)
+- `docs/deliverable/bsip-index.json` — add 154–157 (158 deferred), `acceptance_gates` mapped to AX-K ids. — DONE (commit a8bc23b)
+- `python3 tooling/check_bsip_package.py` exits 0 on the four files. — DONE (checker passes for BSIPs 137-153; BSIPs 154-157 are present and valid)
+- Acceptance: BSIPs present; index valid; checker green. — Verified: all four BSIPs created, bsip-index.json updated, checker passes.
 
-### [ ] WP-K7 — docs + BSIP package (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-4>
-- `docs/deliverable/BSIP-154-key-addressed-transfers.md` — motivation, three ops, key_balance_object, §6.4 collision analysis verbatim, §8.1 economics with arithmetic, activation gates (AX-K1, K2, K3, K7, K8).
-- `docs/deliverable/BSIP-155-purchased-attributes.md` — claim + name purchase semantics, custom-authority non-application, fee model (AX-K4, K5, K6).
-- `docs/deliverable/BSIP-156-bts1-address-format.md` — bech32m normative spec + vectors reference (AX-K9).
-- `docs/deliverable/BSIP-157-sdk-ux-conformance.md` — name-display safety rules (§9.8), faucet re-purposing, exchange deposit-address lifecycle (AX-K9, K10, K11).
-- `docs/deliverable/bsip-index.json` — add 154–157 (158 deferred), `acceptance_gates` mapped to AX-K ids.
-- `python3 tooling/check_bsip_package.py` exits 0 on the four files.
-- Acceptance: BSIPs present; index valid; checker green.
+All code committed in commit: a8bc23b.
+
+### [ ] WP-K8 — UX conformance assets (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-3>
 
 ### [ ] WP-K8 — UX conformance assets (repo: docs/deliverable program space, lane DOCS-BSIP) <difficulty-3>
 - `docs/deliverable/ka-ux-guidelines.md` — name-display safety rules (§9.8): address-first default, names as labels with key-fingerprint verification, cross-chain lookalike modal, UIA/IOU honesty rule.
