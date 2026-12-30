@@ -8,7 +8,10 @@
       "type": "Consensus",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R2", "AX-R3"],
+      "acceptance_gates": [
+        "AX-R2",
+        "AX-R3"
+      ],
       "implemented_in": "WP-C2, WP-C3, WP-J1, WP-P1"
     },
     {
@@ -19,7 +22,9 @@
       "type": "Cryptography",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R21"],
+      "acceptance_gates": [
+        "AX-R21"
+      ],
       "implemented_in": "WP-C1, WP-C3, WP-J2, WP-P2"
     },
     {
@@ -30,7 +35,9 @@
       "type": "Protocol",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R11"],
+      "acceptance_gates": [
+        "AX-R11"
+      ],
       "implemented_in": "WP-C3, WP-J2, WP-P2"
     },
     {
@@ -41,7 +48,9 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R11"],
+      "acceptance_gates": [
+        "AX-R11"
+      ],
       "implemented_in": "WP-C2, WP-J1, WP-P1"
     },
     {
@@ -52,7 +61,9 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R15"],
+      "acceptance_gates": [
+        "AX-R15"
+      ],
       "implemented_in": "WP-C5"
     },
     {
@@ -63,7 +74,9 @@
       "type": "Economics",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R13"],
+      "acceptance_gates": [
+        "AX-R13"
+      ],
       "implemented_in": "WP-C2"
     },
     {
@@ -74,7 +87,9 @@
       "type": "Protocol",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R15"],
+      "acceptance_gates": [
+        "AX-R15"
+      ],
       "implemented_in": "WP-C2"
     },
     {
@@ -85,7 +100,10 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R9", "AX-R15"],
+      "acceptance_gates": [
+        "AX-R9",
+        "AX-R15"
+      ],
       "implemented_in": "WP-C4"
     },
     {
@@ -96,7 +114,9 @@
       "type": "Consensus",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R10"],
+      "acceptance_gates": [
+        "AX-R10"
+      ],
       "implemented_in": "WP-C3"
     },
     {
@@ -107,7 +127,9 @@
       "type": "Cryptography",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R7"],
+      "acceptance_gates": [
+        "AX-R7"
+      ],
       "implemented_in": "WP-C1"
     },
     {
@@ -118,7 +140,10 @@
       "type": "Consensus",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R2", "AX-R3"],
+      "acceptance_gates": [
+        "AX-R2",
+        "AX-R3"
+      ],
       "implemented_in": "WP-C1"
     },
     {
@@ -129,7 +154,9 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R14"],
+      "acceptance_gates": [
+        "AX-R14"
+      ],
       "implemented_in": "WP-C3"
     },
     {
@@ -140,7 +167,9 @@
       "type": "Governance",
       "created": "2026-12-09",
       "merged": true,
-      "acceptance_gates": ["AX-R17"],
+      "acceptance_gates": [
+        "AX-R17"
+      ],
       "implemented_in": "WP-C3"
     },
     {
@@ -151,7 +180,10 @@
       "type": "Governance",
       "created": "2026-12-06",
       "merged": false,
-      "acceptance_gates": ["AX-R16", "AX-R18"],
+      "acceptance_gates": [
+        "AX-R16",
+        "AX-R18"
+      ],
       "implemented_in": null
     },
     {
@@ -162,7 +194,9 @@
       "type": "Cryptography",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R22"],
+      "acceptance_gates": [
+        "AX-R22"
+      ],
       "implemented_in": "WP-C3"
     },
     {
@@ -173,7 +207,9 @@
       "type": "Cryptography",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R11"],
+      "acceptance_gates": [
+        "AX-R11"
+      ],
       "implemented_in": "WP-C3"
     },
     {
@@ -184,8 +220,70 @@
       "type": "API",
       "created": "2026-12-06",
       "merged": true,
-      "acceptance_gates": ["AX-R13"],
+      "acceptance_gates": [
+        "AX-R13"
+      ],
       "implemented_in": "WP-J1, WP-P1"
+    },
+    {
+      "number": 154,
+      "title": "Key-Addressed Transfers (BTS-KA-1 Fork 3)",
+      "file": "BSIP-154-key-addressed-transfers.md",
+      "status": "Draft",
+      "type": "Consensus",
+      "created": "2026-12-29",
+      "merged": false,
+      "acceptance_gates": [
+        "AX-K1",
+        "AX-K2",
+        "AX-K3",
+        "AX-K7",
+        "AX-K8"
+      ],
+      "implemented_in": "WP-C2, WP-C3, WP-J5, WP-P6, WP-K4, WP-K5, WP-K6"
+    },
+    {
+      "number": 155,
+      "title": "Purchased Attributes (BTS-KA-1 Name Purchase)",
+      "file": "BSIP-155-purchased-attributes.md",
+      "status": "Draft",
+      "type": "Economics",
+      "created": "2026-12-29",
+      "merged": false,
+      "acceptance_gates": [
+        "AX-K4",
+        "AX-K5",
+        "AX-K6"
+      ],
+      "implemented_in": "WP-C3, WP-K6"
+    },
+    {
+      "number": 156,
+      "title": "BTS-1 Address Format",
+      "file": "BSIP-156-bts1-address-format.md",
+      "status": "Draft",
+      "type": "Informational",
+      "created": "2026-12-29",
+      "merged": false,
+      "acceptance_gates": [
+        "AX-K9"
+      ],
+      "implemented_in": "WP-J5, WP-P6"
+    },
+    {
+      "number": 157,
+      "title": "SDK UX Conformance",
+      "file": "BSIP-157-sdk-ux-conformance.md",
+      "status": "Draft",
+      "type": "Informational",
+      "created": "2026-12-29",
+      "merged": false,
+      "acceptance_gates": [
+        "AX-K9",
+        "AX-K10",
+        "AX-K11"
+      ],
+      "implemented_in": "WP-J5, WP-P6"
     }
   ]
 }
