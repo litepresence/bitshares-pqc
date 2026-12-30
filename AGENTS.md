@@ -592,6 +592,39 @@ Build overhead is a major time sink across 3 repos × C++ backends × test suite
 4. Fix pre-existing errors in any file you touch — do not leave broken builds.
 5. ccache is configured; ensure `CCACHE_DIR` is set for local dev (`/workspace/.ccache` recommended).
 
+### Git Proxy Push Workflow (Binding)
+
+All pushes go through the pre-authenticated Git proxy at `http://github-git-auth:8084/`. The proxy embeds credentials; no token, PAT, or key is ever read, stored, or written to any `.git/config`, shell history, `.netrc`, or committed file. Do not embed credentials in remote URLs.
+
+**Push procedure (always):**
+
+1. **Consolidate locally first.** All feature work lands on `post-quantum-bitshares` (or `master` for workspace). Merge any remote-only commits from the proxy into the local branch before pushing:
+   ```bash
+   git fetch http://github-git-auth:8084/litepresence/<repo>.git post-quantum-bitshares
+   git merge --no-ff FETCH_HEAD   # resolve conflicts preserving P0 work
+   ```
+
+2. **Push via the proxy URL directly** (do not add the proxy as a named remote to avoid credential leakage):
+   ```bash
+   git push http://github-git-auth:8084/litepresence/<repo>.git post-quantum-bitshares:refs/heads/post-quantum-bitshares
+   ```
+
+3. **Verify local = remote after push.** The proxy does not update local remote-tracking refs. Always verify:
+   ```bash
+   loc=$(git rev-parse HEAD)
+   rem=$(git ls-remote http://github-git-auth:8084/litepresence/<repo>.git refs/heads/post-quantum-bitshares | awk '{print $1}')
+   [ "$loc" = "$rem" ] && echo MATCH || echo MISMATCH
+   ```
+
+4. **Force-push only when local is a strict superset.** If the remote has commits not in local, fetch and merge first (step 1). Never force-push to discard remote work. Use `--force` only to overwrite a stale remote tip that your local already contains (fast-forward was rejected due to proxy caching).
+
+5. **Use `tooling/push-all.sh` for the full fleet.** It encodes the correct proxy URLs and branch mappings for all 4 repos + workspace. Run it after local consolidation:
+   ```bash
+   ./tooling/push-all.sh
+   # If any target rejects non-fast-forward, verify local contains remote, then:
+   ./tooling/push-all.sh --force
+   ```
+
 ### Repository Map
 | Repo | Purpose | Key Files |
 |------|---------|-----------|
