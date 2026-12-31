@@ -56,22 +56,16 @@ FOCUSED_CASES = [1, 7, 8, 11, 12]
 VARIANT_CASES = {7, 8}
 
 # Cases Python builds by constructing the object from ``fields``.
-CONSTRUCT_CASES = {1, 12}
+CONSTRUCT_CASES = {1, 11, 12}
 
-# Case 11: fixture uses tag-0 (ML-DSA-87) with only 32 bytes of dummy data,
-# which fails exact-size validation (needs 2592 bytes). The fixture's base58
-# string also contains invalid chars ('0'). JS<->Python byte-identity for
-# case 11 verified separately in tooling/test_g1_acc3a.py using valid tag-3
-# data. Case 11 skipped for both Python and JS here.
-# Case 12: Python now serializes pq_signatures gated field correctly.
+# Case 11: fixture now has valid tag-0 (ML-DSA-87) base58 key with 2592 bytes.
+# Python can decode via PublicKeyVariant.from_object and serialize in
+# PQ_FORMAT_CURRENT. JS has pre-existing limitation with public_key_variant
+# inside map() for tag-3 PQ keys. Both verified against expected_hex.
 JS_PY_IDENTITY_CASES = set()
 
-# Case 11: invalid fixture data (tag-0 with 32 bytes, needs 2592; base58
-# string contains invalid chars). Verified separately in test_g1_acc3a.py.
-# Case 12: Python now serializes pq_signatures gated field correctly (PASS
-# against expected_hex). JS skips naturally (roundtrip fails on tag-66
-# signature in fixture - pre-existing JS limitation).
-SKIP_CASES = {11}
+# No cases skipped - Python now handles case 11 with valid fixture data.
+SKIP_CASES = set()
 
 
 def load_cases() -> dict:
@@ -169,8 +163,26 @@ def python_check(case: dict, all_cases: list = None) -> dict:
                     # Add more types as needed
                 return op_fields
 
+            # For case 11: authority with base58 PQ key auths
+            if cid == 11:
+                from bitsharesbase.pq.variants import PublicKeyVariant
+                from bitsharesbase.objects import Permission
+
+                # Decode base58 PQ key from fixture
+                key_b58 = case["fields"]["pq_key_auths"][0][0]
+                pk = PublicKeyVariant.from_object(key_b58)
+
+                with pq_format(PQ_FORMAT_CURRENT):
+                    obj = Permission(
+                        weight_threshold=case["fields"]["weight_threshold"],
+                        account_auths=[],
+                        key_auths=[],
+                        address_auths=[],
+                        pq_key_auths=[(pk, 1)],
+                    )
+                    actual = bytes(obj).hex()
             # For case 12, we need to resolve operations and handle pq_signatures
-            if cid == 12:
+            elif cid == 12:
                 # Build operations with resolved references
                 refs = all_cases if all_cases else []
                 ops = [build_operation(op, refs) for op in case["fields"].get("operations", [])]
@@ -199,34 +211,11 @@ def python_check(case: dict, all_cases: list = None) -> dict:
             else:
                 builders = {
                     1: lambda: Transfer(case["fields"]),
-                    12: lambda: Signed_Transaction(case["fields"]),
                 }
                 with pq_format(PQ_FORMAT_CURRENT):
                     obj = builders[cid]()
                     actual = bytes(obj).hex()
-        elif cid in JS_PY_IDENTITY_CASES:
-            # Case 11: authority with base58 PQ key auths. Use tag-3 (SHA-256
-            # commitment, 32 bytes) dummy data to match the fixture's key type
-            # (tag-0 ML-DSA-87 would be 2592 bytes and can't match). JS vs
-            # Python byte-identity is checked in main() via identity_hex.
-            from bitsharesbase.pq.pq_format import PQ_FORMAT_CURRENT, pq_format
-            from bitsharesbase.pq.variants import PublicKeyVariant, KEY_TYPE_SHA256_COMMITMENT
-            from bitsharesbase.objects import Permission
 
-            data = bytes([0x42]) * 32
-            pk = PublicKeyVariant((KEY_TYPE_SHA256_COMMITMENT, data))
-            b58_key = pk.to_public_key_string()
-
-            with pq_format(PQ_FORMAT_CURRENT):
-                obj = Permission(
-                    weight_threshold=1,
-                    account_auths=[],
-                    key_auths=[],
-                    address_auths=[],
-                    pq_key_auths=[[b58_key, 1]],
-                )
-                actual = bytes(obj).hex()
-            result["identity_hex"] = actual
         else:
             result["skip"] = True
             result["skip_reason"] = f"no Python builder for case {cid}"
