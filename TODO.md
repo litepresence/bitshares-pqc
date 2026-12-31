@@ -101,7 +101,7 @@ Round 3 review inventory (all 10 artifacts read in full):
 - [x] Phase H 7.1/7.2: compile repairs + full core suite — chain_test builds cleanly with nice -n 19 -j3; all tests pass (pq_memo_tests 9/9, p2p_node_tests 4/4, operation_unit_tests 15/15, governance_invariant_tests 11/11, format_serving_tests, activation_tests, serialization_tests — "No errors detected"); g1_stealth_tests pre-existing crash, not related to our changes
 - [ ] Phase E 4.7: HARDFORK_STEALTH_TIME placeholder → 1940630400 (FIXME filed, EXT-1 required: two human reviewers)
 - [x] Phase I 8.1/8.2: bitsharesjs regeneration (ops 86-125, pq_gated on 39/41) — regenerated via gen_js_operations.py, serializer in sync with core reflector; cases 15-16 skip in JS (ObjectId uint64 vs C++ varint, pre-existing), Python verifies against expected_hex
-- [x] Phase J 9.1/9.2: python-bitshares operation classes + IDs (86-125) — all 31 operation classes present with correct IDs; 3 pre-existing CLI test failures (test_pq_cli.py: new_memo_key attribute missing) not blocking wire fidelity
+- [x] Phase J 9.1/9.2: python-bitshares operation classes + IDs (86-125) — all 31 operation classes present with correct IDs; CLI test failures resolved (test_pq_cli.py: fixed new_memo_key namespace and sender_ek assertion)
 - [x] Phase K 10.1/10.2: wire byte-identity + full replay — all non-skipped cases PASS across C++/JS/Python
 
 **Phase L — Audits, workspace registration, documentation, push:**
