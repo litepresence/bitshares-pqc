@@ -73,8 +73,8 @@ protocol variant types (pqc-protocol-variant-audit).
    upstream baseline (commit 28b4bd51). Evidence: CSV diff.
    **Plan Task 1.5**
 
-2. **New ops at 78, 79 only.** operations.hpp shows 78=unblind_to_pq_account,
-   79=account_migrate_pq. No other new tags.
+2. **New ops at 78, 79-116, 117 reserved.** operations.hpp shows 78=unblind_to_pq_account,
+   79=account_migrate_pq, 80-116 stealth/Track-B ops, 117 reserved (no evaluator).
    **Plan Task 1.5**
 
 3. **Fee parameters follow ops.** fee_parameters enum derives from

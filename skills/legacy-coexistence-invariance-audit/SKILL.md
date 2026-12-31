@@ -54,7 +54,8 @@ protocol variant types (pqc-protocol-variant-audit), hardfork safety
    gated field is last. Never inserted mid-struct.
 
 4. **Operation tags 0-77 frozen.** tooling/check_operation_tags.py
-   passes. New ops at 78, 79 only.
+   passes. New ops at 78 (unblind_to_pq_account), 79-116 (stealth/Track-B),
+   117 reserved (no evaluator).
 
 5. **Format-keyed caches.** transaction::id(), block::id(), signee()
    cache keyed by serialization format. Different formats = different
