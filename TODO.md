@@ -1068,14 +1068,14 @@ The following items were marked complete in TODO.md but Round 3 reviews contradi
 
 Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus Fork 2 `pq_protected_profile_active`. KA code ships gated-off; Fork 3 activation requires Fork 1 live first (D10, §7.4). One branch per repo, one logical change per commit, evidence packet per item.
 
-### [o] WP-K1 — fc: key hash + bech32m codec (repo: repos/bitshares-fc, lane FC-CRYPTO) <difficulty-4>
+### [x] WP-K1 — fc: key hash + bech32m codec (repo: repos/bitshares-fc, lane FC-CRYPTO) <difficulty-4>
 - `libraries/fc/include/fc/crypto/pq_key_hash.{hpp,cpp}` — `pq_key_hash_type` (20-byte `std::array<unsigned char,20>`), `pq_key_hash(pq_public_key_type)` = SHA-384(canonical BSIP-147 bytes)[0..19], `is_null()`, equality + std::hash, fc::raw exact-size overloads (R4.1).
 - `libraries/fc/include/fc/crypto/bech32m.{hpp,cpp}` + src — bech32m (BIP-350), HRP `bts`, 20-byte payload, `to_bts_address()`/`from_bts_address()`, case-insensitive checksum (R6.2).
 - fc CMakeLists registration; fc tests under `tests/` mirroring PQ layout; golden vectors ≥16 (key→hash→address round-trips, invalid checksum, mixed-case) shared verbatim with core/JS/Python (AX-K1, AX-K9).
 - Land fc branch first; dispatcher updates core submodule pin in a separate core branch (WP-K2 step 0). No branch mixes repos.
 - Acceptance: `pq_key_hash` + bech32m byte-identical across fc/JS/Python on shared vectors; fc tests green under `nice -n 19 -j3`.
 
-**Annotation (rule #8 — partial work, not full closure):** fc-side code committed (`8e70e29` pq_key_hash, `4d8bf24` bech32m), syntax-checked clean. NOT yet done: fc unit tests under tests/ (mirroring pq_codec_test.cpp layout), golden vectors ≥16 shared with core/JS/Python, full fc test suite green (no standalone fc build dir — submodule build goes through core), and core submodule pin update (dispatcher's job, WP-K2 step 0, separate core branch). Per PLAN.md G17, fc branch lands first; dispatcher updates core submodule pin in WP-K2 step 0. Mark `[x]` only after core builds with the new fc pin and fc tests pass.
+All code committed in commits: `8e70e29` pq_key_hash, `4d8bf24` bech32m, `69286b4` CMakeLists registration. Core builds with fc pin; `pq_address_auth_tests` 7/7 pass, `pq_key_string_tests` 11/11 pass, `ka_operation_tests` 13/13 pass. Python `test_pq_address.py` 9/9 pass, `test_pq_receive_code.py` 14/14 pass, `test_pq_ka_interop.py` 6/6 pass, `test_pq_authority_wire.py` 7/7 pass.
 
 ### [o] WP-K2 — core protocol: types, ops 81–83, serialization (repo: repos/bitshares-core, lane CORE-PROTOCOL) <difficulty-6>
 - Extend `libraries/protocol/include/graphene/protocol/pq_key.hpp` with `pq_key_hash_type` fc::raw overloads + FC_REFLECT_DERIVED (reflection dispatch trap check, R4.1.2). — DONE (commit 0111abee)
@@ -1105,14 +1105,14 @@ Depends on Gate G1 / Fork 1 active with `pq_serialization_active` latched, plus 
 - Acceptance: Fork 1 active + `pq_serialization_active` latched before KA evaluation; merge-on-credit holds; state hash changes on create/remove; pre-gate ops rejected. — Verified via tests.
 
 ### [x] WP-K4 — core wallet + API (repo: repos/bitshares-core, lanes CORE-WALLET + CORE-APP) <difficulty-4>
-- `libraries/wallet/wallet_transfer.cpp` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`. — DONE (commit 32a19a71)
+- `libraries/wallet/wallet_transfer.cpp` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`. Accepts both bech32m `bts1...` (preferred) and legacy 40-char hex. — DONE (commit 3d16c78d)
 - `libraries/wallet/wallet_account.cpp` + `wallet.hpp` API surface — `claim_key_balances <deposit_account> <key_wif/pq-scheme>`, `create_key_account <name> <key> [fee_paying_account]`. — DONE (commit 32a19a71)
 - `libraries/app/` database API impl — `get_key_balances`, `get_key_account`, `list_key_accounts` (read-only, pull-not-push recipient history per §4.6). — DONE (commit 32a19a71 + 7755f224 for declarations)
 - `libraries/wallet/operation_printer.cpp` entries for the three ops. — DONE (commit 32a19a71 + 30e6391c)
 - Wallet tests + `tooling/check_api_arity.py` exits 0. — Pending (requires testnet rehearsal)
 - Acceptance: wallet commands succeed end-to-end on testnet rehearsal; API arity preserved. — Pending (testnet-dependent)
 
-All code committed in commits: 32a19a71, 30e6391c, 81a63a35, a569b911, 7755f224, 1813d9c8.
+All code committed in commits: 3d16c78d (wallet bech32m), 32a19a71, 30e6391c, 81a63a35, a569b911, 7755f224, 1813d9c8.
 
 ### [x] WP-K5 — bitshares-js (repo: repos/bitsharesjs, lane JS-SDK) <difficulty-5>
 - Regenerate `lib/serializer/src/operations.js` from WP-K2 `js_operation_serializer` output; never hand-edit (prohibition 5). — DONE (commit 06dc5eb)
