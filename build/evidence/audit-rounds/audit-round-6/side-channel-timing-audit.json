@@ -1,0 +1,94 @@
+{
+  "skill": "side-channel-timing-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 6,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "SC-01",
+      "severity": "Note",
+      "check": "ecdh-ct",
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-core/libraries/fc/tests/crypto/ecdh_ct_test.cpp:60-88: ecdh_ct_matches_legacy_vectors (8 fixed vectors + 500 random symmetric pairs). Functional byte-identical verification passes. Legacy vectors pinned by tooling/gen_ecdh_vectors.cpp.",
+      "fix": ""
+    },
+    {
+      "id": "SC-02",
+      "severity": "Important",
+      "check": "ecdh-timing",
+      "verdict": "NOT_COVERED",
+      "evidence": "repos/bitshares-core/libraries/fc/tests/crypto/ecdh_ct_test.cpp:90-134: ecdh_timing_constant dudect test exists (20,000 samples, Welch t-test threshold |t|<4.5). However, test is gated by BTS_RUN_PQ_TIMING_TESTS=1 env var and skips by default. No CI runs this nightly. No evidence artifacts (build/fixtures/dudect_ecdh.log) exist.",
+      "fix": "Add nightly CI job that runs all_tests with BTS_RUN_PQ_TIMING_TESTS=1; archive dudect output as artifacts."
+    },
+    {
+      "id": "SC-03",
+      "severity": "Important",
+      "check": "mldsa-sign-ct",
+      "verdict": "NOT_COVERED",
+      "evidence": "repos/bitshares-core/libraries/fc/tests/crypto/dudect_pq_timing_test.cpp:39-78: mldsa_sign_timing_constant (20,000 samples). Test exists and is correctly structured with equal-footprint pools, warmup, tail cropping, Welch t-test. Gated by BTS_RUN_PQ_TIMING_TESTS=1; skips by default. No nightly CI run; no evidence artifacts.",
+      "fix": "Add nightly CI job; archive dudect_mldsa_sign.log as artifact."
+    },
+    {
+      "id": "SC-04",
+      "severity": "Important",
+      "check": "mlkem-encaps-ct",
+      "verdict": "NOT_COVERED",
+      "evidence": "repos/bitshares-core/libraries/fc/tests/crypto/dudect_pq_timing_test.cpp:80-125: mlkem_encaps_timing_constant (30,000 samples). Same gating issue; no nightly run; no artifacts.",
+      "fix": "Add nightly CI job; archive dudect_mlkem_encaps.log as artifact."
+    },
+    {
+      "id": "SC-05",
+      "severity": "Important",
+      "check": "mlkem-decaps-ct",
+      "verdict": "NOT_COVERED",
+      "evidence": "repos/bitshares-core/libraries/fc/tests/crypto/dudect_pq_timing_test.cpp:127-181: mlkem_decaps_timing_constant (30,000 samples). Same gating issue; no nightly run; no artifacts.",
+      "fix": "Add nightly CI job; archive dudect_mlkem_decaps.log as artifact."
+    },
+    {
+      "id": "SC-06",
+      "severity": "Important",
+      "check": "hybrid-combiner-ct",
+      "verdict": "NOT_COVERED",
+      "evidence": "repos/bitshares-core/libraries/fc/tests/crypto/dudect_pq_timing_test.cpp:183-257: hybrid_combiner_timing_constant (100,000 samples). Same gating issue; no nightly run; no artifacts.",
+      "fix": "Add nightly CI job; archive dudect_hybrid_combiner.log as artifact."
+    },
+    {
+      "id": "SC-07",
+      "severity": "Note",
+      "check": "fuzz-target",
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-core/tests/fuzz/pq_codec_fuzz.cpp exists. Targets fc-level types (mldsa87_public_key/signature, mlkem_*_key, slhdsa_public_key, hybrid_signature) and protocol-level tag-gated wire types (pq_public_key_type, pq_signature_type). MAX_FUZZ_INPUT=100000 caps allocations. Build requires -DFC_PQ_FUZZ_TESTS=ON under Clang.",
+      "fix": ""
+    },
+    {
+      "id": "SC-08",
+      "severity": "Critical",
+      "check": "nightly-run",
+      "verdict": "FAIL",
+      "evidence": "No .github/workflows/*.yml files found in any repo (bitshares-core, bitshares-js, python-bitshares, workspace). No nightly CI job exists to run timing tests or fuzzing. BTS_RUN_PQ_TIMING_TESTS=1 is never set in automation. Fuzz target exists but not built/run in CI. Round 1 audit claimed GO but nightly runs were never implemented.",
+      "fix": "Create .github/workflows/nightly-pq.yml with: (1) timing test job: nice -n 19 cmake --build _build -j3 --target all_tests; BTS_RUN_PQ_TIMING_TESTS=1 ./all_tests --run_test=pq_timing*; (2) fuzz job: build with -DFC_PQ_FUZZ_TESTS=ON, run libFuzzer target under ASan+UBSan for 1M iterations; (3) archive dudect logs and fuzz corpus as artifacts."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "ecdh_ct_test.cpp: ecdh_ct_matches_legacy_vectors (8 vectors + 500 random) PASS" },
+    { "item": "2", "status": "NOT_COVERED", "evidence": "ecdh_timing_constant test exists but not run in CI (BTS_RUN_PQ_TIMING_TESTS=1 required)" },
+    { "item": "3", "status": "NOT_COVERED", "evidence": "mldsa_sign_timing_constant (20k samples) exists; not run nightly" },
+    { "item": "4", "status": "NOT_COVERED", "evidence": "mlkem_encaps_timing_constant (30k samples) exists; not run nightly" },
+    { "item": "5", "status": "NOT_COVERED", "evidence": "hybrid_combiner_timing_constant (100k samples) exists; not run nightly" },
+    { "item": "6", "status": "PASS", "evidence": "pq_codec_fuzz.cpp exists with fc-level and protocol-level targets, MAX_FUZZ_INPUT cap" },
+    { "item": "7", "status": "FAIL", "evidence": "No CI workflows found anywhere; no nightly job for timing tests or fuzzing" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "SC-02/03/04/05/08: Create .github/workflows/nightly-pq.yml running timing tests with BTS_RUN_PQ_TIMING_TESTS=1 and fuzzing under ASan+UBSan; archive evidence artifacts",
+    "SC-08: Fuzz target build (-DFC_PQ_FUZZ_TESTS=ON) and nightly run must be added to CI"
+  ],
+  "not_covered": [
+    "All dudect timing tests (require BTS_RUN_PQ_TIMING_TESTS=1; no nightly CI runs them)",
+    "libFuzzer nightly run (no CI workflow exists)"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T13:30:00Z"
+}

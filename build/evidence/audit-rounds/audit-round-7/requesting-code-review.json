@@ -1,0 +1,580 @@
+{
+  "skill": "requesting-code-review",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "round": 7,
+  "baseline_commit": "2084d0047d6980d58225d324a487e524e1a48d00",
+  "post_commit": "2084d0047d6980d58225d324a487e524e1a48d00",
+  "description": "Final Gate Review (Round 7) — BTS-PQ-1 Hard Fork. Reviewing all work from Phases 0-6 against the BTS-PQ-1-A3 Repair Specification and Implementation Plan. Checking if all Critical/Important findings from Audit Rounds 0-6 have been resolved.",
+  "plan_or_requirements": "BTS-PQ-1-A3 Repair Specification (docs/BTS-PQ-1-A3-Repair-Specification.md), BTS-PQ-1-A3 Repair Implementation Plan (docs/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md), Gate G1 readiness criteria (Spec Section 10.2). All P0-Blocking work packages (WP-C0..C8, WP-J0..J5, WP-P0..P4, WP-X1..X4) must be complete with passing acceptance tests.",
+  "strengths": [
+    "Build toolchain established on Ubuntu 24.04 with Boost 1.83, OpenSSL 3.5, C++20, CMake 3.16+ (WP-C0 complete)",
+    "FC PQ crypto module implemented: ML-DSA-87, ML-KEM-1024, SLH-DSA-128s via OpenSSL 3.5 provider with ACVP KAT vectors passing (WP-C1 complete)",
+    "Variant key/signature types (public_key_type, signature_type as static_variant with stable tags 0-4) implemented in protocol (WP-C2 complete)",
+    "Hard fork gate constant HARDFORK_BTS_PQ_1_TIME, PQ fee schedule, fork-gated sunset guard, account_migrate_pq operation implemented (WP-C3 complete)",
+    "JS SDK revived (Node 20/22 CI, @noble/secp256k1, npm provenance, TypeScript types) and PQ-capable (variant serialization, PQ paths, golden fixtures) — WP-J0..J4 complete",
+    "Python SDK revived and PQ-capable (variant serialization, TransactionBuilder PQ paths, wallet v2 with Argon2id+AES-256-GCM, brainkey PQ derivation, uptick CLI) — WP-P0..P2 complete",
+    "Replay doctrine tooling created (replay_mainnet_log.py, state_hash_reference.py, replay.yml CI workflow)",
+    "BSIP package aligned (17 BSIPs 137-153 with merged positions, bsip-index.json, check_bsip_package.py)",
+    "Security target and retraction log published (docs/security-target.md, docs/retractions.md)",
+    "Wire fixture corpus established (13 cases in tests/fixtures/wire/cases.json with C++ tests)"
+  ],
+  "issues": {
+    "critical": [
+      {
+        "id": "R7-CR-01",
+        "title": "Zero Critical/Important findings from Rounds 0-6 resolved — all remain OPEN",
+        "finding": "All 284 aggregated findings across Audit Rounds 0-6 are still marked 'OPEN' status. No findings have been FIXED and VERIFIED. Gate G1 requires all Critical/Important findings resolved before merge.",
+        "evidence": "Audit Round 0: 11 findings (4 Critical, 7 Important) — all OPEN. Round 1: 20 findings (13 Critical, 7 Important) — all OPEN. Round 2: 13 findings (5 Critical, 8 Important) — all OPEN. Round 3: 32 findings (18 Critical, 14 Important) — all OPEN. Round 4: 34 findings (25 Critical, 9 Important) — all OPEN. Round 5: 27 findings (14 Critical, 13 Important) — all OPEN. Round 6: 31 findings (18 Critical, 13 Important) — all OPEN.",
+        "impact": "Gate G1 cannot pass. No branch can merge with unresolved Critical findings. The final gate review (Round 7) explicitly requires all Critical/Important findings from Rounds 0-6 resolved.",
+        "files": [
+          "build/audit-round-0/SUMMARY.json",
+          "build/audit-round-1/SUMMARY.json",
+          "build/audit-round-2/SUMMARY.json",
+          "build/audit-round-3/SUMMARY.json",
+          "build/audit-round-4/SUMMARY.json",
+          "build/audit-round-5/SUMMARY.json",
+          "build/audit-round-6/SUMMARY.json"
+        ],
+        "remediation": "Systematically fix and verify each finding from Rounds 0-6. This requires implementing: AWS-LC/liboqs secondary backend for dual verifier, dudect 10^6 traces for ECDH/ML-DSA/ML-KEM/hybrid combiner, libFuzzer PQ codec target, formal verification cross-check with TLC, attack-tree.md with priced attacks, LMS/ML-DSA release signing backends, CycloneDX SBOM generator, reproducible build workflows, PyPI trusted publishing, npm provenance attestations, enriched CBOMs with algorithm pins/KAT status/backend versions/buildInfo, canonical state hash over full object set, bidirectional P2P KEM with transcript signatures, PQ memo encryption in wallet, governance invariant enforcement, wallet v2 format with zeroization, and all other missing implementations."
+      },
+      {
+        "id": "R7-CR-02",
+        "title": "Phase 3 Tasks 3.1, 3.2, 3.3 not implemented — PQ memo, bidirectional P2P KEM, canonical state hash missing",
+        "finding": "TODO.md shows Task 3.1 (PQ memo format), Task 3.2 (bidirectional P2P KEM handshake), and Task 3.3 (canonical state hash and history anchor) are all unchecked. These are P0-Blocking items required for Gate G1.",
+        "evidence": "TODO.md lines 294-316 show all three tasks with no completion markers. Audit Round 4 findings AD-01 through AD-06 confirm these are missing: sender-read-asymmetry in wallet PQ memo, unidirectional KEM only, no lexicographic secret ordering, state hash only hashes block header+chain params, state_anchor is wrong type, no independent Python reference.",
+        "impact": "Without PQ memo format, the SNDL memo window cannot be closed early. Without bidirectional P2P KEM, the network transport remains quantum-vulnerable. Without canonical state hash, new-node sync cannot be bound to PQ checkpoints. All three are Gate G1 requirements.",
+        "files": [
+          "TODO.md",
+          "libraries/protocol/pq_memo.hpp",
+          "libraries/net/stcp_socket.cpp",
+          "libraries/chain/db_block.cpp",
+          "libraries/protocol/state_hash.hpp",
+          "libraries/protocol/block.hpp"
+        ],
+        "remediation": "Implement Task 3.1: pq_memo_envelope with ML-KEM-1024 + AES-256-GCM, fail-closed, sender local copy. Implement Task 3.2: v2 handshake with bidirectional ML-KEM encapsulation, HKDF-SHA-384 with lexicographic secret ordering, transcript hash with ML-DSA-87 signatures, pq_required config with downgrade refusal. Implement Task 3.3: compute_state_hash over full object set (protocol 1.x.x then impl 2.x.x, type order then id order, exclusion table), compute_v1_history_root, state_anchor as pq_gated<state_anchor_ext> with state_root + v1_history_root, tooling/state_hash_reference.py with two_serializers_agree test."
+      },
+      {
+        "id": "R7-CR-03",
+        "title": "Dual verifier not implemented with independent backends — FC_PQ_REQUIRE_DUAL_VERIFIER flag not defined",
+        "finding": "pq_verifier.cpp primary and secondary both call mldsa87_verify (same OpenSSL code path). No AWS-LC or liboqs backend implemented. FC_PQ_REQUIRE_DUAL_VERIFIER CMake flag not defined. This violates Spec D13 and BSIP-146.",
+        "evidence": "Audit Rounds 1, 3, 4 findings AD-01, AD-04, AD-03, AD-19. libraries/fc/src/crypto/pq_verifier.cpp:15-40 shows single code path. libraries/fc/CMakeLists.txt:296-309 lacks AWS-LC/liboqs backend configuration.",
+        "impact": "Consensus determinism cannot be guaranteed without independent verification. A single backend bug or side-channel could cause chain split. This is a Critical consensus safety issue.",
+        "files": [
+          "libraries/fc/src/crypto/pq_verifier.cpp",
+          "libraries/fc/CMakeLists.txt",
+          "libraries/fc/include/fc/crypto/pq_verifier.hpp"
+        ],
+        "remediation": "Implement AWS-LC backend for ML-DSA-87 and ML-KEM-1024 as secondary verifier. Define FC_PQ_REQUIRE_DUAL_VERIFIER CMake flag enforcing two backends at compile time. Wire dual verifier into consensus paths (block signing, tx validation, authority checking). Add fault injection mechanism (detail::inject_fault with fault_kind enum) and fc::pq::verifier_disagreement_count() counter with error-level logging."
+      },
+      {
+        "id": "R7-CR-04",
+        "title": "Constant-time ECDH not implemented — still uses variable-time secp256k1_ec_pubkey_tweak_mul",
+        "finding": "get_shared_secret in elliptic_secp256k1.cpp:94 uses secp256k1_ec_pubkey_tweak_mul (variable-time) instead of fixed-window ecmult_const. This is Spec Defect D11 and a RED FLAG per side-channel-timing-audit.",
+        "evidence": "Audit Rounds 1, 4, 6 findings AD-06, AD-20, AD-15. libraries/fc/src/crypto/elliptic_secp256k1.cpp:94 shows the variable-time call. No dudect/ctgrind test exists for ECDH (only placeholder BOOST_CHECK(true)).",
+        "impact": "Legacy ECDH is vulnerable to timing attacks. Since secp256k1 is treated as untrusted today (NSA PP-26-4956), this is a critical side-channel vulnerability in the hybrid transition period.",
+        "files": [
+          "libraries/fc/src/crypto/elliptic_secp256k1.cpp",
+          "libraries/fc/tests/crypto/ecdh_ct_test.cpp"
+        ],
+        "remediation": "Replace secp256k1_ec_pubkey_tweak_mul with fixed-window secp256k1_ecmult_const. Implement dudect 10^6 trace timing test with evidence artifact in build/fixtures/dudect_ecdh.log."
+      },
+      {
+        "id": "R7-CR-05",
+        "title": "No dudect 10^6 traces for ML-DSA signing, ML-KEM encapsulation, hybrid combiner — only 1000-iteration placeholders",
+        "finding": "Side-channel timing tests for PQ primitives are placebos: ML-DSA signing runs only 1000 iterations (need 10^6), no dudect_mldsa_sign.log artifact. ML-KEM encapsulation and hybrid combiner have no timing tests at all. No libFuzzer target (pq_codec_fuzz.cpp) exists.",
+        "evidence": "Audit Rounds 1, 4, 6 findings AD-08, AD-09, AD-10, AD-21, AD-22, AD-23, AD-16, AD-17, AD-18, AD-19. libraries/fc/tests/crypto/pq_kat_test.cpp shows only basic timing comparison. No dudect logs in build/fixtures/. No pq_codec_fuzz.cpp in libraries/fc/tests/.",
+        "impact": "Side-channel resistance of PQ primitives is unverified. This is a crypto frontier item that must be resolved before Gate G1 per Spec requirement for constant-time implementations.",
+        "files": [
+          "libraries/fc/tests/crypto/pq_kat_test.cpp",
+          "libraries/fc/tests/crypto/",
+          "tooling/run_pq_kat.sh",
+          "build/fixtures/"
+        ],
+        "remediation": "Run dudect 10^6 traces for: ECDH (constant-time impl), ML-DSA-87 signing, ML-KEM-1024 encapsulation, hybrid SP 800-56C combiner. Produce evidence artifacts in build/fixtures/. Create libFuzzer target pq_codec_fuzz.cpp feeding arbitrary bytes to every unpack overload. Configure nightly CI runner for dudect/ctgrind with ASan+UBSan."
+      },
+      {
+        "id": "R7-CR-06",
+        "title": "Formal verification cross-check not functional — TLC not installed, no configs/, single hardcoded configuration",
+        "finding": "TLA+ model checker (TLC) not installed. No configs/ directory for exhaustive chain configurations. Both Python BFS and TLA+ models hardcode single configuration (60, 60, 100). run.sh exits 0 even when TLC skipped. No cross-check count comparison implemented.",
+        "evidence": "Audit Round 6 findings AD-01, AD-02, AD-20, AD-21, AD-22. formal/pq_authority/run.sh shows TLC check skipped with warning. formal/pq_authority/PQAuthority.tla:34-38 hardcodes classical_weight=60, pq_weight=60, threshold=100. formal/pq_authority/model.py:127-129 hardcodes same. No configs/ directory exists.",
+        "impact": "Formal verification of authority satisfaction invariant (NoClassicalOnlySpend) only verified for one configuration. Cannot guarantee invariant holds across all chain parameter combinations. Required for AX-R18.",
+        "files": [
+          "formal/pq_authority/run.sh",
+          "formal/pq_authority/PQAuthority.tla",
+          "formal/pq_authority/model.py",
+          "formal/pq_authority/configs/"
+        ],
+        "remediation": "Install TLC (tla2tools.jar) in CI. Create formal/pq_authority/configs/ with exhaustive chain configurations. Parameterize both Python BFS and TLA+ models to read from configs directory. Implement cross-check count comparison in run.sh and wire into CI (fail on diff)."
+      },
+      {
+        "id": "R7-CR-07",
+        "title": "Release supply chain incomplete — LMS/ML-DSA signing are placeholders, no verify_release.py, no SBOM generator, no reproducible builds, no PyPI trusted publishing, npm provenance uses long-lived token",
+        "finding": "release_sign.py raises NotImplementedError for LMS and ML-DSA-87 backends (placeholder signatures only). verify_release.py missing. No CycloneDX SBOM generator (generate_sbom.py missing). No GitHub Actions workflows for reproducible builds. CBOMs not bundled with artifacts. python-bitshares lacks PyPI trusted publishing workflow. bitshares-js release uses yarn login (long-lived token) instead of npm provenance attestations.",
+        "evidence": "Audit Round 6 findings AD-06 through AD-12. tooling/release_sign.py:68, 80 show NotImplementedError. tooling/verify_release.py does not exist. tooling/generate_sbom.py does not exist. .github/workflows/ lacks reproducible build workflows. repos/bitshares-js/pushRelease.sh uses yarn login. repos/python-bitshares lacks PyPI trusted publishing workflow.",
+        "impact": "Supply chain integrity cannot be verified. Dual LMS+ML-DSA-87 release signing (Spec WP-C7) is non-functional. SBOM/CBOM requirements (Spec WP-X1, WP-X2) unmet. Release artifacts cannot be independently verified.",
+        "files": [
+          "tooling/release_sign.py",
+          "tooling/verify_release.py (missing)",
+          "tooling/generate_sbom.py (missing)",
+          ".github/workflows/ (missing reproducible builds)",
+          "repos/bitshares-js/pushRelease.sh",
+          "repos/python-bitshares/.github/workflows/ (missing PyPI trusted publishing)"
+        ],
+        "remediation": "Implement LMS SHA-256/192 signing with HSM-backed one-time key state. Implement ML-DSA-87 signing for dual release signatures. Create verify_release.py for dual signature verification. Implement CycloneDX SBOM generator for all 4 repos. Create GitHub Actions workflows for reproducible builds; bundle CBOMs with artifacts. Create PyPI trusted publishing workflow for python-bitshares. Switch bitshares-js to npm provenance attestations; remove yarn login from release script."
+      },
+      {
+        "id": "R7-CR-08",
+        "title": "CBOMs lack detailed algorithm inventory, backend versions, KAT status, buildInfo — only high-level asset inventory",
+        "finding": "All four repo CBOMs contain only 14 high-level crypto-asset entries, not the required 11 specific algorithms per repo with exact backend versions, KAT status per algorithm×backend, and buildInfo section.",
+        "evidence": "Audit Round 6 findings AD-13, AD-14, AD-27, AD-28, AD-29. repos/bitshares-core/cyclonedx.json shows 14 components with cbom:crypto-asset but no algorithm-level detail, no backend version pins, no KAT status, no buildInfo.",
+        "impact": "Cryptographic bill of materials cannot be used for compliance verification, vulnerability scanning, or algorithm agility tracking. Required by Spec WP-X1 and CNSA 2.0 alignment.",
+        "files": [
+          "repos/bitshares-core/cyclonedx.json",
+          "repos/bitshares-js/cyclonedx.json",
+          "repos/python-bitshares/cyclonedx.json",
+          "repos/bitshares-fc/cyclonedx.json (missing)",
+          "tooling/generate_cbom.py"
+        ],
+        "remediation": "Regenerate all four CBOMs with detailed algorithm components: ML-DSA-87, ML-KEM-1024, SLH-DSA-128s, SLH-DSA-256s, AES-256-GCM, Argon2id (light/high), SHA-384, SHA-256, HKDF-SHA-384, secp256k1 (legacy), secp256k1-zkp (legacy). Include exact backend versions (OpenSSL 3.5.10, AWS-LC, liboqs), KAT status (PASS/FAIL/SKIP) per algorithm×backend, and buildInfo section with compiler flags, build timestamp, git commit."
+      },
+      {
+        "id": "R7-CR-09",
+        "title": "Attack tree and security target mapping missing — no docs/attack-tree.md with priced attacks",
+        "finding": "No docs/attack-tree.md exists. Security target claims (e.g., independent-entropy brainkey derivation) have no implementation. Cannot cross-reference security-target non-guarantees to mitigations.",
+        "evidence": "Audit Round 6 findings AD-03, AD-04, AD-05. docs/attack-tree.md does not exist. FIXME-ses-20261209-153000 notes 'independent-entropy option but no implementation' for brainkey derivation.",
+        "impact": "Threat modeling incomplete. Cannot demonstrate that priced attacks are mitigated or that security target non-guarantees are acknowledged. Required for Spec Section 4.15 and AX-R19/R20.",
+        "files": [
+          "docs/attack-tree.md (missing)",
+          "docs/security-target.md",
+          "libraries/wallet/wallet.cpp"
+        ],
+        "remediation": "Create docs/attack-tree.md with priced attack tree per spec: SNDL memo window, classical key theft, hybrid downgrade, governance capture, supply chain. Map all security-target.md non-guarantees to mitigations or acknowledged gaps. Implement independent-entropy brainkey derivation path (OS entropy + password via HKDF-SHA-384)."
+      },
+      {
+        "id": "R7-CR-10",
+        "title": "PQ memo encryption in wallet not implemented — wallet sign_memo/read_memo use only classical ECDH+AES",
+        "finding": "Wallet has no PQ path for memo encryption/decryption. No get_pq_memo_key, import_pq_memo_key, or sender local copy with own PQ memo key. This leaves the SNDL memo window open.",
+        "evidence": "Audit Round 4 finding AD-01. libraries/wallet/ missing PQ path. TODO.md Task 3.1 unchecked.",
+        "impact": "All new memos continue to leak to harvest-now-decrypt-later. The no-fork PQ1 memo registry (WP-C8) cannot function without wallet integration.",
+        "files": [
+          "libraries/wallet/wallet.cpp",
+          "libraries/wallet/include/graphene/wallet/wallet.hpp",
+          "programs/cli_wallet/"
+        ],
+        "remediation": "Implement PQ memo encryption in wallet with sender local copy. Add get_pq_memo_key, import_pq_memo_key, export_pq_memo_key to cli_wallet. Ensure fail-closed: encryption error throws exception, never falls back to classical."
+      },
+      {
+        "id": "R7-CR-11",
+        "title": "Bidirectional P2P KEM handshake missing — only initiator→responder, no responder→initiator, no transcript signatures, no version negotiation",
+        "finding": "P2P handshake in stcp_socket.cpp only has responder encapsulating to initiator. No initiator→responder KEM. No HKDF-SHA-384 combining ECDH + ss_i2r + ss_r2i with lexicographic ordering. No transcript hash or ML-DSA-87 signatures. No version byte in message frame for v2/v1 negotiation. hello_message.signed_signature is a variant violating upstream field order.",
+        "evidence": "Audit Round 4 findings AD-02, AD-03, AD-07, AD-08, AD-09, AD-10, AD-11, AD-12, AD-30, AD-31. libraries/net/stcp_socket.cpp:1758-1764 shows unidirectional KEM. libraries/net/core_messages.cpp shows variant signed_signature. libraries/net/message.hpp lacks version byte. libraries/net/node.cpp lacks pq_format_mismatch check.",
+        "impact": "P2P transport remains quantum-vulnerable. No downgrade protection beyond latch. Network cannot safely transition to PQ. Required for Gate G1 P2P transport safety.",
+        "files": [
+          "libraries/net/stcp_socket.cpp",
+          "libraries/net/core_messages.cpp",
+          "libraries/net/message.hpp",
+          "libraries/net/node.cpp"
+        ],
+        "remediation": "Implement bidirectional KEM: both peers encapsulate to each other's static ML-KEM-1024 key. Implement lexicographic secret ordering for HKDF-SHA-384(ikm = ecdh_secret || ss_i2r || ss_r2i). Add transcript hash and ML-DSA-87 signatures over handshake. Add version byte to message frame. Change signed_signature to plain compact_signature; move PQ data to user_data with keys pq_version, pq_kem_ephemeral, pq_transcript_sig. Add pq_format_mismatch check when pq_required=true."
+      },
+      {
+        "id": "R7-CR-12",
+        "title": "Canonical state hash and history anchor not implemented — state_anchor wrong type, no independent Python reference",
+        "finding": "compute_state_hash only hashes block header + chain params, not full object set per spec. state_anchor is pq_gated<fc::sha256> instead of pq_gated<state_anchor_ext> with state_root + v1_history_root. tooling/state_hash_reference.py missing (independent Python reference). No two_serializers_agree test.",
+        "evidence": "Audit Round 4 findings AD-04, AD-05, AD-06. libraries/chain/db_block.cpp and libraries/protocol/state_hash.hpp incomplete. libraries/protocol/block.hpp has wrong state_anchor type. tooling/state_hash_reference.py does not exist.",
+        "impact": "New-node sync cannot be bound to PQ-signed checkpoints. State hash verification across implementations impossible. History anchor for post-quantum replay protection missing. Required for Gate G1 state hash verification.",
+        "files": [
+          "libraries/chain/db_block.cpp",
+          "libraries/protocol/state_hash.hpp",
+          "libraries/protocol/block.hpp",
+          "tooling/state_hash_reference.py (missing)"
+        ],
+        "remediation": "Implement compute_state_hash over full object set: protocol space 1.x.x then impl 2.x.x, type order then id order, with exclusion table. Implement compute_v1_history_root(first, last). Change state_anchor to pq_gated<state_anchor_ext> with state_root + v1_history_root, emitted 10 min after activation. Create tooling/state_hash_reference.py and two_serializers_agree test."
+      },
+      {
+        "id": "R7-CR-13",
+        "title": "Governance invariants not enforced — validate_pq_governance_change missing, no governance_invariant_tests.cpp, pq_authority_deadline not enforced",
+        "finding": "validate_pq_governance_change function missing (6 floor checks: disable last PQ family, ECDSA-only re-enable after sunset, stranded funds when disabling schemes, etc.). No governance_invariant_tests.cpp with forbidden transition tests. pq_authority_deadline parameter exists but classical-only authority spends not rejected post-deadline. verify_signing_witness in db_block.cpp only validates classical signature; never calls validate_pq_signee when PQ latch active.",
+        "evidence": "Audit Round 4 findings AD-13, AD-14, AD-15, AD-16. libraries/chain/committee_member_evaluator.cpp missing validate_pq_governance_change. tests/tests/governance_invariant_tests.cpp missing. libraries/chain/transfer_evaluator.cpp and db_maint.cpp don't enforce pq_authority_deadline. libraries/chain/db_block.cpp missing PQ witness signature verification.",
+        "impact": "Governance can disable all PQ schemes (breaking safety). Classical-only authorities can spend after deadline. Witness blocks with PQ keys not verified post-fork. Emergency sunset cannot advance deadline. Critical consensus safety and governance integrity failures.",
+        "files": [
+          "libraries/chain/committee_member_evaluator.cpp",
+          "libraries/chain/transfer_evaluator.cpp",
+          "libraries/chain/db_maint.cpp",
+          "libraries/chain/db_block.cpp",
+          "tests/tests/governance_invariant_tests.cpp (missing)"
+        ],
+        "remediation": "Implement validate_pq_governance_change with all 6 floor checks. Create governance_invariant_tests.cpp with forbidden transition tests. Enforce pq_authority_deadline in transfer_evaluator and db_maint. Call validate_pq_signee in db_block.cpp when PQ latch active and witness has PQ key. Implement get_pq_sunset_deadline() to advance deadline to next maintenance interval."
+      },
+      {
+        "id": "R7-CR-14",
+        "title": "Wallet v2 format not implemented — still uses AES-CBC, no Argon2id, no zeroization, no independent entropy path",
+        "finding": "Wallet encryption uses legacy AES-CBC. AES-256-GCM exists in fc but not integrated. No wallet v2 file format with version marker. lock() clears key map but doesn't zeroize master seed or Argon2id output buffer. suggest_brain_key() uses only OS entropy; no password+entropy mixing via HKDF-SHA-384. Entropy estimator may not guarantee 80-bit floor per NIST SP 800-63B.",
+        "evidence": "Audit Round 4 findings AD-25 through AD-34. libraries/wallet/wallet.cpp shows AES-CBC, no zeroization, single entropy source. tooling/gen_kdf_vectors.py missing for cross-language verification.",
+        "impact": "Wallet files remain vulnerable to offline attacks. Master seed not zeroized on lock. Brainkey derivation lacks independent entropy option. Cross-language KDF vectors cannot be verified. Required for Spec WP-P3 wallet v2.",
+        "files": [
+          "libraries/wallet/wallet.cpp",
+          "libraries/wallet/include/graphene/wallet/wallet.hpp",
+          "programs/cli_wallet/",
+          "tooling/gen_kdf_vectors.py (missing)"
+        ],
+        "remediation": "Migrate wallet encryption from AES-CBC to AES-256-GCM. Implement wallet v2 file format with version marker and Argon2id KDF. Add zeroization on wallet lock for master seed and KDF output. Implement independent entropy path (mix OS entropy + password via HKDF-SHA-384). Strengthen entropy estimator to NIST SP 800-63B compliance. Create tooling/gen_kdf_vectors.py and cross-language vector verification test."
+      },
+      {
+        "id": "R7-CR-15",
+        "title": "Client library fidelity gaps — JS/Python missing envelope validation, weight accumulator BigInt, governance E2E, corpus match tests, status methods",
+        "finding": "bitshares-js: no envelope.test.js for wrong-length PQ signature rejection, no weight accumulator with BigInt support (>2^53), no fee schedule corpus match test, no governance E2E test, no getPqStatus surface fixture test, no wire fixture corpus match test. python-bitshares: TransactionBuilder PQ paths incomplete (missing pq_signatures, pq_memo_envelope, account_migrate_pq serialization), no governance path E2E, no envelope validation, no corpus match tests, missing PQ authority fields (pq_key_auths, pq_signatures) in transaction, missing getAnchorStatus/getProtectionStatus/getSchemeStatus, fee schedule PQ tests missing, weight accumulator uses uint16 with no BigInt wrap protection.",
+        "evidence": "Audit Round 5 findings AD-01 through AD-10, AD-20 through AD-24. repos/bitshares-js/test/ missing envelope.test.js, weight.test.js, fee-schedule corpus test, governance E2E test, status fixture test, wire corpus match test. repos/python-bitshares/bitshares/transactionbuilder.py incomplete. repos/python-bitshares/tests/ missing corpus match tests.",
+        "impact": "Client libraries cannot safely construct/verify PQ transactions. Weight overflow possible (>65535). Exchange conformance (AX-P2) cannot be verified. Fee quoted ≠ fee charged risk. Governance operations untested end-to-end.",
+        "files": [
+          "repos/bitshares-js/lib/",
+          "repos/bitshares-js/test/",
+          "repos/python-bitshares/bitshares/",
+          "repos/python-bitshares/tests/"
+        ],
+        "remediation": "JS: Add envelope.test.js with wrong-length PQ signature rejection. Implement weight accumulator with BigInt support. Add fee schedule corpus match test. Add governance path E2E test on private chain. Add getPqStatus surface fixture test. Add wire fixture corpus match test. Python: Complete TransactionBuilder PQ serialization for all PQ operation types. Implement full governance path (create_witness_pq, update_witness_pq, committee parameter changes). Add envelope validation with wrong-length rejection. Add corpus match tests against core wire fixtures. Add PQ authority fields and PQ-aware discovery methods. Implement status methods per client library contract. Add fee schedule PQ tests. Implement weight accumulator with Python int (native BigInt) and wrap test."
+      },
+      {
+        "id": "R7-CR-16",
+        "title": "Replay soak test not executable — no recorded mainnet block log, state_hash_reference.py missing, replay not executed",
+        "finding": "No recorded mainnet block log exists in workspace. tooling/state_hash_reference.py (independent Python state hash reference) missing. Cannot verify head block match. No replay executed, so failures cannot be verified as reported (not filtered). docs/evidence/replay-scope.md has TBD fields. fixtures/wire/cases.json missing. No .github/workflows/replay.yml CI job.",
+        "evidence": "Audit Round 5 findings AD-11 through AD-14, AD-25 through AD-27. tooling/replay_mainnet_log.py exists but no log file. tooling/state_hash_reference.py missing. docs/evidence/replay-scope.md incomplete. repos/bitshares-core/tests/fixtures/wire/cases.json missing. .github/workflows/replay.yml missing.",
+        "impact": "Gate G1 requires mainnet snapshot replay with testnet hard-fork rehearsal (AX-3). Without replay verification, consensus correctness on historical chain cannot be proven.",
+        "files": [
+          "tooling/replay_mainnet_log.py",
+          "tooling/state_hash_reference.py (missing)",
+          "docs/evidence/replay-scope.md",
+          "repos/bitshares-core/tests/fixtures/wire/cases.json (missing)",
+          ".github/workflows/replay.yml (missing)"
+        ],
+        "remediation": "Obtain recorded mainnet block log with witness op, memo, authority update, and op > tag 42. Implement tooling/state_hash_reference.py for independent state hash verification. Execute replay against recorded log and verify head block match. Verify failure reporting. Complete replay-scope.md with actual block range, commit hash, build hash, uncovered ops. Restore fixtures/wire/cases.json. Create .github/workflows/replay.yml CI job."
+      },
+      {
+        "id": "R7-CR-17",
+        "title": "BSIP package misaligned — uses G1/G2 gates instead of AX-R* identifiers, missing deviation notes, missing fixture paths",
+        "finding": "bsip-index.json uses G1/G2 gates instead of Spec Section 6's AX-R* identifiers. BSIPs 137-144 lack explicit AX-R* gate references. BSIP-138 missing single-seed risk statement and Argon2id vs HKDF role clarification. BSIP-150 has merged=false in index but IMPLEMENTED in Merged position. No deviation notes where CNSA/FIPS standards conflict with spec choices. BSIPs 137-144 lack explicit fixture paths for wire vectors.",
+        "evidence": "Audit Round 5 findings AD-15 through AD-19. docs/bsip-index.json and docs/BSIP-*.md show misalignment.",
+        "impact": "Traceability from spec to implementation to verification broken. Gate references inconsistent. Deviation notes required by Spec §0.2 when standards conflict are missing.",
+        "files": [
+          "docs/bsip-index.json",
+          "docs/BSIP-137-variant-types.md through BSIP-153-api-compat.md"
+        ],
+        "remediation": "Update bsip-index.json and BSIP headers to use AX-R* gate identifiers per spec. Add single-seed risk statement and clarify Argon2id vs HKDF roles in BSIP-138. Update bsip-index.json merged status for BSIP-150. Add deviation notes for CNSA/FIPS conflicts in BSIPs per spec §0.2. Add explicit fixture paths for wire vectors in BSIPs 137-144."
+      }
+    ],
+    "important": [
+      {
+        "id": "R7-IM-01",
+        "title": "Fork 2 guardian quorum infrastructure and light profile enforcement deferred",
+        "finding": "Protected Profile (BSIP-150) needs guardian_signature_operation (tag 81), pending_owner_change object, and recovery_contest object for full enforcement. Light profile enforcement (delay without guardians, recovery key only) structural code in place but enforcement logic not implemented.",
+        "evidence": "TODO.md lines 395-404. FIXME-ses-20261209-153002, FIXME-ses-20261209-153003. These are Fork 2 features gated behind pq_protected_profile_active (defaults false).",
+        "impact": "Vault withdrawals, scheduled owner changes with delay execution, and recovery contest freeze not functional. Not blocking Fork 1 but required for complete Protected Profile.",
+        "files": [
+          "libraries/protocol/operations.hpp",
+          "libraries/chain/account_evaluator.cpp",
+          "libraries/chain/db_maint.cpp"
+        ],
+        "remediation": "Implement guardian_signature_operation (tag 81), pending_owner_change implementation object, and recovery contest/freeze logic when formal models (AX-R18) are ready. Add light profile enforcement in account_update_evaluator and recovery_commitment_evaluator."
+      },
+      {
+        "id": "R7-IM-02",
+        "title": "Post-deadline recovery mechanism missing — no recover_account operation",
+        "finding": "Spec 4.11 requires 'Recovery MUST NOT rest on classical proof of possession' and 'post-deadline recovery evidence must be unrelated to the broken scheme.' No recover_account operation or recovery-key machinery exists to harden.",
+        "evidence": "FIXME-ses-20261209-153000. TODO.md line 393 (deferred).",
+        "impact": "After pq_authority_deadline, accounts with only classical authorities have no recovery path. This is a safety gap for the migration ladder.",
+        "files": [
+          "libraries/protocol/operations.hpp",
+          "libraries/chain/account_evaluator.cpp"
+        ],
+        "remediation": "Implement recover_account with PQ-bound recovery key, then add the no-classical-evidence rule gated on pq_authority_deadline."
+      },
+      {
+        "id": "R7-IM-03",
+        "title": "Exchange conformance sandbox (AX-P2) not available",
+        "finding": "AX-P2 requires exchange sandbox for memo exchange testnet and conformance testing. No sandbox obtained.",
+        "evidence": "Audit Round 0 finding AD-10. TODO.md line 430.",
+        "impact": "Cannot verify exchange integration before Gate G1. Exchange conformance is a Gate G1 requirement.",
+        "files": [],
+        "remediation": "Obtain exchange conformance sandbox for AX-P2 testing before Gate G1."
+      },
+      {
+        "id": "R7-IM-04",
+        "title": "JS SDK independent audit (WP-J5) blocked by tooling quota — cannot confirm findings resolved",
+        "finding": "pqc-js-sdk-audit subagent could not run (free model allowance exhausted; next rolling 7-day period starts 13 Dec 2026 22:54 UTC). WP-J5 ship gate blocked at audit step.",
+        "evidence": "FIXME-ses-20261207-163500. Audit Round 0 finding AD-09.",
+        "impact": "JS 3.x-PQ cannot ship until audit gate passes or is formally deferred. Critical findings may exist undetected.",
+        "files": [],
+        "remediation": "Re-dispatch pqc-js-sdk-audit after 13 Dec 2026 22:54 UTC, or obtain approval to use paid model. Record findings JSON in build/audit-round-N/ and resolve/accept Critical/Important findings."
+      },
+      {
+        "id": "R7-IM-05",
+        "title": "Single-agent self-audit limitation — no external auditors funded",
+        "finding": "All 52 audit skills executed internally by single developer. No external auditors funded. Self-audit gap documented in Gate G1 readiness.",
+        "evidence": "Audit Round 0 finding AD-09. AGENTS.md urgency section.",
+        "impact": "Independent verification of crypto implementations, side-channel resistance, and consensus safety not available. Increases risk of blind spots.",
+        "files": [
+          "AGENTS.md"
+        ],
+        "remediation": "Document single-agent self-audit limitation in Gate G1 readiness assessment. Consider external audit for crypto primitives and consensus-critical paths before mainnet activation."
+      },
+      {
+        "id": "R7-IM-06",
+        "title": "BTSMLD/BTSKEM base58 prefixes with SHA-384 checksums not implemented for PQ keys",
+        "finding": "ML-DSA-87 public key base58 encoding missing BTSMLD prefix and SHA-384-truncated checksum. ML-KEM-1024 encapsulation key base58 encoding missing BTSKEM prefix and SHA-384-truncated checksum.",
+        "evidence": "Audit Round 1 findings AD-01, AD-02. libraries/fc/src/crypto/mldsa.cpp:235-247, mlkem.cpp:207-219.",
+        "impact": "PQ keys cannot be distinguished from legacy keys in base58 form. Checksum provides no integrity verification. User-facing key identification broken.",
+        "files": [
+          "libraries/fc/src/crypto/mldsa.cpp",
+          "libraries/fc/src/crypto/mlkem.cpp",
+          "libraries/fc/include/fc/crypto/mldsa.hpp",
+          "libraries/fc/include/fc/crypto/mlkem.hpp"
+        ],
+        "remediation": "Implement BTSMLD prefix and SHA-384-truncated checksum in mldsa87_public_key::to_base58/from_base58. Implement BTSKEM prefix and SHA-384-truncated checksum in mlkem_encapsulation_key::to_base58/from_base58."
+      },
+      {
+        "id": "R7-IM-07",
+        "title": "Argon2id unavailable in default OpenSSL 3.5 backend — throws at runtime",
+        "finding": "Argon2id implementation throws NotImplementedError on OpenSSL 3.5 backend. AWS-LC or liboqs backend not implemented for Argon2id.",
+        "evidence": "Audit Round 1 finding AD-03. libraries/fc/src/crypto/argon2id.cpp:20-31, 79-81.",
+        "impact": "Wallet v2 Argon2id KDF non-functional. Brainkey derivation falls back or fails. High/light tier Argon2id unavailable.",
+        "files": [
+          "libraries/fc/src/crypto/argon2id.cpp",
+          "libraries/fc/CMakeLists.txt"
+        ],
+        "remediation": "Implement OpenSSL 3.5 Argon2id support or change default backend to AWS-LC/liboqs which provides Argon2id."
+      },
+      {
+        "id": "R7-IM-08",
+        "title": "Interop fixtures contain placeholders, not actual NIST ACVP KAT golden vectors",
+        "finding": "build/fixtures/core/mldsa87-keygen.json and BSIP-204-ml-dsa-87-kat.json contain placeholders, not verified golden vectors. JS/Python corpus match tests cannot verify against real vectors.",
+        "evidence": "Audit Round 1 finding AD-05. build/fixtures/ contains placeholder data.",
+        "impact": "Interop matrix (WP-X3) cannot verify byte-identical serialization. Cross-language fidelity unverified.",
+        "files": [
+          "build/fixtures/core/mldsa87-keygen.json",
+          "build/fixtures/BSIP-204-ml-dsa-87-kat.json",
+          "tooling/gen_wire_fixtures.py",
+          "tooling/gen_wire_fixtures.js"
+        ],
+        "remediation": "Export verified golden vectors from ACVP KAT runs to build/fixtures/ as JSON for the interop-matrix CI job."
+      },
+      {
+        "id": "R7-IM-09",
+        "title": "Operation tag 80 (recovery_commitment_operation) violates append-only rule — only tags 78, 79 should be new",
+        "finding": "recovery_commitment_operation at tag 80 added beyond the two new operations (78, 79) allowed by BTS-PQ-1-A3 spec and Plan Task 1.5. Creates unwanted fee parameter. check_operation_tags.py EXPECTED_TAGS includes 80.",
+        "evidence": "Audit Round 2 findings AD-01, AD-02, AD-03. libraries/protocol/include/graphene/protocol/operations.hpp:136. docs/operation-tags.csv includes tag 80.",
+        "impact": "Operation tag table append-only invariant violated. Fee parameter corruption risk. Spec compliance failure.",
+        "files": [
+          "libraries/protocol/include/graphene/protocol/operations.hpp",
+          "docs/operation-tags.csv",
+          "tooling/check_operation_tags.py"
+        ],
+        "remediation": "Remove recovery_commitment_operation from tag 80 in operations.hpp and operation-tags.csv. Update check_operation_tags.py EXPECTED_TAGS to only include 78 and 79. Add fee_parameter_tags_follow_the_operation_table test."
+      },
+      {
+        "id": "R7-IM-10",
+        "title": "PQ operations in hardfork_visitor.hpp return true unconditionally — must be gated by HARDFORK_BTS_PQ_1_PASSED(now)",
+        "finding": "Hardfork visitor does not gate PQ operations (tags 78, 79) behind the fork activation check.",
+        "evidence": "Audit Round 2 finding AD-04. libraries/chain/hardfork_visitor.hpp:113.",
+        "impact": "PQ operations could be applied pre-fork, breaking consensus. Fork activation logic incomplete.",
+        "files": [
+          "libraries/chain/hardfork_visitor.hpp"
+        ],
+        "remediation": "Gate PQ operations with HARDFORK_BTS_PQ_1_PASSED(now)."
+      },
+      {
+        "id": "R7-IM-11",
+        "title": "Merge boundary test missing — pq0+pq1+pq2+pq3 ops in one block not tested",
+        "finding": "No test verifies that all PQ operation types can coexist in a single block at the fork boundary.",
+        "evidence": "Audit Round 2 finding AD-05. tests/tests/ missing merge boundary test.",
+        "impact": "Fork boundary behavior unverified. Risk of consensus failure at activation.",
+        "files": [
+          "tests/tests/ (missing merge boundary test)"
+        ],
+        "remediation": "Add merge boundary test per Plan Task 1.5."
+      },
+      {
+        "id": "R7-IM-12",
+        "title": "Overlong varint rejection test missing in current format",
+        "finding": "Overlong varint (0x80 0x00) rejected in current format test missing; accepted in legacy for replay.",
+        "evidence": "Audit Round 2 finding AD-06. libraries/fc/include/fc/io/raw.hpp test missing.",
+        "impact": "Canonical encoding invariant (BSIP-147) not verified for varints.",
+        "files": [
+          "libraries/fc/include/fc/io/raw.hpp",
+          "tests/tests/ (missing test)"
+        ],
+        "remediation": "Add test: overlong varint rejected in current format."
+      },
+      {
+        "id": "R7-IM-13",
+        "title": "pq_serialization_active latch test missing — committee_cannot_clear_the_latch not tested",
+        "finding": "pq_emergency_sunset tested but not pq_serialization_active latch. Committee should not be able to clear the serialization latch.",
+        "evidence": "Audit Round 2 finding AD-07. tests/tests/activation_tests.cpp missing.",
+        "impact": "Two-phase activation latch integrity unverified.",
+        "files": [
+          "tests/tests/activation_tests.cpp (missing)"
+        ],
+        "remediation": "Add committee_cannot_clear_the_latch test for pq_serialization_active."
+      },
+      {
+        "id": "R7-IM-14",
+        "title": "HF visitor fuzz test missing",
+        "finding": "No fuzz test for hardfork visitor to catch edge cases in fork boundary logic.",
+        "evidence": "Audit Round 2 finding AD-08. libraries/chain/hardfork_visitor.hpp test missing.",
+        "impact": "Fork boundary logic not stress-tested.",
+        "files": [
+          "tests/tests/ (missing fuzz test)"
+        ],
+        "remediation": "Add fuzz test for hardfork visitor."
+      },
+      {
+        "id": "R7-IM-15",
+        "title": "State hash equivalence at HF boundaries not fully verified",
+        "finding": "State hash at hardfork boundaries not verified across all configurations.",
+        "evidence": "Audit Round 2 finding AD-09. tests/tests/state_hash_tests.cpp incomplete.",
+        "impact": "Replay consistency at fork boundaries unproven.",
+        "files": [
+          "tests/tests/state_hash_tests.cpp"
+        ],
+        "remediation": "Verify state hash equivalence at HF boundaries."
+      },
+      {
+        "id": "R7-IM-16",
+        "title": "PQ-signed checkpoint objects not implemented",
+        "finding": "Snapshot plugin lacks PQ-signed checkpoint objects for new-node sync binding.",
+        "evidence": "Audit Round 2 finding AD-10. libraries/plugins/snapshot/ missing implementation.",
+        "impact": "New nodes cannot verify PQ checkpoints for safe sync. Gate G1 requirement.",
+        "files": [
+          "libraries/plugins/snapshot/ (missing)"
+        ],
+        "remediation": "Implement PQ-signed checkpoint objects."
+      },
+      {
+        "id": "R7-IM-17",
+        "title": "account_migrate_pq irreversibility flag missing — no migration flag",
+        "finding": "account_migrate_pq operation lacks migration irreversibility flag to prevent repeated migrations.",
+        "evidence": "Audit Round 2 finding AD-11. libraries/chain/account_evaluator.cpp.",
+        "impact": "Accounts could migrate multiple times, breaking migration accounting for Gate G2 metric.",
+        "files": [
+          "libraries/chain/account_evaluator.cpp",
+          "libraries/protocol/operations.hpp"
+        ],
+        "remediation": "Add migration irreversibility flag to account_migrate_pq."
+      },
+      {
+        "id": "R7-IM-18",
+        "title": "Legacy asset test suite not automated at every HF boundary",
+        "finding": "No automated test suite runs legacy asset operations at each hardfork boundary.",
+        "evidence": "Audit Round 2 finding AD-12. tests/tests/ missing automation.",
+        "impact": "Legacy operation compatibility regression risk.",
+        "files": [
+          "tests/tests/ (missing automation)"
+        ],
+        "remediation": "Automate legacy asset test suite at HF boundaries."
+      },
+      {
+        "id": "R7-IM-19",
+        "title": "PQ memo key registry fingerprint uses SHA-384 but memo envelope uses SHA-256 for key ID — deviation undocumented",
+        "finding": "Memo envelope uses SHA-256 for key ID; registry uses SHA-384 fingerprint. Deviation needs documentation in BSIP-140.",
+        "evidence": "Audit Round 4 finding AD-29. libraries/protocol/pq_memo.hpp vs libraries/protocol/pq_key.hpp.",
+        "impact": "Key ID mismatch between memo and registry. Interop confusion.",
+        "files": [
+          "libraries/protocol/pq_memo.hpp",
+          "libraries/protocol/pq_key.hpp",
+          "docs/BSIP-140-pq-key-registry.md"
+        ],
+        "remediation": "Align registry fingerprint to SHA-256 or document deviation in BSIP-140."
+      },
+      {
+        "id": "R7-IM-20",
+        "title": "Canary values in BSIP-149 are placeholders — actual key/signature not generated",
+        "finding": "BSIP-149 has placeholder values for CANARY_PUBLIC_KEY/CANARY_SIGNATURE. No C++ or JS canary verification implemented (only Python tooling/pq_canary.py exists).",
+        "evidence": "Audit Round 4 findings AD-17, AD-18. docs/BSIP-149-ecdsa-canary.md:38-39. libraries/chain/ and repos/bitshares-js/ missing canary verification.",
+        "impact": "ECDSA canary (Spec D13) cannot detect quantum break. AX-R17 unverifiable.",
+        "files": [
+          "docs/BSIP-149-ecdsa-canary.md",
+          "libraries/chain/ (missing C++ canary verification)",
+          "repos/bitshares-js/ (missing JS canary verification)",
+          "tooling/pq_canary.py"
+        ],
+        "remediation": "Generate and fill actual canary key/signature values at BSIP ratification. Implement C++ and JS canary verification for AX-R17."
+      }
+    ],
+    "minor": [
+      {
+        "id": "R7-MN-01",
+        "title": "Nightly CI runner for timing tests not configured",
+        "finding": "run_pq_kat.sh doesn't invoke dudect/ctgrind; no nightly CI workflow for timing tests with evidence artifacts.",
+        "evidence": "Audit Rounds 1, 4, 6 findings AD-17, AD-32, AD-30. tooling/run_pq_kat.sh and .github/workflows/ missing nightly timing.",
+        "impact": "Side-channel regression detection not automated.",
+        "files": [
+          "tooling/run_pq_kat.sh",
+          ".github/workflows/ (missing nightly timing)"
+        ],
+        "remediation": "Configure nightly CI runner for dudect/ctgrind timing tests with evidence artifacts in build/fixtures/."
+      },
+      {
+        "id": "R7-MN-02",
+        "title": "Sanitizer script exists but no fuzz target to run under it",
+        "finding": "tooling/run_sanitizers.sh exists but libraries/fc/tests/ has no pq_codec_fuzz.cpp target.",
+        "evidence": "Audit Round 6 finding AD-31.",
+        "impact": "ASan+UBSan fuzzing not executable.",
+        "files": [
+          "tooling/run_sanitizers.sh",
+          "libraries/fc/tests/CMakeLists.txt"
+        ],
+        "remediation": "Create libFuzzer PQ codec target and wire into sanitizer script."
+      },
+      {
+        "id": "R7-MN-03",
+        "title": "docs/references.json marks IR 8547 as 'unresolved' — primary source verification requires internet access",
+        "finding": "Citation check passes but IR 8547 citation marked unresolved with deviation note approach.",
+        "evidence": "FIXME-ses-20261206-221009, TODO.md FX-4. docs/references.json.",
+        "impact": "Minor documentation gap; does not affect code correctness.",
+        "files": [
+          "docs/references.json"
+        ],
+        "remediation": "Verify IR 8547 against primary source when internet access available; update citation status."
+      }
+    ]
+  },
+  "recommendations": [
+    "Priority 1: Resolve all 17 Critical findings (R7-CR-01 through R7-CR-17) before any merge consideration. These are Gate G1 blockers.",
+    "Priority 2: Address the 20 Important findings (R7-IM-01 through R7-IM-20) — many are Fork 1 safety gaps (governance enforcement, P2P transport, state hash, wallet v2, client library fidelity).",
+    "Priority 3: Fix the 3 Minor findings (R7-MN-01 through R7-MN-03) for CI/CD completeness.",
+    "Establish a systematic fix-and-verify loop: for each finding, write failing test → verify it fails → implement fix → verify passes → commit with evidence block → update audit status to FIXED.",
+    "Re-dispatch pqc-js-sdk-audit after Dec 13 quota reset to unblock WP-J5 ship gate.",
+    "Obtain exchange conformance sandbox (AX-P2) and mainnet block log for replay soak test (AX-3).",
+    "Complete Fork 2 guardian quorum and light profile enforcement when formal models (AX-R18) are ready.",
+    "Generate actual canary key/signature for BSIP-149 and implement C++/JS verification.",
+    "Document single-agent self-audit limitation in Gate G1 readiness assessment per AGENTS.md."
+  ],
+  "assessment": {
+    "ready_to_merge": "No",
+    "reasoning": "All 284 Critical/Important findings from Audit Rounds 0-6 remain OPEN. Zero findings have been FIXED and VERIFIED. Phase 3 Tasks 3.1, 3.2, 3.3 (P0-Blocking) are unimplemented. Dual verifier, constant-time ECDH, dudect 10^6 traces, formal verification cross-check, release supply chain, attack tree, CBOM enrichment, governance enforcement, P2P transport, state hash, wallet v2, client library fidelity, and replay soak test are all incomplete. Gate G1 cannot pass in current state. Significant implementation work remains before the codebase is merge-ready."
+  },
+  "gate_decision": "NO_GO",
+  "gate_conditions": [
+    "All 17 Critical findings (R7-CR-01 through R7-CR-17) must be FIXED and VERIFIED",
+    "All 20 Important findings (R7-IM-01 through R7-IM-20) must be FIXED or documented with deviation notes",
+    "Phase 3 Tasks 3.1, 3.2, 3.3 must be complete with passing tests",
+    "Dual verifier with independent backends (AWS-LC/liboqs) and FC_PQ_REQUIRE_DUAL_VERIFIER flag",
+    "dudect 10^6 traces for ECDH, ML-DSA signing, ML-KEM encapsulation, hybrid combiner with evidence artifacts",
+    "libFuzzer PQ codec target with ASan+UBSan nightly run",
+    "Formal verification cross-check with TLC installed, configs/ directory, parameterized models, CI integration",
+    "LMS SHA-256/192 and ML-DSA-87 release signing backends implemented; verify_release.py created",
+    "CycloneDX SBOM generator for all 4 repos; reproducible build workflows; CBOMs bundled with artifacts",
+    "PyPI trusted publishing for python-bitshares; npm provenance attestations for bitshares-js",
+    "All four CBOMs enriched with algorithm pins, backend versions, KAT status, buildInfo",
+    "docs/attack-tree.md with priced attacks; security-target.md non-guarantees mapped",
+    "Bidirectional P2P KEM with transcript signatures, version negotiation, downgrade refusal",
+    "Canonical state hash over full object set; state_anchor with v1_history_root; tooling/state_hash_reference.py",
+    "Governance invariants enforced: validate_pq_governance_change, pq_authority_deadline, PQ witness verification",
+    "Wallet v2: AES-256-GCM, Argon2id, zeroization, independent entropy, gen_kdf_vectors.py",
+    "Client library fidelity: envelope validation, weight BigInt, governance E2E, corpus match, status methods",
+    "Replay soak test: mainnet log obtained, state_hash_reference.py, replay executed, head block verified",
+    "BSIP package aligned to AX-R* gates with deviation notes and fixture paths",
+    "Canary key/signature generated; C++ and JS verification implemented",
+    "Exchange conformance sandbox obtained; mainnet replay executed"
+  ],
+  "timestamp": "2026-12-10T03:30:00Z"
+}

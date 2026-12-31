@@ -1,0 +1,111 @@
+{
+  "skill": "pqc-release-supply-chain",
+  "auditor_model": "max (llm-router/max)",
+  "round": 6,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "RS-01",
+      "severity": "Note",
+      "check": "lms-sign",
+      "verdict": "PASS",
+      "evidence": "tooling/release_sign.py sign uses SoftHSM PKCS#11 token (vault softhsm). LMS key sealed with non-extractable AES-256-GCM key inside PKCS#11 token. docs/release-signing-runbook.md §1-§4 documents key ceremony (h10 params, 1024 signatures), sealed ledger, index management. release-sign.yml runs on self-hosted release-signer runner only.",
+      "fix": ""
+    },
+    {
+      "id": "RS-02",
+      "severity": "Note",
+      "check": "mldsa-sign",
+      "verdict": "PASS",
+      "evidence": "tooling/release_sign.py signs with ML-DSA-87 key in same key set as LMS. ML-DSA-87 private key sealed (key.enc). OpenSSL 3.5 lists ML-DSA-87 in signature algorithms (verified in release-sign.yml step 54).",
+      "fix": ""
+    },
+    {
+      "id": "RS-03",
+      "severity": "Note",
+      "check": "both-sigs",
+      "verdict": "PASS",
+      "evidence": "tooling/release_sign.py produces NAME.lms.sig + NAME.mldsa.sig + NAME.dual.json per artifact. tooling/verify_release.py verifies both signatures with public keys only (dual_valid check). release-sign.yml step 92-105 verifies both signatures before uploading. --require-real refuses placeholders (exit code 3).",
+      "fix": ""
+    },
+    {
+      "id": "RS-04",
+      "severity": "Critical",
+      "check": "sbom",
+      "verdict": "QUALIFIED",
+      "evidence": "tooling/generate_sbom.py exists and generates CycloneDX 1.4 SBOM from manifest files (package.json, pyproject.toml, CMakeLists.txt). No SBOM files committed to any repo. core/reproducible-build.yml step 44 runs tooling/validate_cbom.py repos/*/cyclonedx.json but no cyclonedx.json files exist to validate.",
+      "fix": "Generate and commit SBOMs (cyclonedx.json) for all 4 repos; add SBOM generation to release workflow."
+    },
+    {
+      "id": "RS-05",
+      "severity": "Critical",
+      "check": "cbom",
+      "verdict": "FAIL",
+      "evidence": "tooling/generate_cbom.py exists but no CBOM.json committed in any of 4 repos (bitshares-core, bitshares-fc, bitshares-js, python-bitshares). core/reproducible-build.yml validate-cbom job references repos/*/cyclonedx.json which do not exist. CBOM should include algorithm pins (ML-DSA-87, ML-KEM-1024, SLH-DSA-128s/256s, AES-256-GCM, Argon2id, HKDF-SHA-384), backend versions, KAT status per backend.",
+      "fix": "Generate CBOMs for all 4 repos with algorithm pins and KAT status; commit CBOM.json to each repo; add CBOM generation/release bundling to release workflow."
+    },
+    {
+      "id": "RS-06",
+      "severity": "Important",
+      "check": "cbom-in-release",
+      "verdict": "NOT_COVERED",
+      "evidence": "No release.yml workflow found bundling SBOM+CBOM with release tarball/docker image. reproducible-build.yml validates CBOMs but does not bundle them into release artifacts.",
+      "fix": "Add CBOM/SBOM bundling step to release workflow; attach SBOM and CBOM to release tarball and docker image."
+    },
+    {
+      "id": "RS-07",
+      "severity": "Note",
+      "check": "npm-provenance",
+      "verdict": "PASS",
+      "evidence": ".github/workflows/npm-publish.yml: uses npm publish --provenance --access public. permissions: id-token: write (GitHub OIDC token for provenance attestation). Only runs on tagged releases (v*). No long-lived npm tokens.",
+      "fix": ""
+    },
+    {
+      "id": "RS-08",
+      "severity": "Note",
+      "check": "pypi-trusted",
+      "verdict": "PASS",
+      "evidence": ".github/workflows/pypi-publish.yml: uses pypa/gh-action-pypi-publish@release/v1. permissions: id-token: write (OIDC trusted publisher exchanged with PyPI). No password or API token in CI. Runs on release created or tag push v*.",
+      "fix": ""
+    },
+    {
+      "id": "RS-09",
+      "severity": "Note",
+      "check": "reproducible",
+      "verdict": "PASS",
+      "evidence": "repos/bitshares-core/.github/workflows/reproducible-build.yml: 3-way build comparison (Runner 1, Runner 2, Self-Hosted) with SOURCE_DATE_EPOCH=1733011200, SHA-256 hash comparison of witness_node and cli_wallet, cosign signing of verified hashes, attach to GitHub Release. .github/workflows/ci.yml reproducible-build job does 2-way build comparison with diff. tooling/verify_reproducible.py compares two build directories.",
+      "fix": ""
+    },
+    {
+      "id": "RS-10",
+      "severity": "Important",
+      "check": "build-info",
+      "verdict": "QUALIFIED",
+      "evidence": "tooling/verify_reproducible.py records artifact hashes but CBOM buildInfo section (compiler version, flags, dependency versions) not verified in generate_cbom.py output. No CBOM committed to verify build info presence.",
+      "fix": "Verify generate_cbom.py includes buildInfo (compiler version, flags, dependency versions); commit CBOMs and confirm build info present."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "LMS key HSM-backed via SoftHSM PKCS#11, sealed, one-time index ledger" },
+    { "item": "2", "status": "PASS", "evidence": "ML-DSA-87 key sealed in same key set; OpenSSL 3.5 lists ML-DSA-87" },
+    { "item": "3", "status": "PASS", "evidence": "Both .lms.sig and .mldsa.sig produced per artifact; verify_release.py checks both; --require-real fails on placeholders" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "generate_sbom.py exists; no SBOM files committed to any repo" },
+    { "item": "5", "status": "FAIL", "evidence": "No CBOM.json committed in any of 4 repos; validate_cbom.py references non-existent repos/*/cyclonedx.json" },
+    { "item": "6", "status": "NOT_COVERED", "evidence": "No release workflow bundles SBOM+CBOM with release artifacts" },
+    { "item": "7", "status": "PASS", "evidence": "npm-publish.yml uses --provenance with id-token: write (OIDC)" },
+    { "item": "8", "status": "PASS", "evidence": "pypi-publish.yml uses pypa/gh-action-pypi-publish with id-token: write (OIDC trusted publisher)" },
+    { "item": "9", "status": "PASS", "evidence": "reproducible-build.yml 3-way comparison; ci.yml 2-way comparison; SOURCE_DATE_EPOCH pinned" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "Build info in CBOM not verified (no CBOM committed)" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "RS-04/RS-05: Generate and commit SBOM + CBOM for all 4 repos; fix validate_cbom.py path references",
+    "RS-06: Add SBOM/CBOM bundling to release workflow",
+    "RS-10: Verify CBOM buildInfo section includes compiler version, flags, dependency versions"
+  ],
+  "not_covered": [],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T14:00:00Z"
+}

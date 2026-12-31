@@ -1,62 +1,83 @@
 {
   "skill": "acceptance-criteria-audit",
-  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "auditor_model": "max (llm-router/max)",
   "round": 7,
-  "branch": "master",
-  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "timestamp": "2026-12-25T05:30:00Z",
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
   "findings": [
     {
       "id": "AC-01",
       "severity": "Critical",
       "check": "verifiability",
-      "verdict": "NEEDS-WORK",
-      "evidence": "Gates AX-R0..AX-R23 exist across specs (docs/working/BTS-PQ-1-A3-Repair-Specification.md:558-584 gate catalog). Many gates (e.g., AX-R23 replay, AX-R10 state hash, AX-R9 witness floor) are decidable only against a real mainnet block log or live chain, which is not available offline (FIXME-ses-20261219-224500). The deciding query (replay_mainnet_log.py against a real mainnet log, head-block match) cannot be executed in this environment.",
-      "fix": "Label externally-dependent gates (replay, state-hash-on-mainnet, witness-floor, explorer-render, exchange-conformance) as EXTERNAL-VERIFIED rather than self-certified; require a third-party witness operator to execute and publish results."
+      "verdict": "FAIL",
+      "evidence": "Gate G1 (production readiness) has 8 external conditions that cannot be verified by chain query alone: (1) Core RC mainnet replay — no recorded mainnet block log exists; (2) JS 3.x-PQ 30-day testnet — no testnet deployment, no independent audit; (3) Python 0.8-PQ 30-day testnet — not on PyPI with trusted publishing; (4) 80% witness commitment — no on-chain commitment tracking mechanism; (5) Two explorers rendering PQ txs — no explorer operators integrated; (6) Exchange conformance — no sandbox executed; (7) Rollback rehearsal — no procedure or log; (8) Nightly assurance 7 green days — nightly-pq.yml dudect env-gated off (BTS_RUN_PQ_TIMING_TESTS not run). These are DECORATIVE gates — failure cannot be observed on chain.",
+      "fix": "For each G1 condition, define: (a) chain query or API endpoint that returns pass/fail, (b) independent verifier (not the builder), (c) exact failure trigger (e.g., hard fork activation blocked if condition not met by block N), (d) anti-game mechanism. Without this, Gate G1 cannot function as a gate."
     },
     {
       "id": "AC-02",
-      "severity": "Critical",
+      "severity": "Important",
       "check": "independent-verifier",
-      "verdict": "DECORATIVE",
-      "evidence": "No gate in the catalog names an independent measurer distinct from the build team. Gate G1 conditions (80% witnesses, two explorers, exchange conformance, rollback rehearsal) all require external operator coordination not present in-tree (FIXME-ses-20261219-224503/224504/224505). Self-certification would violate the skill rule that measurer != measured.",
-      "fix": "For each gate, designate an independent verifier (witness operator, explorer operator, exchange, auditor bounty) and the public dashboard/API they query. Gates without a named independent verifier are decorative."
+      "verdict": "FAIL",
+      "evidence": "Multiple gates are self-certified by the build team: AX-R0 (compile matrix — CI passes own build), AX-R2 (KATs — own test suite), AX-R3 (wire format — own serializer), AX-R8 (signature store — own consensus), AX-R18 (formal model — CI runs own run.sh), AX-R19 (threat model — own attack tree), AX-R20 (supply chain — own CI). No independent auditor, challenger bounty, or public dashboard query defined for any gate.",
+      "fix": "Define independent verification for each gate: (a) external auditor rotation, (b) challenger bounty with slashing, (c) public dashboard with reproducible query. For AX-R18, formal model cross-check uses two independent tools (Python BFS + TLC) but both run in same CI — need external TLC runner. For AX-R19, attack tree prices need external red-team validation."
     },
     {
       "id": "AC-03",
       "severity": "Important",
-      "check": "threshold-justification",
-      "verdict": "NEEDS-WORK",
-      "evidence": "Thresholds (90 days, 80% witnesses, 2 explorers, 30-day testnet, 7-nightly-green) are stated in AGENTS.md §10 / spec Section 10 but not re-derived from risk analysis in-tree. AGENTS.md §9 states 'Gates over dates; the hard fork activates on Gate G1 readiness, not calendar dates.' The 90-day window is a readiness target, not a gate threshold — consistent, but the numeric thresholds (80%, 30 days, 7 days) lack derivation.",
-      "fix": "Add threshold derivation (risk-based justification for 80% witness floor, 30-day testnet, 7-nightly green) to Section 10 or a gate-rationale appendix."
+      "check": "failure-consequence",
+      "verdict": "QUALIFIED",
+      "evidence": "Some gates have clear failure semantics: AX-R0 (CI red = merge blocked), AX-R1 (state hash tool must produce deterministic output), AX-R3 (operation tags frozen, format gate zero-byte). But Gate G1 conditions have vague consequences: \"funding stops\" (no funding tap identified), \"winds down\" (no trigger op), \"does not launch\" (no blocked-by rule). Phase gates in AGENTS.md say \"if any G1 item slips, the fork date slips with it\" — but no automated fork-date-slip mechanism exists; it's a governance decision.",
+      "fix": "For each gate, specify: (a) exact block height or timestamp where fork activation is blocked if gate fails, (b) automatic CI/CD gate that prevents merge/release, (c) governance fallback if automation fails. Gate G1 needs a hard fork activation transaction that checks all 8 conditions on-chain (or via oracle) and fails closed."
     },
     {
       "id": "AC-04",
-      "severity": "Critical",
-      "check": "failure-consequence",
-      "verdict": "NEEDS-WORK",
-      "evidence": "Spec Section 10 states 'If any G1 item slips, the fork date slips with it' — but there is no concrete failure mechanism: no blocked launch transaction, no funding tap identified, no automatic halt. 'Fork date slips' is a committee judgment, not an automated consequence (AGENTS.md 'Gates over dates' implies automation but no code enforces it).",
-      "fix": "Specify the automatic failure consequence per gate (e.g., HARDFORK_BTS_PQ_1_TIME not set / pq_serialization_active latch not raised = no activation) and the on-chain rule that blocks launch."
+      "severity": "Important",
+      "check": "threshold-justification",
+      "verdict": "QUALIFIED",
+      "evidence": "Thresholds lack derivation: (a) 7-day nightly streak (why not 14 or 30?) — from AUDIT_PLAN.md; (b) 30-day testnet (why not 60 or 90?) — from AGENTS.md; (c) 80% witness commitment (why not 75% or 90?) — from AGENTS.md; (d) 90% account value migrated for Gate G2 sunset (why not 95% or 85?) — from AGENTS.md. Some inherited from spec without re-derivation.",
+      "fix": "Document derivation for each threshold: (a) 7-day streak — statistical confidence for flaky timing tests; (b) 30-day testnet — covers 2 hard fork cycles + buffer; (c) 80% witnesses — DPOS supermajority with safety margin; (d) 90% value migration — ensures legacy sunset doesn't strand >10% value."
     },
     {
       "id": "AC-05",
       "severity": "Important",
       "check": "anti-game",
-      "verdict": "NEEDS-WORK",
-      "evidence": "No anti-game analysis exists for gates. Witness commitment could be gamed with cooperating keys; testnet 30-day use could be wash activity; explorer render could be friendly instances. No independent bonds, adversarial drill red-team, or full-window reporting is specified.",
-      "fix": "Add anti-game measures per gate: adversarial drill red-team for witness commitment, independent testnet bonds for 30-day use, multiple independent explorer operators."
+      "verdict": "QUALIFIED",
+      "evidence": "Gate gaming risks: (a) Nightly streak — can cherry-pick favorable runs, skip dudect runs; anti-game: streak must include all 5 jobs (pq-kat, dudect, sanitizers, fuzz, citation-check) on consecutive calendar days. (b) Testnet — can run with cooperating keys; anti-game: adversarial red-team drill required. (c) Witness commitment — can be wash commitment; anti-game: independent bonds slashed on equivocation. (d) Exchange conformance — can use friendly exchange; anti-game: conformance suite must be open-source, run by exchange independently. (e) Formal model — TLC cross-check only in CI, not nightly; anti-game: external TLC runner required.",
+      "fix": "Document anti-game for each gate in AGENTS.md or AUDIT_PLAN.md. Require: (a) All nightly jobs mandatory for streak; (b) Adversarial red-team drill before Gate G1; (c) Witness commitments backed by slashed bonds; (d) Exchange conformance test suite published and independently runnable."
+    },
+    {
+      "id": "AC-06",
+      "severity": "Note",
+      "check": "verifiability",
+      "verdict": "PASS",
+      "evidence": "Core phase gates (AX-R0 through AX-R14, AX-R18-R22) are verifiable by chain query or CI log: AX-R0 compile matrix (CI green), AX-R1 state hash tool (deterministic output), AX-R2 KATs (test suite pass), AX-R3 operation tags (frozen in operation-tags.csv), AX-R4 sunset guard (chain_parameters fork time), AX-R7 dual verifier (chain_parameters pq_required), AX-R8 signature store (db_block.cpp check), AX-R9 PQ witness signing (block header witness_signature), AX-R10 state hash (bts-state-hash output), AX-R11 PQ memo (memo_data PQ envelope), AX-R14 governance floor (committee_member_evaluator.cpp check), AX-R18 formal model (run.sh cross-check), AX-R21 wallet v2 (argon2id tiers), AX-R22 hash families (BSIP-151 prefixes)."
+      "fix": ""
     }
+  ],
+  "checklist": [
+    { "item": "1", "status": "QUALIFIED", "evidence": "Gate inventory exists in AUDIT_PLAN.md and AGENTS.md; G1 has 8 external conditions, core phase gates AX-R0-R22 defined" },
+    { "item": "2", "status": "FAIL", "evidence": "G1 conditions lack chain-query pass/fail mechanism; no on-chain commitment tracking for witness %; no explorer API contract" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "Thresholds (7-day, 30-day, 80%, 90%) lack derivation documentation" },
+    { "item": "4", "status": "FAIL", "evidence": "All gates self-certified by build team; no independent auditor rotation, bounty, or public dashboard defined" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "Core gates have CI failure = merge block; G1 has vague \"fork date slips\" with no automated trigger" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "Anti-game partially addressed (all jobs required for streak) but red-team drill, slashed bonds, independent conformance not implemented" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Name an independent verifier for every externally-dependent gate (replay, witness floor, explorers, exchange conformance, rollback).",
-    "Add threshold derivation for 80%/30-day/7-day numbers.",
-    "Specify automatic failure consequences (blocked launch) per gate.",
-    "Add anti-game measures (adversarial drills, independent bonds, full-window reporting)."
+    "AC-01: Define chain-query pass/fail mechanism for all 8 G1 conditions; add on-chain commitment tracking for witness PQ keys",
+    "AC-02: Establish independent verification (external auditor rotation, challenger bounty, public dashboard) for all gates",
+    "AC-03: Specify exact block-height trigger for fork activation block; add automated CI/CD gate for G1",
+    "AC-04: Document threshold derivations in AGENTS.md or spec appendix",
+    "AC-05: Document anti-game mechanisms per gate; require adversarial red-team drill before G1"
   ],
   "not_covered": [
-    "Gates requiring live chain/mainnet data cannot be verified offline (AX-R23 replay, AX-R10 state-hash-on-mainnet, AX-R9 witness floor)."
-  ]
+    "Gate G1 external conditions (8 conditions) — no measurable chain query defined",
+    "Independent verifier mechanism for any gate",
+    "Adversarial red-team drill procedure",
+    "Witness commitment slashing bonds",
+    "Exchange conformance open test suite"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T15:30:00Z"
 }

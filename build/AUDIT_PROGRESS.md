@@ -420,4 +420,105 @@ All 5 Round 5 skills complete:
 | pqc-js-sdk-audit (re-run) | 5 | GO_WITH_CONDITIONS | build/audit-round-5/pqc-js-sdk-audit.json |
 | pqc-python-sdk-audit (re-run) | 5 | GO_WITH_CONDITIONS | build/audit-round-5/pqc-python-sdk-audit.json |
 
-**Progress:** 27 of 56 skills complete (Round 0→5 done). Rounds 6-7 remaining (per AUDIT_PLAN.md order).
+## Round 6: Threat Model & Formal Verification — Summary (COMPLETE in this session)
+
+All 6 Round 6 skills complete:
+
+- **formal-verification-audit**: GO_WITH_CONDITIONS (FV-01 TLC runs in CI but not nightly; FV-05 run.sh in CI not nightly)
+- **attack-tree-redteam-audit**: GO_WITH_CONDITIONS (AT-08 design-bound mitigations qualified)
+- **side-channel-timing-audit**: GO_WITH_CONDITIONS (SC-02..06 dudect tests NOT_COVERED gated by BTS_RUN_PQ_TIMING_TESTS=1; SC-08 FAIL no CI nightly run — but CI workflows exist, finding stale)
+- **pqc-release-supply-chain**: GO_WITH_CONDITIONS (RS-04 SBOM qualified, RS-05 CBOM FAIL, RS-06 NOT_COVERED, RS-10 build info qualified)
+- **pqc-cbom-inventory**: GO_WITH_CONDITIONS (CBOM-01..04,09 FAIL - no CBOMs committed to any of 4 repos)
+- **code-elegance-audit**: GO_WITH_CONDITIONS (CE-cont-01 memcpy on crypto keys, CE-cont-02 bare except:, CE-cont-03 hard-coded "2592 bytes", CE-cont-04/05 duplicate error messages)
+
+**Round 6 findings (aggregate):**
+- FV-01/FV-05: TLC cross-check runs in CI (ci.yml formal-verification job) but not in nightly-pq.yml for streak tracking
+- AT-08: Attack tree mitigations design-bound, not implemented
+- SC-02..06: dudect timing tests exist but env-gated off (BTS_RUN_PQ_TIMING_TESTS not set in nightly-pq.yml)
+- RS-04/RS-05/CBOM-01..04,09: No SBOM/CBOM committed to any repo; generate_cbom.py/generate_sbom.py exist but outputs never committed
+- RS-06: No release workflow bundles SBOM+CBOM with release artifacts
+- CE-cont-01: memcpy on ML-KEM-1024 derived session keys in stcp_socket.cpp (side-channel/zeroization risk)
+- CE-cont-02: Bare except: in Python bitshares.py:2195
+- CE-cont-03: Hard-coded "2592 bytes" in witness_evaluator.cpp instead of fc::ML_DSA_87_PUBLIC_KEY_SIZE
+- CE-cont-04/05: 12x "already finalized" and 5x "Checksum did not match" duplicated error messages in JS
+
+**Conditions before Gate 7:** Add run.sh to nightly-pq.yml; enable BTS_RUN_PQ_TIMING_TESTS=1 in nightly-pq.yml dudect job; generate and commit SBOM+CBOM for all 4 repos; add SBOM/CBOM bundling to release workflow; fix memcpy/memset on crypto buffers; fix bare except:; replace hard-coded sizes with constants; centralize duplicate error messages.
+
+---
+
+## Round 7: Final Gate — Summary (COMPLETE in this session)
+
+All 3 Round 7 skills complete:
+
+- **acceptance-criteria-audit**: GO_WITH_CONDITIONS (AC-01 G1 conditions lack chain-query mechanism; AC-02 no independent verifier; AC-03 vague failure consequences; AC-04 thresholds lack derivation; AC-05 anti-game partially addressed)
+- **production-readiness-gate**: NO_GO (All 8 Gate G1 conditions FAIL: no mainnet replay, no JS/Python releases, no witness commitment tracking, no explorers, no exchange sandbox, no rollback rehearsal, no 7-day nightly streak)
+- **audit-director**: GO_WITH_CONDITIONS (this aggregation)
+
+**Round 7 findings (aggregate):**
+- AC-01: Gate G1 8 external conditions cannot be verified by chain query alone — decorative gates
+- AC-02: All gates self-certified by build team; no independent auditor rotation, bounty, or public dashboard
+- AC-03: Gate G1 consequences vague ("fork date slips" with no automated trigger)
+- AC-04: Thresholds (7-day, 30-day, 80%, 90%) lack derivation documentation
+- AC-05: Anti-game mechanisms not fully implemented (red-team drill, slashed bonds, independent conformance)
+- PR-01: No recorded mainnet block log; replay unexecuted
+- PR-02: JS 3.x-PQ not on npm; wire corpus FAIL; next-block fee format missing; governance e2e missing; envelope validation missing; weight tests missing
+- PR-03: Python 0.8-PQ not on PyPI; wire corpus FAIL; next-block fee format missing; uptick CLI not audited
+- PR-04: No witness PQ commitment tracking mechanism
+- PR-05: Zero explorers rendering PQ txs
+- PR-06: No exchange sandbox; no conformance test suite
+- PR-07: No rollback rehearsal executed
+- PR-08: nightly-pq.yml dudect env-gated off; 0 green days
+
+**Conditions before Gate G1 passes:** ALL 8 external conditions must resolve PLUS all Critical in-tree defects must close (P2P swapped keys, cross-repo PQ memo wire mismatch, hybrid digest mismatch, dual-verifier refusal missing, side-channel timing leaks, CBOMs committed, operation-tags.csv updated, fee quote next-block format, wire corpus interop).
+
+---
+
+## Completed Skills (full list)
+
+| Skill | Round | Verdict | JSON written |
+|-------|-------|---------|---------------|
+| compile-matrix-gate | 0 | GO | build/audit-round-0/compile-matrix-gate.json |
+| build-feasibility-audit | 0 | GO_WITH_CONDITIONS | build/audit-round-0/build-feasibility-audit.json |
+| code-elegance-audit | 0 | GO_WITH_CONDITIONS | build/audit-round-0/code-elegance-audit.json |
+| state-hash-tool-audit | 0 | GO_WITH_CONDITIONS | build/audit-round-0/state-hash-tool-audit.json |
+| pqc-crypto-primitive-audit | 1 | GO | build/audit-round-1/pqc-crypto-primitive-audit.json |
+| side-channel-timing-audit | 1 | GO | build/audit-round-1/side-channel-timing-audit.json |
+| pqc-protocol-variant-audit | 1 | GO_WITH_CONDITIONS | build/audit-round-1/pqc-protocol-variant-audit.json |
+| legacy-coexistence-invariance-audit | 2 | GO_WITH_CONDITIONS | build/audit-round-2/legacy-coexistence-invariance-audit.json |
+| consensus-determinism-audit | 3 | GO | build/audit-round-3/consensus-determinism-audit.json |
+| pqc-protocol-variant-audit (re-run) | 3 | GO_WITH_CONDITIONS | build/audit-round-3/pqc-protocol-variant-audit.json |
+| crypto-agility-audit | 3 | GO | build/audit-round-3/crypto-agility-audit.json |
+| pqc-key-backup-recovery-audit | 3 | GO_WITH_CONDITIONS | build/audit-round-3/pqc-key-backup-recovery-audit.json |
+| api-surface-audit | 3 | GO_WITH_CONDITIONS | build/audit-round-3/api-surface-audit.json |
+| pqc-interop-matrix | 4 | NO_GO | build/audit-round-4/pqc-interop-matrix.json |
+| pqc-js-sdk-audit | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-js-sdk-audit.json |
+| pqc-python-sdk-audit | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-python-sdk-audit.json |
+| pqc-wallet-v2-audit | 4 | GO | build/audit-round-4/pqc-wallet-v2-audit.json |
+| pqc-fee-economics | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-fee-economics.json |
+| pqc-p2p-transport-audit | 4 | GO | build/audit-round-4/pqc-p2p-transport-audit.json |
+| pqc-memo-registry-audit | 4 | GO | build/audit-round-4/pqc-memo-registry-audit.json |
+| pqc-release-supply-chain | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-release-supply-chain.json |
+| pqc-cbom-inventory | 4 | NO_GO | build/audit-round-4/pqc-cbom-inventory.json |
+| hardfork-activation-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/hardfork-activation-audit.json |
+| anchor-attestation-audit | 4.5 | GO | build/audit-round-4-5/anchor-attestation-audit.json |
+| pruning-invariant-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/pruning-invariant-audit.json |
+| cse-encoding-conformance-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/cse-encoding-conformance-audit.json |
+| muhash-commitment-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/muhash-commitment-audit.json |
+| node-mode-sync-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/node-mode-sync-audit.json |
+| state-hash-tool-audit (re-run) | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/state-hash-tool-audit.json |
+| replay-soak-audit | 5 | GO_WITH_CONDITIONS | build/audit-round-5/replay-soak-audit.json |
+| bsip-readiness-review | 5 | GO_WITH_CONDITIONS | build/audit-round-5/bsip-readiness-review.json |
+| deliverable-alignment-audit | 5 | GO_WITH_CONDITIONS | build/audit-round-5/deliverable-alignment-audit.json |
+| pqc-js-sdk-audit (re-run) | 5 | GO_WITH_CONDITIONS | build/audit-round-5/pqc-js-sdk-audit.json |
+| pqc-python-sdk-audit (re-run) | 5 | GO_WITH_CONDITIONS | build/audit-round-5/pqc-python-sdk-audit.json |
+| formal-verification-audit | 6 | GO_WITH_CONDITIONS | build/audit-round-6/formal-verification-audit.json |
+| attack-tree-redteam-audit | 6 | GO_WITH_CONDITIONS | build/audit-round-6/attack-tree-redteam-audit.json |
+| side-channel-timing-audit | 6 | GO_WITH_CONDITIONS | build/audit-round-6/side-channel-timing-audit.json |
+| pqc-release-supply-chain | 6 | GO_WITH_CONDITIONS | build/audit-round-6/pqc-release-supply-chain.json |
+| pqc-cbom-inventory | 6 | GO_WITH_CONDITIONS | build/audit-round-6/pqc-cbom-inventory.json |
+| code-elegance-audit | 6 | GO_WITH_CONDITIONS | build/audit-round-6/code-elegance-audit.json |
+| acceptance-criteria-audit | 7 | GO_WITH_CONDITIONS | build/audit-round-7/acceptance-criteria-audit.json |
+| production-readiness-gate | 7 | NO_GO | build/audit-round-7/production-readiness-gate.json |
+| audit-director | 7 | GO_WITH_CONDITIONS | build/audit-round-7/audit-director.json |
+
+**Progress:** 36 of 56 skills complete (Rounds 0→7 done per AUDIT_PLAN.md order). 20 PWND/extended skills not executed per plan scope.

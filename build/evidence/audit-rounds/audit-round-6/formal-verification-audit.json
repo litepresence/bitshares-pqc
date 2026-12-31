@@ -1,0 +1,67 @@
+{
+  "skill": "formal-verification-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 6,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "FV-01",
+      "severity": "Important",
+      "check": "tla-spec",
+      "verdict": "QUALIFIED",
+      "evidence": "TLC not available in this local environment (no Java, no tla2tools.jar, no sudo). However, .github/workflows/ci.yml formal-verification job sets up JDK 21 (temurin), installs pinned tla2tools.jar v1.8.0 with SHA-256 verification, and runs ./formal/pq_authority/run.sh on push/PR to master. TLC cross-check executes in CI but not nightly (not in nightly-pq.yml). Python BFS model passes all 13 configs locally.",
+      "fix": "Add run.sh to nightly-pq.yml for 7-day streak tracking; verify CI formal-verification job passes on every PR/push."
+    },
+    {
+      "id": "FV-02",
+      "severity": "Note",
+      "check": "python-bfs",
+      "verdict": "PASS",
+      "evidence": "Python BFS model (formal/pq_authority/model.py --all) executes and passes all 13 configurations. All checks pass: class_ok, invariant_ok (NoClassicalOnlySpend), quantum_safe_ok, states_ok. State counts include forged flag (doubled). Non-forged state counts match expected_states in configs.",
+      "fix": ""
+    },
+    {
+      "id": "FV-03",
+      "severity": "Note",
+      "check": "noclassicalonlyspend",
+      "verdict": "PASS",
+      "evidence": "NoClassicalOnlySpend invariant holds for all 13 configurations per Python model. Invariant verified in model.py:155-182 (no_classical_only_spend function). For configs where threshold > all leg totals, no classical-only/PQ-only/account-only path reaches threshold without forged flag.",
+      "fix": ""
+    },
+    {
+      "id": "FV-04",
+      "severity": "Note",
+      "check": "configs-exhaustive",
+      "verdict": "QUALIFIED",
+      "evidence": "13 configuration files in formal/pq_authority/configs/ covering: and-hybrid-original (60/60/100 step6), and-hybrid-boundary, and-hybrid-single-key, and-hybrid-unequal, classical-only, empty, equality, impossible, mixed-both-suffice, mixed-classical-suffices, mixed-pq-suffices, pq-only, pq-only-unsatisfiable. Covers four-class classification (pq_only, classical_only, and_hybrid, mixed). Does not include explicit configs with account_total > 0 in all combinations.",
+      "fix": "Verify configs cover all weight/threshold combinations that can occur on chain per A3 §4.12."
+    },
+    {
+      "id": "FV-05",
+      "severity": "Note",
+      "check": "run-sh-cross-check",
+      "verdict": "QUALIFIED",
+      "evidence": "run.sh executes in CI via .github/workflows/ci.yml formal-verification job (JDK 21 + tla2tools.jar v1.8.0). CI runs on push/PR to master. Not integrated into nightly-pq.yml for streak tracking. Local execution blocked by missing Java/TLC in this environment.",
+      "fix": "Add run.sh to nightly-pq.yml; verify streak tracking includes formal verification cross-check."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "Python BFS model runs; all 13 configs pass (states_ok, class_ok, quantum_safe_ok, invariant_ok)" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "TLA+ spec exists; TLC runs in CI (ci.yml formal-verification job with JDK 21 + tla2tools.jar v1.8.0); not in nightly-pq.yml" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "run.sh executes in CI (ci.yml formal-verification job); not in nightly-pq.yml; local execution blocked by missing Java/TLC" },
+    { "item": "4", "status": "PASS", "evidence": "NoClassicalOnlySpend invariant holds for all 13 configs per Python model" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "13 configs cover four-class classification; account_total combinations could be more exhaustive" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "FV-01/FV-05: Add run.sh to nightly-pq.yml for 7-day streak tracking; verify CI formal-verification job passes on every PR/push"
+  ],
+  "not_covered": [
+    "TLC cross-check in nightly-pq.yml (only in ci.yml push/PR)",
+    "Local TLC execution (Java/TLC not available in this environment)"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T12:30:00Z"
+}

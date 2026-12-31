@@ -1,0 +1,86 @@
+{
+  "skill": "side-channel-timing-audit",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "branch": "main",
+  "tip": "413ef963ec0bc92aaeeefe7e00212414ec2e8b21",
+  "baseline_commit": "413ef963ec0bc92aaeeefe7e00212414ec2e8b21",
+  "findings": [
+    {
+      "id": "SC-01",
+      "severity": "Critical",
+      "check": "ecdh-ct",
+      "verdict": "FAIL",
+      "evidence": "libraries/fc/src/crypto/elliptic_secp256k1.cpp:94",
+      "fix": "Replace secp256k1_ec_pubkey_tweak_mul with fixed-window secp256k1_ecmult_const for constant-time ECDH. The test ecdh_ct_matches_legacy_vectors passes only because it compares against legacy vectors generated with the same variable-time function."
+    },
+    {
+      "id": "SC-02",
+      "severity": "Critical",
+      "check": "ecdh-ct",
+      "verdict": "FAIL",
+      "evidence": "libraries/fc/tests/crypto/ecdh_ct_test.cpp:83-91",
+      "fix": "Implement actual dudect/ctgrind timing test with 10,000+ samples. Current test is a placeholder (BOOST_CHECK(true)). Nightly CI runner not configured."
+    },
+    {
+      "id": "SC-03",
+      "severity": "Critical",
+      "check": "mldsa-sign-ct",
+      "verdict": "FAIL",
+      "evidence": "libraries/fc/tests/crypto/pq_kat_test.cpp:214-270",
+      "fix": "Replace basic 1000-iteration timing comparison with dudect 10^6 traces. Generate evidence artifact build/fixtures/dudect_mldsa_sign.log. Current test uses high_resolution_clock which has insufficient precision for dudect-level analysis."
+    },
+    {
+      "id": "SC-04",
+      "severity": "Critical",
+      "check": "mlkem-encaps-ct",
+      "verdict": "FAIL",
+      "evidence": "libraries/fc/src/crypto/mlkem.cpp:138-171 (openssl_mlkem1024_encaps)",
+      "fix": "Implement dudect 10^6 traces for ML-KEM-1024 encapsulation. Generate evidence artifact build/fixtures/dudect_mlkem_encaps.log. No timing test exists for ML-KEM encaps."
+    },
+    {
+      "id": "SC-05",
+      "severity": "Critical",
+      "check": "hybrid-combiner-ct",
+      "verdict": "FAIL",
+      "evidence": "libraries/fc/src/crypto/hybrid.cpp:31-48 (hybrid_sp800_56c_combine)",
+      "fix": "Implement dudect 10^6 traces for HKDF-SHA-384 context binding. Generate evidence artifact build/fixtures/dudect_hybrid_combiner.log. No timing test exists for hybrid combiner."
+    },
+    {
+      "id": "SC-06",
+      "severity": "Critical",
+      "check": "fuzz-target",
+      "verdict": "FAIL",
+      "evidence": "workspace/repos/bitshares-core (no pq_codec_fuzz.cpp found)",
+      "fix": "Create libFuzzer target pq_codec_fuzz.cpp that feeds arbitrary bytes to every unpack overload (mldsa87_public_key, mldsa87_signature, mlkem_encapsulation_key, hybrid_signature, slhdsa_public_key) and hybrid decoder. Configure nightly 1M iterations under ASan+UBSan with crash/timeout/alloc > 1 MiB = FAIL."
+    },
+    {
+      "id": "SC-07",
+      "severity": "Important",
+      "check": "nightly-run",
+      "verdict": "FAIL",
+      "evidence": ".github/workflows/ (no nightly workflow with dudect/ctgrind)",
+      "fix": "Add nightly GitHub Actions workflow (schedule: '0 2 * * *') that runs dudect/ctgrind on ECDH, ML-DSA sign, ML-KEM encaps, and hybrid combiner. Timing tests must be marked manual and excluded from PR CI."
+    },
+    {
+      "id": "SC-08",
+      "severity": "Important",
+      "check": "fuzz-target",
+      "verdict": "QUALIFIED",
+      "evidence": "tooling/run_sanitizers.sh",
+      "fix": "Sanitizer script exists and supports ASan+UBSan, but no libFuzzer target exists to run under it. Once pq_codec_fuzz.cpp is created, extend run_sanitizers.sh or create a dedicated fuzz runner for nightly 1M iterations."
+    }
+  ],
+  "gate": "NO_GO",
+  "conditions": [
+    "Implement constant-time ECDH using secp256k1_ecmult_const (replaces secp256k1_ec_pubkey_tweak_mul)",
+    "Run dudect 10^6 traces for ML-DSA signing, ML-KEM encapsulation, and hybrid combiner; commit evidence logs to build/fixtures/",
+    "Create libFuzzer target pq_codec_fuzz.cpp for all PQ codec unpack overloads",
+    "Configure nightly CI runner for timing tests (manual, not on PR)",
+    "All Critical findings must be resolved before Gate G1"
+  ],
+  "not_covered": [
+    "SLH-DSA signing/verification timing (not on consensus path per spec)",
+    "Argon2id KDF timing (wallet encryption only, not consensus)",
+    "AES-256-GCM timing (OpenSSL backend, constant-time by design)"
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "skill": "code-elegance-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 6,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "severity": "Critical",
+      "checklist_item": "9",
+      "finding": "memcpy on cryptographic session keys in stcp_socket.cpp:349-354 copies ML-KEM-1024 derived send/recv/confirm keys and session secret via plain memcpy (not zeroized, not constant-time).",
+      "file:line": "repos/bitshares-core/libraries/net/stcp_socket.cpp:349-354",
+      "remediation": "Use std::copy with zeroed destination or fc::secure_vector; zeroize keys after use; consider CRYPTO_memcpy equivalent.",
+      "dependency_available": "fc::secure_vector / OpenSSL CRYPTO_memcpy"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "9",
+      "finding": "memset on crypto nonce buffers in stcp_socket.cpp:142-144 and 227-228; compiler may optimize away memset on dead buffers.",
+      "file:line": "repos/bitshares-core/libraries/net/stcp_socket.cpp:142-144, 227-228",
+      "remediation": "Use OpenSSL OPENSSL_cleanse or explicit_bzero instead of memset for sensitive buffers.",
+      "dependency_available": "OpenSSL OPENSSL_cleanse"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "5",
+      "finding": "Bare except: in Python bitshares.py:2195 catches all exceptions including KeyboardInterrupt and SystemExit, masking bugs.",
+      "file:line": "repos/python-bitshares/bitshares/bitshares.py:2195",
+      "remediation": "Change to except Exception: to avoid catching control-flow exceptions.",
+      "dependency_available": "None (language-level fix)"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "4",
+      "finding": "Hard-coded \"2592 bytes\" string literal in witness_evaluator.cpp error messages instead of fc::ML_DSA_87_PUBLIC_KEY_SIZE constant (carried from Round 0 CE-03).",
+      "file:line": "repos/bitshares-core/libraries/chain/witness_evaluator.cpp:53,96",
+      "remediation": "Replace \"2592 bytes\" with fc::ML_DSA_87_PUBLIC_KEY_SIZE or a named constant.",
+      "dependency_available": "fc::ML_DSA_87_PUBLIC_KEY_SIZE"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "5",
+      "finding": "12x duplicate \"already finalized\" error messages in JS TransactionBuilder.js (carried from Round 0 CE-04).",
+      "file:line": "repos/bitshares-js/lib/chain/src/TransactionBuilder.js:201,268,280,390,398,437,943,970,1013,1039,1068,1176",
+      "remediation": "Centralize to const ALREADY_FINALIZED_MSG = \"already finalized\"; throw new Error(ALREADY_FINALIZED_MSG).",
+      "dependency_available": "None (centralize constant)"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "5",
+      "finding": "5x duplicate \"Checksum did not match\" error messages in JS ecc address/key files (carried from Round 0 CE-05).",
+      "file:line": "repos/bitshares-js/lib/ecc/src/address.js:36; PrivateKey.js:74; PublicKeyVariant.js:409,452; PublicKey.js:137",
+      "remediation": "Centralize to shared constant in ecc module.",
+      "dependency_available": "None (centralize constant)"
+    },
+    {
+      "severity": "Minor",
+      "checklist_item": "7",
+      "finding": "std::string used for WIF private key strings in witness plugin configuration (witness.cpp:138, debug_witness.cpp:70). Acceptable for config-time WIF import but keys are held as std::string momentarily.",
+      "file:line": "repos/bitshares-core/libraries/plugins/witness/witness.cpp:138; libraries/plugins/debug_witness/debug_witness.cpp:70",
+      "remediation": "Convert WIF to fc::ecc::private_key immediately and zeroize the std::string after use.",
+      "dependency_available": "fc::secure_vector / fc::ecc::private_key"
+    },
+    {
+      "severity": "Minor",
+      "checklist_item": "6",
+      "finding": "Hard-coded key/signature size literals (2592, 4627, 1568, 3168, 7856, 29792) appear both as numeric literals in comments/asserts and as fc constants. Some uses have static_assert (pq_authorization.cpp:16-19) but error messages use raw numbers.",
+      "file:line": "repos/bitshares-core/libraries/protocol/pq_key.cpp:143; libraries/wallet/wallet_sign.cpp:290; libraries/chain/chain_parameters.cpp:103",
+      "remediation": "Use fc::ML_DSA_87_PUBLIC_KEY_SIZE / SIGNATURE_SIZE / ML_KEM_1024_* constants everywhere; error messages should reference the constant symbolically.",
+      "dependency_available": "fc::ML_DSA_87_*, fc::ML_KEM_1024_* constants"
+    },
+    {
+      "severity": "Note",
+      "checklist_item": "8",
+      "finding": "No duplicate FC_REFLECT definitions found for the same type across core/protocol/fc. Reflection is generated once per type.",
+      "file:line": "N/A",
+      "remediation": "",
+      "dependency_available": "N/A"
+    },
+    {
+      "severity": "Note",
+      "checklist_item": "10",
+      "finding": "No sleep/timing flakiness found in test code; dudect tests use deterministic sample counts with BTS_RUN_PQ_TIMING_TESTS gate.",
+      "file:line": "N/A",
+      "remediation": "",
+      "dependency_available": "N/A"
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "No manual base58/base64/hex where fc provides it; no custom hash/HMAC/KDF/AES-GCM/secp256k1/PQ primitives where fc module provides it" },
+    { "item": "2", "status": "PASS", "evidence": "No raw loops where std algorithms apply; no manual string split/join where boost::algorithm applies" },
+    { "item": "3", "status": "PASS", "evidence": "OpenSSL EVP wrapped by fc PQ module; @noble/secp256k1 high-level API used; fc::ecc for all secp256k1; fc::raw::pack/unpack for wire serialization" },
+    { "item": "4", "status": "FAIL", "evidence": "Hard-coded \"2592 bytes\" in witness_evaluator.cpp:53,96 instead of fc::ML_DSA_87_PUBLIC_KEY_SIZE" },
+    { "item": "5", "status": "FAIL", "evidence": "12x \"already finalized\" duplicates in JS TransactionBuilder.js; 5x \"Checksum did not match\" duplicates in JS ecc; bare except: in Python bitshares.py:2195" },
+    { "item": "6", "status": "PASS", "evidence": "No template metaprogramming where virtual suffices; no policy-based design for single implementations; fc::static_variant used for consensus types" },
+    { "item": "7", "status": "QUALIFIED", "evidence": "std::string used for WIF at config import time only; memcpy on crypto keys in stcp_socket.cpp; memset on nonce buffers" },
+    { "item": "8", "status": "PASS", "evidence": "Core uses FC_ASSERT/FC_THROW consistently; no assert or raw throw in consensus; no duplicate FC_REFLECT; JS uses exceptions per convention; Python raises custom exceptions" },
+    { "item": "9", "status": "FAIL", "evidence": "memcpy on crypto session keys (stcp_socket.cpp:349-354); memset on nonce buffers (stcp_socket.cpp:142-144,227-228) - side-channel and zeroization concerns" },
+    { "item": "10", "status": "PASS", "evidence": "No magic numbers in tests; no sleep/timing flakiness; each test runs in isolation" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "CE-cont-01: Replace memcpy with secure zeroized copy for session keys in stcp_socket.cpp; replace memset with OPENSSL_cleanse for nonce buffers",
+    "CE-cont-02: Fix bare except: in Python bitshares.py:2195 to except Exception:",
+    "CE-cont-03: Replace hard-coded \"2592 bytes\" with fc::ML_DSA_87_PUBLIC_KEY_SIZE in witness_evaluator.cpp",
+    "CE-cont-04/05: Centralize duplicate error message strings in JS TransactionBuilder.js and ecc module"
+  ],
+  "not_covered": [],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T15:00:00Z"
+}

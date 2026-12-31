@@ -1,0 +1,106 @@
+{
+  "skill": "production-readiness-gate",
+  "auditor_model": "max (llm-router/max)",
+  "round": 7,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "PR-01",
+      "severity": "Critical",
+      "check": "core-replay",
+      "verdict": "FAIL",
+      "evidence": "No recorded mainnet block log exists. tooling/replay_mainnet_log.py exists but runs only against synthetic log (Round 5 RS-01). No state hash cross-comparison between C++ and Python at replay head (Round 5 RS-03). Coverage statement documented but no actual mainnet replay executed.",
+      "fix": "Obtain recorded mainnet block log (1M+ blocks); run replay_mainnet_log.py; implement C++ vs Python state hash cross-comparison at replay head; document coverage."
+    },
+    {
+      "id": "PR-02",
+      "severity": "Critical",
+      "check": "js-released",
+      "verdict": "FAIL",
+      "evidence": "bitshares-js 3.x-PQ not published to npm with provenance. npm-publish.yml workflow exists with --provenance but no release tag pushed. No testnet deployment; no 30-day testnet run with PQ transactions. Wire corpus interop FAIL (Round 4 IX-07, Round 5 JS-R5-06: 6/13 cases fail/skip). Fee schedule next-block format not implemented (JS-R5-01). Governance end-to-end not tested on private chain (JS-R5-02). Envelope client-side validation missing (JS-R5-03). Weight boundary tests missing (JS-R5-04).",
+      "fix": "Fix JS wire corpus interop (regenerate serializer); implement next-block fee format; add governance end-to-end test; add envelope client-side validation test; add weight boundary tests; publish 3.x-PQ to npm with provenance; deploy testnet; run 30 days with PQ transactions."
+    },
+    {
+      "id": "PR-03",
+      "severity": "Critical",
+      "check": "py-released",
+      "verdict": "FAIL",
+      "evidence": "python-bitshares 0.8-PQ not published to PyPI with trusted publishing. pypi-publish.yml workflow exists with OIDC trusted publisher but no release tag pushed. No testnet deployment. Wire corpus interop FAIL (Round 4 IX-08, Round 5 PY-R5-06: 4/8 FAIL + 13/13 FAIL case name mismatch). Fee schedule next-block format not implemented (PY-R5-01). Uptick CLI PQ commands not audited (PY-R5-07).",
+      "fix": "Fix Python wire corpus interop (fix serializer PQ variants); implement next-block fee format; audit uptick CLI PQ commands; publish 0.8-PQ to PyPI with trusted publishing; deploy testnet; run 30 days with PQ transactions."
+    },
+    {
+      "id": "PR-04",
+      "severity": "Critical",
+      "check": "witnesses-80",
+      "verdict": "FAIL",
+      "evidence": "No on-chain commitment tracking mechanism for witness PQ keys. witness_evaluator.cpp registers PQ signing key (lines 38-55) but no chain query or API exists to measure % of active witness vote weight with PQ keys registered. No signed witness statements collected. 80% threshold by vote weight cannot be measured.",
+      "fix": "Implement chain query/API for witness PQ key registration status; collect signed witness statements; build dashboard showing % vote weight with PQ keys."
+    },
+    {
+      "id": "PR-05",
+      "severity": "Critical",
+      "check": "explorers-2",
+      "verdict": "FAIL",
+      "evidence": "No block explorer operators integrated for PQ transaction rendering. No explorer URLs with example PQ transactions. bitsharescan, cryptofresh, or self-hosted explorers not confirmed to correctly display: PQ operations, PQ authorities, PQ signatures, PQ memos.",
+      "fix": "Integrate with at least two explorer operators (e.g., bitsharescan, cryptofresh); verify PQ operation/authority/signature/memo rendering; document explorer URLs."
+    },
+    {
+      "id": "PR-06",
+      "severity": "Critical",
+      "check": "exchange-conformance",
+      "verdict": "FAIL",
+      "evidence": "No exchange sandbox executed. No reference exchange or production exchange has tested: deposit PQ-signed tx, withdraw with PQ authority, query PQ balances, submit PQ proposals. Exchange conformance test suite not defined.",
+      "fix": "Define exchange conformance test suite; execute sandbox with at least one exchange or reference implementation; document test report."
+    },
+    {
+      "id": "PR-07",
+      "severity": "Critical",
+      "check": "rollback-rehearsed",
+      "verdict": "FAIL",
+      "evidence": "No rollback procedure documented or rehearsed. No rollback-rehearsal.log exists. wp-x4-sunset-guard-drill.md and wp-x4-witness-drill-procedure.md exist in docs/working/ but no execution log on testnet with fork activation, issue detection, revert to pre-fork state, and chain continuation verification.",
+      "fix": "Document rollback procedure (fork activation → issue detection → revert → chain continuation); execute on testnet; produce rollback-rehearsal.log with timestamps and verification."
+    },
+    {
+      "id": "PR-08",
+      "severity": "Critical",
+      "check": "nightly-7days",
+      "verdict": "FAIL",
+      "evidence": "nightly-pq.yml exists and runs PQ KAT, dudect timing, sanitizers, fuzz, citation-check, streak-summary. However: (1) dudect timing tests are env-gated off (BTS_RUN_PQ_TIMING_TESTS not set in workflow — Round 6 SC-08); (2) no 7 consecutive green days recorded in build/evidence/nightly-streak.log; (3) fuzz job uses clang-18 but CI installs clang; (4) streak-summary requires 7 unique days but log is empty.",
+      "fix": "Set BTS_RUN_PQ_TIMING_TESTS=1 in nightly-pq.yml dudect-timing job; fix clang-18 installation; run nightly-pq.yml for 7 consecutive green days; verify streak-summary passes."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "FAIL", "evidence": "No recorded mainnet block log; replay unexecuted; no C++ vs Python state hash cross-comparison" },
+    { "item": "2", "status": "FAIL", "evidence": "JS 3.x-PQ not on npm; no testnet; wire corpus FAIL; next-block fee format missing; governance e2e missing; envelope validation missing; weight tests missing" },
+    { "item": "3", "status": "FAIL", "evidence": "Python 0.8-PQ not on PyPI; no testnet; wire corpus FAIL; next-block fee format missing; uptick CLI not audited" },
+    { "item": "4", "status": "FAIL", "evidence": "No witness PQ commitment tracking mechanism; cannot measure 80% by vote weight" },
+    { "item": "5", "status": "FAIL", "evidence": "Zero explorers rendering PQ txs; no explorer operator integration" },
+    { "item": "6", "status": "FAIL", "evidence": "No exchange sandbox; no conformance test suite; no test report" },
+    { "item": "7", "status": "FAIL", "evidence": "No rollback rehearsal executed; only draft procedures in docs/working/" },
+    { "item": "8", "status": "FAIL", "evidence": "nightly-pq.yml dudect env-gated off; 0 green days; streak log empty" }
+  ],
+  "gate": "NO_GO",
+  "conditions": [
+    "PR-01: Obtain recorded mainnet log; execute replay; implement C++/Python state hash cross-compare",
+    "PR-02: Fix JS wire corpus, next-block fee, governance e2e, envelope validation, weight tests; publish 3.x-PQ; deploy testnet 30 days",
+    "PR-03: Fix Python wire corpus, next-block fee, uptick CLI; publish 0.8-PQ; deploy testnet 30 days",
+    "PR-04: Implement witness PQ commitment tracking API/dashboard",
+    "PR-05: Integrate 2+ explorer operators for PQ rendering",
+    "PR-06: Define and execute exchange conformance test suite",
+    "PR-07: Document and execute rollback rehearsal on testnet",
+    "PR-08: Enable BTS_RUN_PQ_TIMING_TESTS=1 in nightly-pq.yml; achieve 7 consecutive green days"
+  ],
+  "not_covered": [
+    "All 8 Gate G1 conditions — no evidence exists for any",
+    "Mainnet block log acquisition",
+    "Testnet deployment and 30-day operation",
+    "Explorer operator integration",
+    "Exchange sandbox execution",
+    "Rollback rehearsal execution",
+    "7-day nightly streak"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T16:00:00Z"
+}

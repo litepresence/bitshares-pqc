@@ -1,0 +1,378 @@
+{
+  "skill": "audit-director",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "round": 7,
+  "skills_run": [
+    "verification-before-completion",
+    "production-readiness-gate",
+    "requesting-code-review"
+  ],
+  "baseline_commit": "2084d0047d6980d58225d324a487e524e1a48d00",
+  "post_commit": "2084d0047d6980d58225d324a487e524e1a48d00",
+  "aggregated_findings": [
+    {
+      "id": "AD-01",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-core-replay",
+      "finding": "Core RC replay-validated: No recorded mainnet block log; replay unexecuted",
+      "file:line": "tooling/replay_mainnet_log.py (placeholder)",
+      "remediation": "Obtain recorded mainnet block log with witness op, memo, authority update, and op > tag 42; execute replay and verify head block match",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-02",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-js-sdk",
+      "finding": "JS 3.x-PQ released + 30 days testnet: 7 critical JS SDK gaps (envelope, weight, fees, governance, status, corpus)",
+      "file:line": "repos/bitshares-js/...",
+      "remediation": "Fix all 7 critical JS SDK gaps; release 3.x-PQ to npm with provenance; run 30 days testnet",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-03",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-python-sdk",
+      "finding": "Python 0.8-PQ released + 30 days testnet: 8 critical Python SDK gaps (serialization, governance, envelope, corpus, authority, status, fees, weight)",
+      "file:line": "repos/python-bitshares/...",
+      "remediation": "Fix all 8 critical Python SDK gaps; release 0.8-PQ to PyPI with trusted publishing; run 30 days testnet",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-04",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-witnesses",
+      "finding": "80% witnesses committed: No commitment tracking mechanism",
+      "file:line": "libraries/chain/... (missing)",
+      "remediation": "Implement witness PQ key commitment tracking; collect 80% signed statements",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-05",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-explorers",
+      "finding": "Two explorers rendering PQ txs: No explorer integration verified",
+      "file:line": "N/A (explorers external)",
+      "remediation": "Coordinate with 2+ explorers to render PQ transactions; verify rendering",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-06",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-exchange",
+      "finding": "Exchange conformance passing: No exchange sandbox (AX-P2) executed",
+      "file:line": "N/A (exchange external)",
+      "remediation": "Obtain exchange conformance sandbox; execute AX-P2 memo exchange testnet validation",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-07",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g1-rollback",
+      "finding": "Rollback rehearsed: No rehearsal procedure or log",
+      "file:line": "docs/evidence/rollback-rehearsal.log (missing)",
+      "remediation": "Conduct rollback rehearsal on testnet; document procedure and results",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-08",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "constant-time-ecdh",
+      "finding": "ECDH uses variable-time secp256k1_ec_pubkey_tweak_mul instead of fixed-window ecmult_const",
+      "file:line": "libraries/fc/src/crypto/elliptic_secp256k1.cpp:94",
+      "remediation": "Replace secp256k1_ec_pubkey_tweak_mul with fixed-window secp256k1_ecmult_const",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-09",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "dual-verifier",
+      "finding": "Both verifier paths call same mldsa87_verify; no AWS-LC/liboqs backend implemented",
+      "file:line": "libraries/fc/src/crypto/pq_verifier.cpp:15-40",
+      "remediation": "Implement AWS-LC backend for ML-DSA-87/ML-KEM-1024; define FC_PQ_REQUIRE_DUAL_VERIFIER flag",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-10",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "pq-memo-fail-closed",
+      "finding": "Wallet uses only classical ECDH+AES path; no PQ memo encryption",
+      "file:line": "libraries/wallet/... (missing PQ path)",
+      "remediation": "Implement PQ memo encryption in wallet with sender local copy",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-11",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "bidir-p2p-kem",
+      "finding": "P2P KEM handshake is one-direction only; no transcript signatures; no version negotiation",
+      "file:line": "libraries/net/stcp_socket.cpp",
+      "remediation": "Implement bidirectional KEM with lexicographic ordering, transcript signatures, version byte",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-12",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "state-hash-anchor",
+      "finding": "Canonical state hash incomplete; no Python reference; wrong anchor type (sha256 vs state_anchor_ext)",
+      "file:line": "libraries/chain/db_block.cpp; libraries/protocol/state_hash.hpp",
+      "remediation": "Implement compute_state_hash over full object set; add state_anchor_ext with v1_history_root; create tooling/state_hash_reference.py",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-13",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "governance-floors",
+      "finding": "validate_pq_governance_change missing; no governance_invariant_tests.cpp; pq_authority_deadline not enforced",
+      "file:line": "libraries/chain/committee_member_evaluator.cpp; tests/tests/... (missing)",
+      "remediation": "Implement validate_pq_governance_change with all 6 floor checks; create governance_invariant_tests.cpp; enforce pq_authority_deadline",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-14",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "ecdsa-canary",
+      "finding": "BSIP-149 placeholder values for CANARY_PUBLIC_KEY/CANARY_SIGNATURE; no C++/JS verification",
+      "file:line": "docs/BSIP-149-ecdsa-canary.md:38-39; libraries/chain/... (missing); repos/bitshares-js/... (missing)",
+      "remediation": "Generate actual canary key/signature; implement C++ and JS canary verification for AX-R17",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-15",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "wallet-v2",
+      "finding": "Legacy AES-CBC persists; no zeroization on lock; no independent entropy path; wallet v2 format missing",
+      "file:line": "libraries/wallet/wallet.cpp",
+      "remediation": "Migrate to AES-256-GCM; add zeroization; implement independent entropy path; create wallet v2 file format with version marker",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-16",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "formal-verification",
+      "finding": "TLC not in CI; no configs/ directory; Python/TLA+ models not parameterized; run.sh doesn't cross-check",
+      "file:line": "formal/pq_authority/...",
+      "remediation": "Install TLC in CI; create configs/ with exhaustive chain configurations; parameterize models; implement cross-check in run.sh",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-17",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "attack-tree",
+      "finding": "docs/attack-tree.md missing; required by spec for all security-target non-guarantees",
+      "file:line": "docs/attack-tree.md (missing)",
+      "remediation": "Create docs/attack-tree.md with priced attack tree per spec",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-18",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "supply-chain",
+      "finding": "LMS/ML-DSA signing not implemented (placeholders); no SBOM generator; no reproducible builds; no PyPI trusted publishing; npm uses long-lived token",
+      "file:line": "tooling/release_sign.py; tooling/generate_sbom.py (missing); .github/workflows/ (missing)",
+      "remediation": "Implement LMS + ML-DSA-87 dual signing; create SBOM generator; add GitHub Actions for reproducible builds; bundle CBOMs; add PyPI trusted publishing; switch npm to provenance attestations",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-19",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "cbom-detail",
+      "finding": "CBOMs contain only 14 high-level entries; missing 11 detailed algorithms per repo with backend versions and KAT status",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Regenerate all four CBOMs with detailed algorithm components, exact backend versions, KAT status per algorithm×backend",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-20",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "timing-tests",
+      "finding": "Only 1000 iterations for dudect; need 10^6 traces for ECDH, ML-DSA signing, ML-KEM encapsulation, hybrid combiner",
+      "file:line": "libraries/fc/tests/crypto/pq_kat_test.cpp",
+      "remediation": "Run dudect 10^6 traces for all 4 consensus paths with evidence artifacts in build/fixtures/",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-21",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "libfuzzer",
+      "finding": "No libFuzzer PQ codec fuzz targets (pq_codec_fuzz.cpp missing)",
+      "file:line": "libraries/fc/tests/CMakeLists.txt (missing)",
+      "remediation": "Create libFuzzer target for PQ codecs with ASan+UBSan nightly run",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-22",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "pq-authority-witness",
+      "finding": "Key_ref not wired to authority; hybrid digest binding missing; byte budget missing; classification missing; witness signing not implemented",
+      "file:line": "libraries/protocol/pq_authorization.hpp; libraries/chain/db_block.cpp; libraries/protocol/block.cpp",
+      "remediation": "Wire key_ref to authority pq_key_auths; implement hybrid digest binding; add byte budget; implement authority classification; implement PQ witness signing/validation",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-23",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "account-migration",
+      "finding": "migrate_address_auths field missing from account_migrate_pq_operation; weight hardcoded to 1",
+      "file:line": "libraries/chain/account_evaluator.cpp",
+      "remediation": "Add migrate_address_auths boolean + address_keys vector; preserve weights in migration",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-24",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "api-surface",
+      "finding": "PQ discovery methods missing (get_required_signatures_pq, get_potential_signatures_pq); weight accumulator uses uint16_t",
+      "file:line": "libraries/app/database_api.cpp; libraries/protocol/include/graphene/protocol/authority.hpp",
+      "remediation": "Add PQ-aware discovery methods; change weight accumulator to uint64_t",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-25",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "crypto-agility",
+      "finding": "HQC (tag 4) and FN-DSA (tag 5) not reserved in variant registry; disabled_pq_schemes not enforced in evaluators",
+      "file:line": "libraries/protocol/include/graphene/protocol/pq_key.hpp; libraries/chain/...",
+      "remediation": "Reserve HQC/FN-DSA tags; enforce disabled_pq_schemes in all evaluators",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-26",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "gate-g2-metric",
+      "finding": "No get_pq_migration_stats API; no 4-class authority classification (classical-only, mixed, pq-only, and-hybrid)",
+      "file:line": "libraries/app/database_api.cpp; libraries/protocol/pq_authorization.hpp",
+      "remediation": "Implement authority classification; add get_pq_migration_stats() reporting four classes separately",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-27",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "operation-tags",
+      "finding": "Tag 80 (recovery_commitment_operation) violates append-only rule (only tags 78, 79 allowed new)",
+      "file:line": "libraries/protocol/include/graphene/protocol/operations.hpp:136",
+      "remediation": "Remove tag 80 operation; was already fixed in this session ✓",
+      "status": "FIXED"
+    },
+    {
+      "id": "AD-28",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "database-version",
+      "finding": "GRAPHENE_CURRENT_DB_VERSION still 20230906, not bumped to 2",
+      "file:line": "libraries/chain/include/graphene/chain/config.hpp:35",
+      "remediation": "Bump GRAPHENE_CURRENT_DB_VERSION to '2'; was already fixed in this session ✓",
+      "status": "FIXED"
+    },
+    {
+      "id": "AD-29",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "pq-base58",
+      "finding": "BTSMLD/BTSKEM prefixes missing from ML-DSA/ML-KEM base58 encodings",
+      "file:line": "libraries/fc/src/crypto/mldsa.cpp; libraries/fc/src/crypto/mlkem.cpp",
+      "remediation": "Implement BTSMLD/BTSKEM prefixes with SHA-384-truncated checksums; was already fixed in this session ✓",
+      "status": "FIXED"
+    },
+    {
+      "id": "AD-30",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "argon2id-backend",
+      "finding": "Argon2id not available in default OpenSSL 3.5 backend (throws at runtime)",
+      "file:line": "libraries/fc/src/crypto/argon2id.cpp",
+      "remediation": "Implement OpenSSL 3.5 Argon2id support or change default backend to aws-lc/liboqs",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-31",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "interop-fixtures",
+      "finding": "Interop fixtures contain placeholders, not actual ACVP KAT golden vectors",
+      "file:line": "build/fixtures/core/...",
+      "remediation": "Export verified ACVP KAT golden vectors to build/fixtures/ for x/interop-matrix CI job",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-32",
+      "severity": "Critical",
+      "source_skill": "verification-before-completion",
+      "checklist_item": "bsip-package",
+      "finding": "BSIPs 137-144 use G1/G2 gates instead of AX-R* identifiers; missing deviation notes and fixture paths",
+      "file:line": "docs/bsip-index.json; docs/BSIP-*.md",
+      "remediation": "Update bsip-index.json and BSIP headers to use AX-R* identifiers; add deviation notes and fixture paths",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-33",
+      "severity": "Important",
+      "source_skill": "production-readiness-gate",
+      "checklist_item": "nightly-assurance",
+      "finding": "No nightly-pq.yml workflow in any repo; nightly assurance not green for 7 days",
+      "file:line": ".github/workflows/ (missing)",
+      "remediation": "Create nightly CI workflow for PQ tests; run 7 consecutive days green",
+      "status": "OPEN"
+    }
+  ],
+  "gate_decision": "NO_GO",
+  "gate_conditions": [
+    "All 30 Critical findings must be FIXED and VERIFIED before Gate G1 can pass",
+    "Complete constant-time ECDH implementation (replace tweak_mul with ecmult_const)",
+    "Implement dual verifier with AWS-LC backend and FC_PQ_REQUIRE_DUAL_VERIFIER flag",
+    "Implement PQ memo encryption in wallet with fail-closed and sender local copy",
+    "Implement bidirectional P2P KEM handshake with transcript signatures and version negotiation",
+    "Complete canonical state hash over full object set with Python reference and correct anchor type",
+    "Implement governance floors (validate_pq_governance_change, invariant tests, deadline enforcement)",
+    "Generate ECDSA canary key/signature; implement C++/JS canary verification",
+    "Migrate wallet to v2 format: AES-256-GCM, zeroization, independent entropy",
+    "Complete formal verification: TLC in CI, configs/, parameterized models, cross-check run.sh",
+    "Create attack-tree.md with priced attack tree",
+    "Implement supply chain: LMS+ML-DSA dual signing, SBOM generator, reproducible builds, PyPI trusted publishing, npm provenance",
+    "Regenerate CBOMs with detailed algorithm inventory, backend versions, KAT status",
+    "Run dudect 10^6 traces for ECDH, ML-DSA signing, ML-KEM encapsulation, hybrid combiner",
+    "Create libFuzzer PQ codec target with ASan+UBSan nightly run",
+    "Wire PQ authority key_ref to authority; implement hybrid digest binding, byte budget, classification, witness signing",
+    "Complete account_migrate_pq with migrate_address_auths and weight preservation",
+    "Add PQ-aware discovery methods; change weight accumulator to uint64_t",
+    "Reserve HQC/FN-DSA tags; enforce disabled_pq_schemes in evaluators",
+    "Implement Gate G2 metric (get_pq_migration_stats with 4-class classification)",
+    "Implement Argon2id in default backend or change default backend",
+    "Export ACVP KAT golden vectors to build/fixtures/",
+    "Update BSIP package to AX-R* identifiers with deviation notes and fixture paths",
+    "Release JS 3.x-PQ and Python 0.8-PQ with 30 days testnet use",
+    "Obtain 80% witness PQ key commitments",
+    "Coordinate 2 explorers rendering PQ transactions",
+    "Execute exchange conformance sandbox (AX-P2)",
+    "Conduct rollback rehearsal and document",
+    "Run nightly CI 7 consecutive days green"
+  ],
+  "next_round": "COMPLETE - Gate G1 NOT PASSABLE",
+  "timestamp": "2026-12-10T03:30:00Z"
+}

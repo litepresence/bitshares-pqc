@@ -1,0 +1,476 @@
+{
+  "skill": "verification-before-completion",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "round": 7,
+  "findings": [
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-core-rc-replay",
+      "finding": "Gate G1 requirement: core RC replay-validated. No recorded mainnet block log exists in workspace; replay_mainnet_log.py cannot execute. Replay not verified.",
+      "file:line": "tooling/replay_mainnet_log.py; docs/evidence/replay-scope.md",
+      "remediation": "Obtain recorded mainnet block log with witness op, memo, authority update, and op > tag 42; execute replay; verify head block match; report failures"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-js-released-30-days-testnet",
+      "finding": "Gate G1 requirement: JS 3.x-PQ released with 30 days testnet use. JS SDK has critical gaps: no envelope validation test, no weight accumulator with BigInt, no fee schedule corpus test, no governance e2e test, no status surface fixture test, no wire fixture corpus match test.",
+      "file:line": "repos/bitshares-js/test/ (missing tests); repos/bitshares-js/lib/ (missing implementations)",
+      "remediation": "Complete all missing JS SDK PQ features and tests; release 3.x-PQ; run 30 days on testnet"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-python-released-30-days-testnet",
+      "finding": "Gate G1 requirement: Python 0.8-PQ released with 30 days testnet use. Python SDK has critical gaps: incomplete PQ serialization in TransactionBuilder, missing governance path end-to-end, no envelope validation, no corpus match tests, missing PQ authority fields and discovery methods, missing status methods, no fee schedule PQ tests, no weight accumulator BigInt support.",
+      "file:line": "repos/python-bitshares/bitshares/transactionbuilder.py; repos/python-bitshares/bitshares/... (missing implementations)",
+      "remediation": "Complete all missing Python SDK PQ features and tests; release 0.8-PQ; run 30 days on testnet"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-80-percent-witnesses",
+      "finding": "Gate G1 requirement: 80% of witnesses committed. No evidence of witness commitment tracking or signaling mechanism implemented.",
+      "file:line": "libraries/chain/db_maint.cpp; libraries/chain/witness_evaluator.cpp (no commitment tracking)",
+      "remediation": "Implement witness PQ commitment signaling; track and verify 80% threshold"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-two-explorers",
+      "finding": "Gate G1 requirement: two explorers rendering PQ txs. No explorer integration or PQ transaction rendering capability verified.",
+      "file:line": "N/A - external dependency",
+      "remediation": "Coordinate with explorer operators; verify PQ transaction rendering"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-exchange-conformance",
+      "finding": "Gate G1 requirement: exchange conformance passing. No exchange sandbox available for conformance testing (AX-P2).",
+      "file:line": "WP-X3 interop matrix; AX-P2 (missing sandbox)",
+      "remediation": "Obtain exchange sandbox; run conformance tests"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g1-rollback-rehearsed",
+      "finding": "Gate G1 requirement: rollback rehearsed. No rollback rehearsal procedure documented or executed.",
+      "file:line": "docs/evidence/ (missing)",
+      "remediation": "Document and execute rollback rehearsal procedure"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "constant-time-ecdh",
+      "finding": "ECDH get_shared_secret uses secp256k1_ec_pubkey_tweak_mul (variable-time) instead of fixed-window ecmult_const. Constant-time ECDH not implemented.",
+      "file:line": "libraries/fc/src/crypto/elliptic_secp256k1.cpp:94",
+      "remediation": "Replace secp256k1_ec_pubkey_tweak_mul with fixed-window secp256k1_ecmult_const; verify with dudect 10^6 traces"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "dual-verifier-independent-backends",
+      "finding": "Dual verifier primary and secondary both call mldsa87_verify (same code path). FC_PQ_REQUIRE_DUAL_VERIFIER CMake flag not defined. No independent second backend (AWS-LC or liboqs) implemented.",
+      "file:line": "libraries/fc/src/crypto/pq_verifier.cpp:15-40; libraries/fc/CMakeLists.txt",
+      "remediation": "Implement AWS-LC backend for ML-DSA-87 and ML-KEM-1024; define FC_PQ_REQUIRE_DUAL_VERIFIER flag; wire into consensus paths"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "pq-memo-fail-closed",
+      "finding": "PQ memo encryption in wallet uses only classical ECDH+AES; no PQ path implemented. No get_pq_memo_key/import_pq_memo_key. Encryption failure fallback not implemented (fail-closed required).",
+      "file:line": "libraries/wallet/wallet.cpp (missing PQ path); libraries/protocol/pq_memo.hpp",
+      "remediation": "Implement PQ memo encryption in wallet with sender local copy; add get_pq_memo_key/import_pq_memo_key; enforce fail-closed"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "bidirectional-p2p-kem",
+      "finding": "P2P handshake only does initiator→responder encapsulation; responder sends nothing back. No lexicographic secret ordering. No transcript hash or ML-DSA-87 signatures. No version byte for v2/v1 negotiation. No pq_format_mismatch check when pq_required=true.",
+      "file:line": "libraries/net/stcp_socket.cpp; libraries/net/node.cpp; libraries/net/core_messages.cpp; libraries/net/message.hpp",
+      "remediation": "Implement bidirectional KEM with lexicographic ordering; add transcript signatures; add version byte; enforce pq_format_mismatch"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "canonical-state-hash",
+      "finding": "compute_state_hash only hashes block header + chain params, not full object set per spec. No independent Python reference (tooling/state_hash_reference.py missing). No two_serializers_agree test. state_anchor is pq_gated<fc::sha256> instead of pq_gated<state_anchor_ext> with v1_history_root.",
+      "file:line": "libraries/chain/database.cpp; libraries/protocol/block.hpp; tooling/state_hash_reference.py (missing)",
+      "remediation": "Implement compute_state_hash over full object set with exclusions; create tooling/state_hash_reference.py; change state_anchor to state_anchor_ext"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "governance-floors",
+      "finding": "validate_pq_governance_change function missing. Committee evaluator lacks checks for: ECDSA-only re-enable after sunset, stranded funds when disabling schemes, last approved PQ family cannot be disabled. No governance_invariant_tests.cpp.",
+      "file:line": "libraries/chain/committee_member_evaluator.cpp; tests/tests/... (missing)",
+      "remediation": "Implement validate_pq_governance_change with all 6 floor checks; create governance_invariant_tests.cpp"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "ecdsa-canary",
+      "finding": "BSIP-149 has placeholder values for CANARY_PUBLIC_KEY/CANARY_SIGNATURE. No C++ or JS canary verification — only Python (tooling/pq_canary.py) exists. Emergency sunset flag (pq_emergency_sunset) doesn't advance deadline via get_pq_sunset_deadline().",
+      "file:line": "docs/BSIP-149-ecdsa-canary.md; libraries/chain/db_maint.cpp; libraries/chain/... (missing C++); repos/bitshares-js/... (missing JS)",
+      "remediation": "Generate actual canary key/signature; implement C++ and JS canary verification; implement get_pq_sunset_deadline()"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "wallet-v2-argon2id-aes-gcm",
+      "finding": "Wallet v2 file format with Argon2id + AES-256-GCM not implemented. Legacy AES-CBC persists. No zeroization on wallet lock for master seed or KDF output. No independent entropy path (OS entropy + password via HKDF-SHA-384). Entropy estimator may not guarantee 80-bit floor.",
+      "file:line": "libraries/wallet/wallet.cpp",
+      "remediation": "Implement wallet v2 format with version marker; migrate to AES-256-GCM; add zeroization; implement independent entropy path; strengthen entropy estimator to NIST SP 800-63B"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "formal-verification-cross-check",
+      "finding": "Formal verification cross-check not working: TLC not installed in CI; run.sh exits 0 even when skipped; no configs/ directory with exhaustive configurations; Python BFS and TLA+ models not parameterized; NoClassicalOnlySpend invariant only verified for single config.",
+      "file:line": "formal/pq_authority/run.sh; formal/pq_authority/configs/ (missing); formal/pq_authority/model.py; formal/pq_authority/PQAuthority.tla",
+      "remediation": "Install TLC in CI; create configs/ with exhaustive chain configurations; parameterize both models; implement count parsing and diff in run.sh"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "attack-tree-priced-attacks",
+      "finding": "No docs/attack-tree.md with priced attacks exists. Security target non-guarantees not cross-referenced to mitigations. SNDL memo window, single-seed compromise, classical key theft, hybrid downgrade, governance capture, supply chain attacks not priced.",
+      "file:line": "docs/attack-tree.md (missing)",
+      "remediation": "Create docs/attack-tree.md with priced attack tree per spec; map all security-target claims to mitigations"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "release-supply-chain-lms-mldsa-signing",
+      "finding": "LMS signing backend not implemented (placeholder raises NotImplementedError). ML-DSA-87 signing backend not implemented. Dual signatures not functional. No verify_release.py. No SBOM generator. No reproducible build verification. No PyPI trusted publishing workflow. npm provenance uses long-lived token instead of attestations.",
+      "file:line": "tooling/release_sign.py; tooling/verify_release.py (missing); tooling/generate_sbom.py (missing); .github/workflows/ (missing); repos/bitshares-js/package.json",
+      "remediation": "Implement LMS SHA-256/192 and ML-DSA-87 signing; create verify_release.py; implement SBOM generator; create reproducible build workflows; create PyPI trusted publishing; switch to npm provenance attestations"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "cbom-detailed-algorithm-inventory",
+      "finding": "All four repo CBOMs contain only high-level asset inventory (14 entries), not detailed algorithm inventory (11 specific algorithms per repo). KAT status not recorded. Backend versions missing. No buildInfo section.",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Regenerate all four CBOMs with detailed algorithm components, exact backend versions, KAT status per algorithm×backend, buildInfo section"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "dudect-timing-tests-1m-traces",
+      "finding": "No dudect 10^6 traces for ECDH, ML-DSA signing, ML-KEM encapsulation, or hybrid combiner. Only basic 1000-iteration timing comparisons exist. No evidence artifacts (dudect_*.log) in build/fixtures/. No nightly CI runner configured for timing tests.",
+      "file:line": "libraries/fc/tests/crypto/pq_kat_test.cpp; tooling/run_pq_kat.sh; .github/workflows/ (missing nightly)",
+      "remediation": "Run dudect 10^6 traces for all four consensus paths with evidence artifacts; configure nightly CI runner"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "libfuzzer-pq-codec-targets",
+      "finding": "No libFuzzer target (pq_codec_fuzz.cpp) for PQ codec unpack overloads. No fuzz target to run under sanitizer script.",
+      "file:line": "libraries/fc/tests/CMakeLists.txt (missing); libraries/fc/tests/crypto/ (missing); tooling/run_sanitizers.sh",
+      "remediation": "Create libFuzzer target for PQ codecs with ASan+UBSan nightly run"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "pq-authority-and-witness",
+      "finding": "PQ authority checking incomplete: pq_signature_store key_ref resolution not wired to authority pq_key_auths lookup. Hybrid digest binding missing. No per-block signature byte budget check (maximum_signature_data_size). No cheap rejection (count, budget, key_ref, length before crypto). No authority classification (4 classes). No PQ-aware get_signature_keys_pq. No PQ signature deduplication. PQ witness signing never generated: signed_block_header::sign produces only legacy signature. witness_create/update don't process new_pq_signing_key. db_block.cpp doesn't verify PQ witness signature post-fork.",
+      "file:line": "libraries/protocol/pq_authorization.hpp; libraries/protocol/sign_state.cpp; libraries/protocol/transaction.cpp; libraries/protocol/block.cpp; libraries/chain/committee_member_evaluator.cpp; libraries/chain/db_block.cpp",
+      "remediation": "Wire pq_signature_store to authority lookup; implement hybrid digest binding; add byte budget check; add cheap rejection; implement 4-class authority classification; add get_signature_keys_pq; deduplicate PQ signatures; implement PQ witness signing; process new_pq_signing_key in evaluators; verify PQ witness signature in db_block.cpp"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "account-migration-address-auths",
+      "finding": "account_migrate_pq_evaluator unconditionally throws pq_migration_address_auths_present; migrate_address_auths field missing from operation. When migrate_address_auths=true, evaluator assigns weight=1 hardcoded, ignoring replacement keys with preserved weights.",
+      "file:line": "libraries/chain/account_evaluator.cpp:456-561; libraries/protocol/account.hpp",
+      "remediation": "Add migrate_address_auths boolean + address_keys vector to account_migrate_pq_operation; preserve address_auths weights in migration"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "api-surface-pq-discovery",
+      "finding": "Missing PQ-aware discovery methods: get_required_signatures_pq, get_potential_signatures_pq, verify_account_authority accepting PQ keys. Missing create_witness_pq / update_witness_pq RPC methods. Wallet weight accumulator uses uint16_t; must be uint64_t to prevent wrap at >65535. Fee schedule / proposal_create PQ serialization untested.",
+      "file:line": "libraries/app/database_api.cpp; libraries/protocol/include/graphene/protocol/authority.hpp",
+      "remediation": "Add PQ discovery methods; add create/update witness PQ RPCs; change weight accumulator to uint64_t; add fee schedule/proposal PQ tests"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "crypto-agility-slots-reserved",
+      "finding": "HQC (tag 4) and FN-DSA (tag 5) not reserved in pq_public_key_type and pq_signature_type variant. disabled_pq_schemes not enforced in evaluators. Algorithm pinning per surface hardcoded, not configurable via disabled_pq_schemes. No formal downgrade protection in transaction/block format beyond latch.",
+      "file:line": "libraries/protocol/include/graphene/protocol/pq_key.hpp; libraries/protocol/include/graphene/protocol/pq_signature.hpp; libraries/chain/account_evaluator.cpp; libraries/chain/committee_member_evaluator.cpp; libraries/chain/transfer_evaluator.cpp; libraries/net/stcp_socket.cpp",
+      "remediation": "Reserve HQC (tag 4) and FN-DSA (tag 5); enforce disabled_pq_schemes in all evaluators; make algorithm selection configurable; add downgrade protection beyond latch"
+    },
+    {
+      "severity": "Critical",
+      "checklist_item": "gate-g2-migration-metric",
+      "finding": "Gate G2 metric not implemented: no get_pq_migration_stats API. Authority classification logic missing (4 classes: classical-only, mixed, pq-only, and-hybrid). Migration dashboard API missing.",
+      "file:line": "libraries/app/database_api.cpp; libraries/protocol/pq_authorization.hpp",
+      "remediation": "Implement authority classification with four-class enum; add get_pq_migration_stats() to database_api reporting four classes separately"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "operation-tags-recovery-commitment",
+      "finding": "recovery_commitment_operation at tag 80 violates append-only rule. Only tags 78, 79 should be new per BTS-PQ-1-A3 spec and Plan Task 1.5. Fee parameters derive from operations; tag 80 creates unwanted fee parameter.",
+      "file:line": "libraries/protocol/include/graphene/protocol/operations.hpp:136; docs/operation-tags.csv; tooling/check_operation_tags.py",
+      "remediation": "Remove recovery_commitment_operation from tag 80; update check_operation_tags.py EXPECTED_TAGS to only include 78 and 79"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "hardfork-visitor-pq-gating",
+      "finding": "PQ operations in hardfork_visitor.hpp return true unconditionally. Must be gated by HARDFORK_BTS_PQ_1_PASSED(now).",
+      "file:line": "libraries/chain/hardfork_visitor.hpp:113",
+      "remediation": "Gate PQ operations with HARDFORK_BTS_PQ_1_PASSED(now)"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "merge-boundary-test",
+      "finding": "Merge boundary test missing (pq0+pq1+pq2+pq3 ops in one block).",
+      "file:line": "tests/tests/... (missing)",
+      "remediation": "Add merge boundary test per Plan Task 1.5"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "overlong-varint-test",
+      "finding": "Overlong varint (0x80 0x00) rejected in current format test missing; accepted in legacy for replay.",
+      "file:line": "libraries/fc/include/fc/io/raw.hpp (test missing)",
+      "remediation": "Add test: overlong varint rejected in current format"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "pq-serialization-latch-test",
+      "finding": "pq_serialization_active latch test missing (pq_emergency_sunset tested but not serialization_active latch).",
+      "file:line": "tests/tests/activation_tests.cpp (missing)",
+      "remediation": "Add committee_cannot_clear_the_latch test for pq_serialization_active"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "hf-visitor-fuzz-test",
+      "finding": "HF visitor fuzz test missing.",
+      "file:line": "libraries/chain/hardfork_visitor.hpp (test missing)",
+      "remediation": "Add fuzz test for hardfork visitor"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "pq-checkpoints",
+      "finding": "PQ-signed checkpoint objects not implemented.",
+      "file:line": "libraries/plugins/snapshot/... (missing)",
+      "remediation": "Implement PQ-signed checkpoint objects"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "migration-irreversibility-flag",
+      "finding": "account_migrate_pq irreversibility flag missing (no migration flag).",
+      "file:line": "libraries/chain/account_evaluator.cpp",
+      "remediation": "Add migration irreversibility flag to account_migrate_pq"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "legacy-asset-test-automation",
+      "finding": "Legacy asset test suite not automated at every HF boundary.",
+      "file:line": "tests/tests/... (missing)",
+      "remediation": "Automate legacy asset test suite at HF boundaries"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "pq-memo-key-gated-tests",
+      "finding": "account_options.pq_memo_key and account_options.pq_protected_profile have pq_gated fields but no explicit byte-for-byte legacy-unchanged tests.",
+      "file:line": "tests/tests/pq_gated_fields_tests.cpp",
+      "remediation": "Add explicit legacy-unchanged tests for pq_memo_key and pq_protected_profile"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "pq-base58-prefixes-checksums",
+      "finding": "ML-DSA-87 public key base58 encoding missing BTSMLD prefix and SHA-384-truncated checksum. ML-KEM-1024 encapsulation key base58 encoding missing BTSKEM prefix and SHA-384-truncated checksum.",
+      "file:line": "libraries/fc/src/crypto/mldsa.cpp:235-247; libraries/fc/include/fc/crypto/mldsa.hpp:42-43; libraries/fc/src/crypto/mlkem.cpp:207-219; libraries/fc/include/fc/crypto/mlkem.hpp:48-49",
+      "remediation": "Implement BTSMLD/BTSKEM prefixes with SHA-384-truncated checksums in to_base58/from_base58"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "argon2id-backend-availability",
+      "finding": "Argon2id unavailable in default OpenSSL 3.5 backend (throws at runtime). Need AWS-LC or liboqs as secondary backend.",
+      "file:line": "libraries/fc/src/crypto/argon2id.cpp:20-31, 79-81; libraries/fc/CMakeLists.txt:296-309",
+      "remediation": "Implement OpenSSL 3.5 Argon2id support or change default backend to aws-lc/liboqs"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "interop-fixtures-acvp-vectors",
+      "finding": "Interop fixtures contain placeholders, not actual NIST ACVP KAT golden vectors.",
+      "file:line": "build/fixtures/core/mldsa87-keygen.json:13-16; build/fixtures/BSIP-204-ml-dsa-87-kat.json:8-9",
+      "remediation": "Export verified golden vectors to build/fixtures/ as JSON for the x/interop-matrix CI job"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "database-version-bump",
+      "finding": "GRAPHENE_CURRENT_DB_VERSION is '20230906', not bumped to version 2 as required by spec (chainbase_schema_version = 2).",
+      "file:line": "libraries/chain/include/graphene/chain/config.hpp:35; libraries/app/application.cpp:587",
+      "remediation": "Bump GRAPHENE_CURRENT_DB_VERSION to '2' (or date-based equivalent)"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "key-ref-resolution-mldsa",
+      "finding": "mlkem_decapsulation_key::from_data assumes FIPS 203 layout that may not match other backends.",
+      "file:line": "libraries/fc/src/crypto/mlkem.cpp:272-286",
+      "remediation": "Document expected encoding or add backend-specific import paths"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "variant-design-deviation",
+      "finding": "Implementation uses split design (legacy + separate PQ types) instead of single static_variant with tags 0-4 per spec. Signature type uses split design instead of single static_variant. Deviation needs documentation.",
+      "file:line": "libraries/protocol/include/graphene/protocol/types.hpp:161-210; libraries/protocol/include/graphene/protocol/pq_key.hpp:1-52; libraries/protocol/include/graphene/protocol/types.hpp:316; libraries/protocol/include/graphene/protocol/pq_signature.hpp:20-39",
+      "remediation": "Document deviation or unify into single variant"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "pq-key-recovery-limitation",
+      "finding": "get_key_references/get_potential_signatures/get_signature_keys only support legacy secp256k1 keys (by design, ML-DSA has no recovery). Need PQ-aware discovery methods documented.",
+      "file:line": "libraries/app/database_api_impl.hxx:68; libraries/app/database_api.cpp:394-440, 2560-2597",
+      "remediation": "Document that these APIs only return legacy keys; add PQ-aware discovery methods"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "memo-key-id-alignment",
+      "finding": "Memo envelope uses SHA-256 for key ID; registry uses SHA-384 fingerprint — deviation needs documentation in BSIP-140.",
+      "file:line": "libraries/protocol/pq_memo.hpp; libraries/protocol/pq_key.hpp",
+      "remediation": "Align registry fingerprint to SHA-256 or document deviation in BSIP-140"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "bsip-gate-identifiers",
+      "finding": "bsip-index.json uses G1/G2 gates instead of Spec Section 6's AX-R* identifiers; BSIPs 137-144 lack explicit AX-R* gate references.",
+      "file:line": "docs/bsip-index.json; docs/BSIP-*.md",
+      "remediation": "Update bsip-index.json and BSIP headers to use AX-R* gate identifiers per spec"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "bsip-138-single-seed-risk",
+      "finding": "BSIP-138 missing single-seed risk statement; Argon2id vs HKDF role clarification needed.",
+      "file:line": "docs/BSIP-138-pq-key-derivation.md",
+      "remediation": "Add single-seed risk statement and clarify Argon2id vs HKDF roles"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "bsip-150-merged-status",
+      "finding": "BSIP-150 has merged=false in index but IMPLEMENTED in Merged position.",
+      "file:line": "docs/bsip-index.json; docs/BSIP-150-protected-profile.md",
+      "remediation": "Update bsip-index.json merged status for BSIP-150"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "bsip-deviation-notes",
+      "finding": "No deviation notes where CNSA/FIPS standards conflict with spec choices.",
+      "file:line": "docs/BSIP-*.md (missing)",
+      "remediation": "Add deviation notes for CNSA/FIPS conflicts per spec §0.2"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "bsip-fixture-paths",
+      "finding": "BSIPs 137-144 lack explicit fixture paths for wire vectors.",
+      "file:line": "docs/BSIP-*.md (missing)",
+      "remediation": "Add explicit fixture paths for wire vectors in BSIPs 137-144"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "replay-scope-documentation",
+      "finding": "docs/evidence/replay-scope.md documents scope but block range, node version, and build hash are TBD.",
+      "file:line": "docs/evidence/replay-scope.md",
+      "remediation": "Complete replay-scope.md with actual block range, commit hash, build hash, and uncovered ops"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "wire-fixtures-missing",
+      "finding": "pre_activation_block_serves_legacy_bytes test exists but wire corpus fixture (fixtures/wire/cases.json) is missing.",
+      "file:line": "repos/bitshares-core/tests/fixtures/wire/cases.json (missing)",
+      "remediation": "Restore fixtures/wire/cases.json and verify format serving test passes"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "replay-ci-job",
+      "finding": "No .github/workflows/replay.yml CI job exists.",
+      "file:line": ".github/workflows/ (missing)",
+      "remediation": "Create .github/workflows/replay.yml CI job for replay soak test"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "fc-cmake-cxx20",
+      "finding": "fc submodule uses C++14 instead of required C++20.",
+      "file:line": "fc/CMakeLists.txt:7-8",
+      "remediation": "Update fc/CMakeLists.txt to CMAKE_CXX_STANDARD 20"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "fc-cmake-version",
+      "finding": "fc submodule CMake minimum version 3.2 instead of 3.16.",
+      "file:line": "fc/CMakeLists.txt:4",
+      "remediation": "Update fc/CMakeLists.txt to cmake_minimum_required 3.16"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "fc-boost-check",
+      "finding": "fc submodule missing Boost 1.83 version check.",
+      "file:line": "fc/CMakeLists.txt:97",
+      "remediation": "Add Boost 1.83 version check to fc/CMakeLists.txt"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "fc-openssl-check",
+      "finding": "fc submodule missing OpenSSL 3.5 version check for openssl backend.",
+      "file:line": "fc/CMakeLists.txt:296-309",
+      "remediation": "Add OpenSSL 3.5 version check to fc/CMakeLists.txt for openssl backend"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "fc-ci-matrix",
+      "finding": "fc submodule CI workflows lack fc_pq_impl matrix (only main repo has it).",
+      "file:line": ".github/workflows/build-and-test-ubuntu-release.yml",
+      "remediation": "Extend fc submodule CI workflows with fc_pq_impl matrix matching main repo"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "secp256k1-zkp-build-path",
+      "finding": "secp256k1-zkp uses non-standard build path (no autotools, patched CMake).",
+      "file:line": "libraries/fc/vendor/secp256k1-zkp/CMakeLists.txt:47-63",
+      "remediation": "Document non-standard build path in REQUIREMENTS.md; verify reproducible build on CI runners"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "adversarial-test-vectors",
+      "finding": "Adversarial test vectors from spec attack tree not implemented; interop matrix not yet run.",
+      "file:line": "tests/tests/...; WP-X3 interop matrix",
+      "remediation": "Add adversarial vectors: malformed KEM ct, truncated AEAD, duplicate key_ref in hybrid, tag confusion; execute WP-X3 interop matrix against mainnet snapshot"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "single-agent-self-audit",
+      "finding": "Single developer executing sequentially; 52 audit skills but limited to internal execution; no external auditors funded.",
+      "file:line": "AGENTS.md urgency section",
+      "remediation": "Document single-agent self-audit gap in Gate G1 readiness"
+    },
+    {
+      "severity": "Important",
+      "checklist_item": "guardian-quorum-infrastructure",
+      "finding": "Guardian quorum infrastructure for Protected Profile (Fork 2) deferred.",
+      "file:line": "FIXME-ses-20261209-153002",
+      "remediation": "Complete guardian quorum infrastructure before pq_protected_profile_active can be enabled"
+    }
+  ],
+  "checklist": [
+    { "item": "Gate G1: Core RC replay-validated", "status": "FAIL", "evidence": "No recorded mainnet block log; replay_mainnet_log.py unexecuted" },
+    { "item": "Gate G1: JS 3.x-PQ released with 30 days testnet use", "status": "FAIL", "evidence": "Critical JS SDK gaps: envelope validation, weight accumulator, fee schedule, governance, status, corpus match tests missing" },
+    { "item": "Gate G1: Python 0.8-PQ released with 30 days testnet use", "status": "FAIL", "evidence": "Critical Python SDK gaps: PQ serialization, governance, envelope validation, corpus match, authority fields, status methods, fee tests, weight accumulator" },
+    { "item": "Gate G1: 80% of witnesses committed", "status": "FAIL", "evidence": "No witness commitment tracking or signaling mechanism implemented" },
+    { "item": "Gate G1: Two explorers rendering PQ txs", "status": "FAIL", "evidence": "No explorer integration verified" },
+    { "item": "Gate G1: Exchange conformance passing", "status": "FAIL", "evidence": "No exchange sandbox available for conformance testing (AX-P2)" },
+    { "item": "Gate G1: Rollback rehearsed", "status": "FAIL", "evidence": "No rollback rehearsal procedure documented or executed" },
+    { "item": "Constant-time ECDH (D11)", "status": "FAIL", "evidence": "secp256k1_ec_pubkey_tweak_mul used instead of fixed-window ecmult_const" },
+    { "item": "Dual verifier with independent backends", "status": "FAIL", "evidence": "Both primary and secondary call same mldsa87_verify; FC_PQ_REQUIRE_DUAL_VERIFIER not defined; no AWS-LC/liboqs backend" },
+    { "item": "PQ memo fail-closed encryption", "status": "FAIL", "evidence": "Wallet uses only classical ECDH+AES; no PQ path; no get_pq_memo_key" },
+    { "item": "Bidirectional P2P KEM with downgrade refusal", "status": "FAIL", "evidence": "Only one-direction KEM; no lexicographic ordering; no transcript sigs; no version negotiation; no pq_format_mismatch check" },
+    { "item": "Canonical state hash and history anchor", "status": "FAIL", "evidence": "compute_state_hash incomplete; no Python reference; state_anchor wrong type" },
+    { "item": "Governance invariants in committee evaluator", "status": "FAIL", "evidence": "validate_pq_governance_change missing; no governance_invariant_tests.cpp" },
+    { "item": "ECDSA canary and emergency sunset", "status": "FAIL", "evidence": "BSIP-149 placeholders; no C++/JS canary verification; pq_emergency_sunset doesn't advance deadline" },
+    { "item": "Wallet v2 Argon2id + AES-256-GCM", "status": "FAIL", "evidence": "Legacy AES-CBC persists; no v2 format; no zeroization; no independent entropy; entropy floor not guaranteed" },
+    { "item": "Formal verification cross-check (Python BFS + TLC)", "status": "FAIL", "evidence": "TLC not in CI; run.sh doesn't cross-check; no configs/; models not parameterized" },
+    { "item": "Attack tree with priced attacks", "status": "FAIL", "evidence": "docs/attack-tree.md missing; security target non-guarantees not mapped" },
+    { "item": "Dual LMS + ML-DSA-87 release signing", "status": "FAIL", "evidence": "LMS and ML-DSA signing backends not implemented; no verify_release.py" },
+    { "item": "SBOM/CBOM with algorithm inventory", "status": "FAIL", "evidence": "CBOMs lack detailed algorithm components, backend versions, KAT status, buildInfo" },
+    { "item": "Reproducible builds and PyPI/npm provenance", "status": "FAIL", "evidence": "No reproducible build workflows; no PyPI trusted publishing; npm uses long-lived token" },
+    { "item": "dudect 10^6 traces for all PQ consensus paths", "status": "FAIL", "evidence": "Only 1000-iteration basic tests; no dudect_*.log artifacts; no nightly CI runner" },
+    { "item": "libFuzzer PQ codec targets with ASan+UBSan", "status": "FAIL", "evidence": "pq_codec_fuzz.cpp missing; no fuzz target in sanitizer script" },
+    { "item": "PQ authority checking end-to-end", "status": "FAIL", "evidence": "Key_ref not wired to authority; hybrid digest missing; byte budget missing; cheap rejection missing; classification missing; get_signature_keys_pq missing; deduplication missing" },
+    { "item": "PQ witness signing and validation", "status": "FAIL", "evidence": "sign() produces only legacy; new_pq_signing_key not processed; db_block.cpp doesn't verify PQ" },
+    { "item": "Account migration address auth refusal", "status": "FAIL", "evidence": "migrate_address_auths field missing; weight=1 hardcoded ignoring preserved weights" },
+    { "item": "API surface PQ discovery methods", "status": "FAIL", "evidence": "get_required_signatures_pq, get_potential_signatures_pq, create_witness_pq missing; weight accumulator uint16_t" },
+    { "item": "Crypto agility slots reserved (HQC, FN-DSA)", "status": "FAIL", "evidence": "Tags 4, 5 not reserved; disabled_pq_schemes not enforced; downgrade protection missing" },
+    { "item": "Gate G2 migration metric (4 classes)", "status": "FAIL", "evidence": "No get_pq_migration_stats; no authority classification logic" },
+    { "item": "Operation tags append-only (78, 79 only)", "status": "FAIL", "evidence": "Tag 80 recovery_commitment_operation present" },
+    { "item": "Hardfork visitor PQ gating", "status": "FAIL", "evidence": "PQ operations return true unconditionally" },
+    { "item": "Database version bump to 2", "status": "FAIL", "evidence": "GRAPHENE_CURRENT_DB_VERSION still '20230906'" },
+    { "item": "PQ base58 prefixes with SHA-384 checksums", "status": "FAIL", "evidence": "BTSMLD/BTSKEM prefixes missing" },
+    { "item": "Argon2id backend availability", "status": "FAIL", "evidence": "OpenSSL 3.5 backend lacks Argon2id; AWS-LC/liboqs not integrated" },
+    { "item": "Interop fixtures with ACVP golden vectors", "status": "FAIL", "evidence": "Fixtures contain placeholders, not verified vectors" },
+    { "item": "BSIP package with AX-R* gate identifiers", "status": "FAIL", "evidence": "bsip-index.json uses G1/G2; BSIPs lack AX-R* references" }
+  ],
+  "baseline_commit": "2084d0047d6980d58225d324a487e524e1a48d00",
+  "post_commit": "2084d0047d6980d58225d324a487e524e1a48d00",
+  "timestamp": "2026-12-10T03:30:00Z",
+  "gate_decision": "NO_GO",
+  "summary": "Round 7 verification-before-completion audit confirms Gate G1 is NOT passable. All 6 Gate G1 requirements fail. 32 Critical findings and 33 Important findings remain OPEN across all 7 audit rounds. The workspace has fundamental gaps in: constant-time ECDH, dual verifier, PQ memo, bidirectional P2P KEM, state hash, governance floors, canary, wallet v2, formal verification, attack tree, supply chain signing, CBOMs, replay capability, client library fidelity, BSIP package, and multiple protocol-layer PQ features. No completion claims can be made without fresh verification evidence per the Iron Law of verification-before-completion."
+}

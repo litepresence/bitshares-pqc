@@ -1,0 +1,352 @@
+{
+  "skill": "audit-director",
+  "auditor_model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "round": 6,
+  "skills_run": [
+    "formal-verification-audit",
+    "attack-tree-redteam-audit",
+    "side-channel-timing-audit",
+    "pqc-release-supply-chain",
+    "pqc-cbom-inventory"
+  ],
+  "baseline_commit": "413ef963ec0bc92aaeeefe7e00212414ec2e8b21",
+  "post_commit": "413ef963ec0bc92aaeeefe7e00212414ec2e8b21",
+  "aggregated_findings": [
+    {
+      "id": "AD-01",
+      "severity": "Critical",
+      "source_skill": "formal-verification-audit",
+      "checklist_item": "run-sh-cross-check",
+      "finding": "No actual cross-check; TLC not installed; run.sh exits 0 even when skipped; not in CI",
+      "file:line": "formal/pq_authority/run.sh (missing cross-check)",
+      "remediation": "Install TLC (tla2tools.jar) in CI; implement count parsing and diff in run.sh",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-02",
+      "severity": "Critical",
+      "source_skill": "formal-verification-audit",
+      "checklist_item": "configs-exhaustive",
+      "finding": "No configs/ directory exists; only one configuration tested",
+      "file:line": "formal/pq_authority/configs/ (missing)",
+      "remediation": "Create configs/ with exhaustive chain configurations; parameterize both models",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-03",
+      "severity": "Critical",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "sndl-memo-window",
+      "finding": "No docs/attack-tree.md with priced attacks exists",
+      "file:line": "docs/attack-tree.md (missing)",
+      "remediation": "Create docs/attack-tree.md with priced attack tree per spec",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-04",
+      "severity": "Critical",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "single-seed-compromise",
+      "finding": "Security target claims independent-entropy option but no implementation",
+      "file:line": "libraries/wallet/... (missing)",
+      "remediation": "Implement independent-entropy brainkey derivation path",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-05",
+      "severity": "Critical",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "security-target-mapping",
+      "finding": "Missing docs/attack-tree.md to cross-reference security-target non-guarantees",
+      "file:line": "docs/attack-tree.md (missing)",
+      "remediation": "Create attack-tree.md mapping all security-target claims to mitigations",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-06",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "lms-signing",
+      "finding": "LMS signing backend not implemented (placeholder only, raises NotImplementedError)",
+      "file:line": "tooling/release_sign.py",
+      "remediation": "Implement LMS SHA-256/192 signing with HSM-backed one-time key state",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-07",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "mldsa-signing",
+      "finding": "ML-DSA-87 signing backend not implemented (placeholder only, raises NotImplementedError)",
+      "file:line": "tooling/release_sign.py",
+      "remediation": "Implement ML-DSA-87 signing for dual release signatures",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-08",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "dual-signatures",
+      "finding": "Dual signatures not functional; no verify_release.py",
+      "file:line": "tooling/release_sign.py; tooling/verify_release.py (missing)",
+      "remediation": "Implement dual LMS + ML-DSA-87 signing and verification script",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-09",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "sbom-generator",
+      "finding": "No SBOM generator or SBOMs in any repo",
+      "file:line": "tooling/generate_sbom.py (missing)",
+      "remediation": "Implement CycloneDX SBOM generator for all 4 repos",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-10",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "reproducible-builds",
+      "finding": "No reproducible build verification; no release workflows; CBOMs not bundled with artifacts",
+      "file:line": ".github/workflows/ (missing); tooling/verify_reproducible.py (missing)",
+      "remediation": "Create GitHub Actions workflows for reproducible builds; bundle CBOMs with artifacts",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-11",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "pypi-publishing",
+      "finding": "No PyPI trusted publishing workflow",
+      "file:line": ".github/workflows/ (missing)",
+      "remediation": "Create PyPI trusted publishing workflow for python-bitshares",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-12",
+      "severity": "Critical",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "npm-provenance",
+      "finding": "npm provenance configured but release uses long-lived token (yarn login)",
+      "file:line": "repos/bitshares-js/package.json; repos/bitshares-js/pushRelease.sh",
+      "remediation": "Switch to npm provenance attestations; remove yarn login from release script",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-13",
+      "severity": "Critical",
+      "source_skill": "pqc-cbom-inventory",
+      "checklist_item": "algorithm-inventory",
+      "finding": "All four repo CBOMs contain only high-level asset inventory (14 entries), not detailed algorithm inventory (11 specific algorithms per repo)",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Regenerate all four CBOMs with detailed algorithm components, exact backend versions, KAT status per algorithm×backend",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-14",
+      "severity": "Critical",
+      "source_skill": "pqc-cbom-inventory",
+      "checklist_item": "kat-status",
+      "finding": "KAT status not recorded in CBOM (though tests pass in code)",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Add KAT status (PASS/FAIL/SKIP) per algorithm×backend to CBOM",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-15",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "ecdh-ct",
+      "finding": "ECDH uses secp256k1_ec_pubkey_tweak_mul (variable-time) instead of fixed-window ecmult_const",
+      "file:line": "libraries/fc/src/crypto/elliptic_secp256k1.cpp:94",
+      "remediation": "Replace secp256k1_ec_pubkey_tweak_mul with fixed-window secp256k1_ecmult_const",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-16",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "mldsa-sign-ct",
+      "finding": "ML-DSA signing has only basic 1000-iteration timing comparison, not dudect 10^6 traces; no dudect_mldsa_sign.log artifact",
+      "file:line": "libraries/fc/tests/crypto/pq_kat_test.cpp",
+      "remediation": "Run dudect 10^6 traces for ML-DSA signing with evidence artifact in build/fixtures/",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-17",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "mlkem-encaps-ct",
+      "finding": "No timing test exists for ML-KEM-1024 encapsulation; no dudect_mlkem_encaps.log artifact",
+      "file:line": "libraries/fc/tests/crypto/ (missing)",
+      "remediation": "Implement dudect 10^6 traces for ML-KEM encapsulation",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-18",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "hybrid-combiner-ct",
+      "finding": "No timing test exists for hybrid combiner (HKDF-SHA-384); no dudect_hybrid_combiner.log artifact",
+      "file:line": "libraries/fc/tests/crypto/ (missing)",
+      "remediation": "Implement dudect 10^6 traces for hybrid combiner",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-19",
+      "severity": "Critical",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "fuzz-target",
+      "finding": "No libFuzzer target (pq_codec_fuzz.cpp) for PQ codec unpack overloads",
+      "file:line": "libraries/fc/tests/CMakeLists.txt (missing)",
+      "remediation": "Create libFuzzer target for PQ codecs with ASan+UBSan nightly run",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-20",
+      "severity": "Important",
+      "source_skill": "formal-verification-audit",
+      "checklist_item": "python-bfs",
+      "finding": "Model uses 10 sigs default vs TLA+'s implicit 3 sigs; hardcoded single config",
+      "file:line": "formal/pq_authority/... (parameterization missing)",
+      "remediation": "Parameterize both models to read from configs directory",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-21",
+      "severity": "Important",
+      "source_skill": "formal-verification-audit",
+      "checklist_item": "tla-spec",
+      "finding": "TLA+ spec hardcodes one config (60,60,100); no parameterization",
+      "file:line": "formal/pq_authority/... (parameterization missing)",
+      "remediation": "Parameterize TLA+ spec to read from configs directory",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-22",
+      "severity": "Important",
+      "source_skill": "formal-verification-audit",
+      "checklist_item": "noclassicalonlyspend",
+      "finding": "Invariant holds for tested config only; not verified across all configs",
+      "file:line": "formal/pq_authority/... (configs missing)",
+      "remediation": "Create exhaustive configs/ and verify invariant across all",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-23",
+      "severity": "Important",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "classical-key-theft",
+      "finding": "Argon2id tiers implemented; protected profile/migration deadline not in this branch",
+      "file:line": "libraries/fc/crypto/argon2id.cpp; libraries/chain/...",
+      "remediation": "Complete protected profile and migration deadline enforcement",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-24",
+      "severity": "Important",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "hybrid-downgrade",
+      "finding": "pq_required gate + fail-closed spec exist; needs pricing in attack tree",
+      "file:line": "libraries/net/stcp_socket.cpp; docs/attack-tree.md (missing)",
+      "remediation": "Price hybrid downgrade attack in attack-tree.md",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-25",
+      "severity": "Important",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "governance-capture",
+      "finding": "Supermajority + floors + canary implemented; needs pricing in attack tree",
+      "file:line": "libraries/chain/committee_member_evaluator.cpp; docs/attack-tree.md (missing)",
+      "remediation": "Price governance capture attack in attack-tree.md",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-26",
+      "severity": "Important",
+      "source_skill": "attack-tree-redteam-audit",
+      "checklist_item": "supply-chain",
+      "finding": "CBOM tool exists; dual signing/reproducible builds unverified",
+      "file:line": "tooling/generate_cbom.py; tooling/release_sign.py",
+      "remediation": "Complete dual signing and reproducible builds; verify in attack tree",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-27",
+      "severity": "Important",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "cbom-enrichment",
+      "finding": "CBOMs exist for all 4 repos but lack algorithm pins, backend versions, KAT status",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Enrich CBOMs with algorithm pins, backend versions, KAT status",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-28",
+      "severity": "Important",
+      "source_skill": "pqc-release-supply-chain",
+      "checklist_item": "build-info",
+      "finding": "CBOMs lack buildInfo section",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Add buildInfo section to all CBOMs",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-29",
+      "severity": "Important",
+      "source_skill": "pqc-cbom-inventory",
+      "checklist_item": "backend-versions",
+      "finding": "Backend versions known but not in CBOM",
+      "file:line": "repos/*/cyclonedx.json",
+      "remediation": "Add exact backend versions to CBOMs",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-30",
+      "severity": "Important",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "nightly-run",
+      "finding": "No nightly CI workflow for timing tests; run_pq_kat.sh doesn't invoke dudect/ctgrind",
+      "file:line": "tooling/run_pq_kat.sh; .github/workflows/ (missing)",
+      "remediation": "Configure nightly CI runner for dudect/ctgrind timing tests",
+      "status": "OPEN"
+    },
+    {
+      "id": "AD-31",
+      "severity": "Important",
+      "source_skill": "side-channel-timing-audit",
+      "checklist_item": "fuzz-sanitizer",
+      "finding": "Sanitizer script exists but no fuzz target to run under it",
+      "file:line": "tooling/run_sanitizers.sh; libraries/fc/tests/ (missing fuzz target)",
+      "remediation": "Create libFuzzer PQ codec target and wire into sanitizer script",
+      "status": "OPEN"
+    }
+  ],
+  "gate_decision": "NO_GO",
+  "gate_conditions": [
+    "Create docs/attack-tree.md with priced attack tree",
+    "Implement independent-entropy brainkey derivation path",
+    "Install TLC (tla2tools.jar) in CI",
+    "Create formal/pq_authority/configs/ with exhaustive chain configurations",
+    "Parameterize Python BFS and TLA+ models to read from configs",
+    "Implement cross-check count comparison in run.sh and wire into CI",
+    "Implement LMS SHA-256/192 signing with HSM-backed one-time key state",
+    "Implement ML-DSA-87 signing for dual release signatures",
+    "Create verify_release.py for dual signature verification",
+    "Implement CycloneDX SBOM generator for all 4 repos",
+    "Create GitHub Actions workflows for reproducible builds",
+    "Bundle CBOMs with release artifacts",
+    "Create PyPI trusted publishing workflow for python-bitshares",
+    "Switch bitshares-js to npm provenance attestations",
+    "Regenerate all four CBOMs with detailed algorithm components, exact backend versions, KAT status",
+    "Replace ECDH secp256k1_ec_pubkey_tweak_mul with fixed-window ecmult_const",
+    "Run dudect 10^6 traces for ECDH, ML-DSA signing, ML-KEM encapsulation, hybrid combiner",
+    "Create libFuzzer PQ codec target with ASan+UBSan nightly run",
+    "Configure nightly CI runner for timing tests",
+    "Enrich CBOMs with algorithm pins, backend versions, KAT status, buildInfo",
+    "Add deviation notes for CNSA/FIPS conflicts in BSIPs"
+  ],
+  "next_round": 7,
+  "timestamp": "2026-12-10T03:15:00Z"
+}
