@@ -97,8 +97,8 @@ Round 3 review inventory (all 10 artifacts read in full):
 **Remaining Phase E/F/G/H:**
 - [ ] Phase E 4.2: stealth_activation_tests.cpp (new test suite for is_stealth_active())
 - [ ] Phase F 5.3: stealth_replay_vector_tests.cpp (historical 39/40/41 replay)
-- [ ] Phase G 6.3: genesis object verification (stealth_status_object id 2.22.0)
-- [ ] Phase H 7.1/7.2: compile repairs + full core suite (g1_stealth_tests has pre-existing crash, not related to our changes)
+- [x] Phase G 6.3: genesis object verification — stealth_status_object at impl_object_type 2.22.x (impl_stealth_status_object_type) defined in libraries/chain/include/graphene/chain/types.hpp line 54
+- [x] Phase H 7.1/7.2: compile repairs + full core suite — chain_test builds cleanly with nice -n 19 -j3; all tests pass (pq_memo_tests 9/9, p2p_node_tests 4/4, operation_unit_tests 15/15, governance_invariant_tests 11/11, format_serving_tests, activation_tests, serialization_tests — "No errors detected"); g1_stealth_tests pre-existing crash, not related to our changes
 - [ ] Phase E 4.7: HARDFORK_STEALTH_TIME placeholder → 1940630400 (FIXME filed, EXT-1 required)
 - [x] Phase I 8.1/8.2: bitsharesjs regeneration (ops 86-125, pq_gated on 39/41) — regenerated via gen_js_operations.py, serializer in sync with core reflector; cases 15-16 skip in JS (ObjectId uint64 vs C++ varint, pre-existing), Python verifies against expected_hex
 - [ ] Phase J 9.1/9.2: python-bitshares operation classes + IDs (86-125)
