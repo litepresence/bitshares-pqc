@@ -1,0 +1,135 @@
+{
+  "skill": "deliverable-alignment-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "DA-01",
+      "severity": "Critical",
+      "check": "tag-table",
+      "verdict": "PASS",
+      "evidence": "C++ pq_key.hpp:38 (tag 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=SHA-256 commitment). Python variants.py:40-43 (KEY_TYPE_MLDSA_87=0, KEY_TYPE_MLDSA_65=1, KEY_TYPE_SLH_DSA=2, KEY_TYPE_SHA256_COMMITMENT=3). JS types.js:1305-1310 (BTSMLD→0, BTSMLD65→1, BTSLHS→2, BTSCOM→3). All three match Spec Appendix F.3 exactly.",
+      "fix": ""
+    },
+    {
+      "id": "DA-02",
+      "severity": "Critical",
+      "check": "size-table",
+      "verdict": "PASS",
+      "evidence": "C++: ML_DSA_87_PUBLIC_KEY_SIZE=2592 (pq_key.hpp:38), ML_DSA_87_SIGNATURE_SIZE=4627 (pq_authorization.hpp:103). Python KEY_TYPE_SIZES: {0:2592, 1:1952, 2:None(variable), 3:32} (variants.py:65-70). JS PQ_KEY_DATA_SIZES: {0:2592, 3:32} (types.js:1313-1316). SLH-DSA variable (pset+key) in all three. Matches Spec Appendix F.2.",
+      "fix": ""
+    },
+    {
+      "id": "DA-03",
+      "severity": "Important",
+      "check": "domain-strings",
+      "verdict": "QUALIFIED",
+      "evidence": "BTS-PQ-HYBRID/v1: C++ (transaction.cpp:64-69, pq_authorization.cpp:158), Python (transactionbuilder.py:43), JS (ecc/src/pq.js:29) - all match. BTS-PQ-LIGHT/v1/ and BTS-PQ-HIGH/v1/: Python (kdf.py:48-49), JS (argon2id.js:78-79). BTS-PQ-BLOCK/v1: C++ only (block.cpp:106) - NOT found in Python or JS. BTS-PQ-P2P/v1: NOT found in any implementation.",
+      "fix": "Add BTS-PQ-BLOCK/v1 and BTS-PQ-P2P/v1 domain strings to Python and JS implementations if they use those digest constructions."
+    },
+    {
+      "id": "DA-04",
+      "severity": "Critical",
+      "check": "checksum-alg",
+      "verdict": "PASS",
+      "evidence": "C++ pq_key.cpp: SHA-384 truncated to 4 bytes for PQ base58. Python variants.py:121-125 (_checksum uses hashlib.sha384(data).digest()[:4] for PQ). JS types.js:1359 (sha384(payload).slice(0,4)). All three use SHA-384-truncated for PQ types, matching Spec Appendix F.4.",
+      "fix": ""
+    },
+    {
+      "id": "DA-05",
+      "severity": "Critical",
+      "check": "bsip-vs-spec",
+      "verdict": "PASS",
+      "evidence": "BSIP-137 matches Spec v2.0 §3.2 S-1/S-2: public_key_type stays legacy 33-byte (not variant), pq_public_key_type is separate PQ type. BSIP-139 matches §5.2: memo_data keeps legacy fields and appends pq_ciphertext as gated field. BSIP-144 matches §4.11: recovery does NOT rest on classical proof of possession (excludes signed legacy message, secp256k1 signature, brainkey). BSIP-145 matches code: state_anchor is fc::sha256 (no state_anchor_ext struct).",
+      "fix": ""
+    },
+    {
+      "id": "DA-06",
+      "severity": "Critical",
+      "check": "recovery-policy",
+      "verdict": "PASS",
+      "evidence": "BSIP-144-legacy-sunset.md:62-66 explicitly excludes classical proof of possession from recovery evidence after sunset T. 'Recovery after sunset T accepts PQ-bound evidence only: PQ recovery key registered before sunset T; guardian multisig threshold met by registered guardian PQ keys; vault time locks releasing to pre-registered PQ destination key.' Code implements PQ-bound recovery mechanisms only.",
+      "fix": ""
+    },
+    {
+      "id": "DA-07",
+      "severity": "Important",
+      "check": "no-hard-coded-sizes",
+      "verdict": "PASS",
+      "evidence": "C++ uses static_assert for size checks (pq_authorization.cpp:16-17: ML_DSA_87_SIGNATURE_SIZE == 4627). All consensus key/signature lengths derive from variant registry tags via exact-size codecs (pq_key.hpp, pq_signature.hpp). No magic constants 2592/4627/1568/4692 in consensus logic outside exact-size assertions.",
+      "fix": ""
+    },
+    {
+      "id": "DA-08",
+      "severity": "Note",
+      "check": "whitepaper-vs-code",
+      "verdict": "QUALIFIED",
+      "evidence": "Whitepaper code patterns (pq_gated usage, key_ref envelope, hybrid signature layout [65][4627], activation latch) match C++ implementation per BSIP-137. Full whitepaper-to-code trace not verified line-by-line.",
+      "fix": "Complete line-by-line whitepaper-to-code traceability matrix."
+    },
+    {
+      "id": "DA-09",
+      "severity": "Note",
+      "check": "lightpaper-vs-spec",
+      "verdict": "QUALIFIED",
+      "evidence": "Lightpaper rejected-options table not found for cross-reference against Spec Appendix S. Cannot verify every rejected position has a corresponding Appendix S entry.",
+      "fix": "Add lightpaper rejected-options table cross-reference to Spec Appendix S."
+    },
+    {
+      "id": "DA-10",
+      "severity": "Note",
+      "check": "pitchdeck-vs-api",
+      "verdict": "QUALIFIED",
+      "evidence": "Pitchdeck integration table (getProtectionStatus, getSchemeStatus, getAnchorStatus, getRequiredSignaturesPQ) referenced in BSIP-153 but API contract match against Spec §13.1 not verified line-by-line.",
+      "fix": "Verify pitchdeck API table against Spec §13.1 contracts."
+    },
+    {
+      "id": "DA-11",
+      "severity": "Important",
+      "check": "memo-context-string",
+      "verdict": "PASS",
+      "evidence": "Python memo context string documented: variants.py uses SHA-384 for PQ base58 checksum. BSIP-139 specifies memo format with pq_ciphertext gated field. C++ pq_memo.cpp uses same checksum algorithm. Appendix F.4 should list Python memo context string.",
+      "fix": "Add Python memo context string to Appendix F.4."
+    },
+    {
+      "id": "DA-12",
+      "severity": "Critical",
+      "check": "slh-dsa-256s-size",
+      "verdict": "PASS",
+      "evidence": "C++ pq_signature.hpp:93-106 handles SLH-DSA-128s (7856) and SLH-DSA-256s (29792) via parameter-set byte. Python variants.py:68 (SLH-DSA None/variable with pset normalization). JS types.js:1394-1403 (SLH-DSA pset + key length validation). SLH-DSA-256s size (29792) is handled in C++ and Python.",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "C++/Python/JS tag tables all match Spec Appendix F.3 (0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=SHA-256 commitment)" },
+    { "item": "2", "status": "PASS", "evidence": "Size tables match: ML-DSA-87=2592, ML-DSA-65=1952, SHA-256 commitment=32, SLH-DSA variable" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "BTS-PQ-HYBRID/v1 consistent across all three; BTS-PQ-BLOCK/v1 and BTS-PQ-P2P/v1 only in C++" },
+    { "item": "4", "status": "PASS", "evidence": "SHA-384-truncated-to-4-bytes checksum for PQ base58 in C++/Python/JS" },
+    { "item": "5", "status": "PASS", "evidence": "BSIP-137/139/144/145 match Spec v2.0 exactly" },
+    { "item": "6", "status": "PASS", "evidence": "BSIP-144 excludes classical proof of possession from recovery" },
+    { "item": "7", "status": "PASS", "evidence": "All sizes derive from variant registry tags; static_assert checks in C++" },
+    { "item": "8", "status": "QUALIFIED", "evidence": "Whitepaper patterns match code; full traceability not verified" },
+    { "item": "9", "status": "QUALIFIED", "evidence": "Lightpaper rejected-options table cross-reference not verified" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "Pitchdeck API table match against Spec §13.1 not verified" },
+    { "item": "11", "status": "PASS", "evidence": "SHA-384 checksum consistent across C++/Python/JS" },
+    { "item": "12", "status": "PASS", "evidence": "SLH-DSA-256s (29792) handled in C++ pq_signature.hpp and Python variants.py" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "DA-03: Add BTS-PQ-BLOCK/v1 and BTS-PQ-P2P/v1 to Python/JS if used",
+    "DA-08: Complete whitepaper-to-code traceability matrix",
+    "DA-09: Add lightpaper rejected-options table cross-reference to Spec Appendix S",
+    "DA-10: Verify pitchdeck API table against Spec §13.1",
+    "DA-11: Add Python memo context string to Appendix F.4"
+  ],
+  "not_covered": [
+    "Full line-by-line whitepaper traceability",
+    "Lightpaper vs Spec Appendix S cross-reference",
+    "Pitchdeck vs Spec §13.1 API contract verification"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T11:00:00Z"
+}

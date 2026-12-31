@@ -1,110 +1,81 @@
 {
   "skill": "pqc-js-sdk-audit",
-  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "auditor_model": "max (llm-router/max)",
   "round": 5,
-  "branch": "master",
-  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "timestamp": "2026-12-25T04:34:55Z",
+  "branch": "post-quantum-bitshares",
+  "tip": "09e2442",
   "findings": [
     {
-      "id": "JS-01",
-      "severity": "Critical",
-      "check": "variant-types",
-      "verdict": "PASS",
-      "evidence": "lib/serializer/src/types.js:1431-1436 (st_operations: tag0=bytes(2592) ML-DSA-87, tag1=bytes(1952) ML-DSA-65, tag2=void SLH-DSA, tag3=bytes(32) SHA-256 commitment); types.js:1317-1346 (tag 1 rejected on decode); lib/ecc/src/PublicKeyVariant.js:16-19 (tag constants 0=ML-DSA-87, 1=ML-DSA-65, 2=SLH-DSA, 3=SHA-256 commitment), lib/ecc/src/PublicKeyVariant.js:173-182 (exact-size enforcement). Wire format is uint8(tag)||exact-size data, no varint length prefix (types.js:1286-1288), matching core's pq_public_key_type.",
-      "fix": "none"
-    },
-    {
-      "id": "JS-02",
-      "severity": "Critical",
-      "check": "variant-types",
-      "verdict": "PASS",
-      "evidence": "lib/serializer/src/types.js:1547-1596 (signature_variant.fromByteBuffer: tag||32-byte key_ref||exact-size sig; tags 0=4627 ML-DSA-87, 1=3309 ML-DSA-65, 2=SLH-DSA pset-gated, 3=4692 Hybrid); types.js:1660-1684 (tag_ref_ok enforces exact lengths, rejects wrong-length); lib/ecc/src/SignatureVariant.js:12-15 (tag constants), lib/ecc/src/SignatureVariant.js:29-58 (expectedSigSize). Envelope wrong-length rejected client-side.",
-      "fix": "none"
-    },
-    {
-      "id": "JS-03",
+      "id": "JS-R5-01",
       "severity": "Important",
-      "check": "tx-builder",
-      "verdict": "PASS",
-      "evidence": "lib/chain/src/TransactionBuilder.js:956-965 (add_pq_signature requires SignatureVariant, rejects if already signed, pushes to this.pq_signatures array).",
-      "fix": "none"
-    },
-    {
-      "id": "JS-04",
-      "severity": "Important",
-      "check": "tx-builder",
-      "verdict": "PASS",
-      "evidence": "lib/chain/src/TransactionBuilder.js:742-767 (getRequiredSignaturesPq calls get_required_signatures RPC, splits results into {classical, pq} by BTSMLD/BTSLHS/BTSCOM/BTSKEM prefix).",
-      "fix": "none"
-    },
-    {
-      "id": "JS-05",
-      "severity": "Important",
-      "check": "governance",
+      "check": "fee-schedule-next-block-format",
       "verdict": "NOT_COVERED",
-      "evidence": "No buildProposalCreate method exists in lib/chain/src/TransactionBuilder.js; only propose() at line 331 (wraps transaction in proposal_create, lines 330-353). test/serializer/governance.test.js:5-52 only round-trips committee_member_update_global_parameters; no PQ operation inside a proposal, no end-to-end build/sign/submit/approve/execute on a private chain.",
-      "fix": "Add a buildProposalCreate PQ proposal path (or document propose() as the PQ proposal path) and add a governance test that serializes a PQ operation inside a proposal_create."
+      "evidence": "TransactionBuilder.get_required_fees (TransactionBuilder.js:541) calls RPC get_required_fees([operations, id]) using current chain head id, not serialization_format_for_block(head_block_num()+1). Per API-04/FE-07 (Round 3), get_required_fees must quote using next-block format so the fee quoted equals the fee charged after activation. No client-side code changes the asset id to a next-block format indicator. Round 4 JS-03 finding (tags 78-85 included in fee_parameters but operation-tags.csv missing 81-85) remains open.",
+      "fix": "Change get_required_fees call to pass serialization_format_for_block(head_block_num()+1) semantics or a next-block format indicator so quoted fees match post-activation charges. Resolve Round 4 JS-03: add tags 81-85 to operation-tags.csv; add fee-schedule tag order test."
     },
     {
-      "id": "JS-06",
+      "id": "JS-R5-02",
+      "severity": "Important",
+      "check": "governance-end-to-end",
+      "verdict": "QUALIFIED",
+      "evidence": "governance.test.js:5-52 serializes committee_member_update_global_parameters with chain_parameters round-trip (serializer-only test). PQ extensions in chain_parameters.extensions.value present (pq_serialization_active, disabled_pq_schemes, pq_emergency_sunset, pq_authority_deadline, pq_protected_profile_active). proposal_create (operation 22) serialized correctly. TransactionBuilder.propose() wraps operations in proposal_create. However: end-to-end build/sign/submit/approve/execute on private chain NOT tested — only serializer tested.",
+      "fix": "Run governance end-to-end on private chain (build/sign/submit/approve/execute with PQ ops) before Gate G1."
+    },
+    {
+      "id": "JS-R5-03",
+      "severity": "Important",
+      "check": "envelope-client-side-validation",
+      "verdict": "QUALIFIED",
+      "evidence": "envelope.test.js:20-37 tests signed_transaction with pq_signatures [[0, key, sig]] round-trip. signature_variant tag_ref_ok validates exact sig sizes per tag (ML-DSA-87=4627, ML-DSA-65=3309 reject, SLH-DSA pset-dependent, Hybrid=4692, absent=0xFF). Wrong-length signature throws in fromByteBuffer. However: client-side validation before broadcast not explicitly tested — envelope.test.js only tests serializer round-trip, not TransactionBuilder pre-broadcast check per skill rule 5.",
+      "fix": "Add test in envelope.test.js or PQTransactionBuilder.test.js verifying add_pq_signature rejects wrong-length signature before broadcast (client-side validation)."
+    },
+    {
+      "id": "JS-R5-04",
+      "severity": "Important",
+      "check": "weight-boundary-tests",
+      "verdict": "QUALIFIED",
+      "evidence": "pq-authority.js:92-125 evaluateAuthority uses BigInt for threshold and weight accumulation. Lines 102, 114: BigInt(entry[1]) || 0n. Lines 138-146 weightToNumber throws if weight > MAX_SAFE_INTEGER (2^53-1). BigInt usage correct throughout. However: no dedicated weight.test.js with threshold=65536 and threshold=2^53+1 cases (skill checklist item 8 unmet).",
+      "fix": "Add weight.test.js covering threshold=65536 and threshold=2^53+1."
+    },
+    {
+      "id": "JS-R5-05",
+      "severity": "Note",
+      "check": "status-get-pq-status",
+      "verdict": "PASS",
+      "evidence": "pq-status.js:145-187 computeProtectionStatus returns {authority_class, is_protected, enabled_schemes, disabled_schemes, anchor_state, fork_time, deadline}. parseAnchorStatus (pq-status.js:189-226) parses block header state_anchor. ChainStore.getPqStatus (ChainStore.js:1773-1844) returns canonical shape {class, activation, latch, deadline, schemes}. status.test.js:141-165 verifies getPqStatus return shape. PQ_SCHEMES registry tags 0-3 match core.",
+      "fix": ""
+    },
+    {
+      "id": "JS-R5-06",
       "severity": "Critical",
-      "check": "fee-schedule",
-      "verdict": "PASS",
-      "evidence": "lib/serializer/src/operations.js:2077-2159 (operation.st_operations order: index 78=unblind_to_pq_account, 79=account_migrate_pq, 80=recovery_commitment); lines 180-182 (fee_parameters order matches: unblind_to_pq_account_operation_fee_parameters, account_migrate_pq_operation_fee_parameters, recovery_commitment_operation_fee_parameters); lines 834-851 (fee param serializers). serializeFeeSchedule emits tags 78, 79 in correct position per operation order.",
-      "fix": "none"
-    },
-    {
-      "id": "JS-07",
-      "severity": "Important",
-      "check": "governance",
-      "verdict": "NOT_COVERED",
-      "evidence": "Governance end-to-end on a private chain requires a live node. The 4 failing tests (ChainStore, TransactionBuilder, call_order_update, issue13) are all 'before all' hook 2s timeouts connecting to wss://eu.nodes.bitshares.ws — network-dependent, not PQ regressions. 248 tests pass; no private chain available in this environment.",
-      "fix": "Run governance end-to-end (build/sign/submit/approve/execute committee parameter change with PQ ops) against a private chain or testnet."
-    },
-    {
-      "id": "JS-08",
-      "severity": "Important",
-      "check": "weight",
-      "verdict": "PASS",
-      "evidence": "lib/chain/src/pq-authority.js:92-125 (evaluateAuthority accumulates weight with BigInt throughout: threshold BigInt(line 102), weight 0n(line 106), BigInt(entry[1]) line 114); weightToNumber at lines 138-146 safely converts only when within MAX_SAFE_INTEGER. No Number wrap at 65535. Test: test/serializer/pq_authority_weight_test.js:71-89 (MAX_SAFE_INTEGER+100 handled in BigInt).",
-      "fix": "none"
-    },
-    {
-      "id": "JS-09",
-      "severity": "Important",
-      "check": "status",
-      "verdict": "PASS",
-      "evidence": "lib/chain/src/ChainStore.js:1773-1808 (getPqStatus returns {class, activation, latch, deadline, schemes} from global_properties.extensions.value: pq_serialization_active, pq_emergency_sunset, disabled_pq_schemes, pq_authority_deadline); lib/chain/pq-status.js:235-246 (pure getPqStatus parser with same shape, unit-testable without a node).",
-      "fix": "none"
-    },
-    {
-      "id": "JS-10",
-      "severity": "Critical",
-      "check": "corpus-match",
-      "verdict": "PASS",
-      "evidence": "test/fixtures/pq_wire_interop.json exists; tooling/check_wire_fixtures.py output: Wire fixture check OK, 13 cases (1-13 defined). serializer pq_wire_interop_test.js, pq_variant_test.js, envelope.test.js, fee-schedule.test.js all in the 248 passing.",
-      "fix": "none"
-    },
-    {
-      "id": "JS-11",
-      "severity": "Important",
-      "check": "cross-language",
+      "check": "wire-corpus-interop",
       "verdict": "FAIL",
-      "evidence": "lib/ecc/src/pq_canary.js:82-84 computes messageHash = sha256(CANARY_MESSAGE) then nobleSign(messageHash, privateKeyBytes, {prehash: false}). @noble/secp256k1 v3.2.0 with prehash:false re-hashes its input, so JS signs sha256(sha256(message)) = double-hash. C++/Python implement single-hash RFC 6979 (sha256(message) once). Ground truth (node check): single-hash = 3c7f8b21... != published 75dd91b7...; double-hash = 75dd91b7... == published. So the published canary vector matches JS double-hash; C++/Python would return signature_mismatch (false 'secp256k1 broken' signal). pq_canary.test.js:14-21 asserts ok:true (JS self-consistent) but its comment (line 6) claims all three implementations return true — false for C++/Python. This is the Round 4 prehash bug, still present.",
-      "fix": "Align hash discipline across C++/JS/Python: either nobleSign(messageHash, priv, {prehash: true}) (treat as prehashed) or nobleSign(CANARY_MESSAGE, priv, {prehash: false}) (let noble hash once), and regenerate CANARY_SIGNATURE_HEX so all three implementations agree."
+      "evidence": "wire_corpus_interop.test.js: all 13 cases tested. Results: cases 1-6 (legacy) skipped 'JS serializer not yet implemented'. Cases 7-8 (PQ key/sig) pass. Case 9 (account_migrate_pq) FAIL: hex mismatch. Case 10 (unblind_to_pq_account) FAIL: hex mismatch. Cases 11-13 FAIL. JS serializer does not reproduce core's wire corpus byte-for-byte — operations.js auto-generated but missing case implementations per core's js_operation_serializer.",
+      "fix": "Regenerate bitshares-js serializer via core's programs/js_operation_serializer after core protocol changes. Ensure all 13 wire corpus case types have JS serializer implementations. Run wire_corpus_interop.test.js to verify all pass (not skip)."
     }
+  ],
+  "checklist": [
+    { "item": "1", "status": "NOT_COVERED", "evidence": "get_required_fees uses current format, not next-block format (API-04/FE-07)" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "governance serializer round-trip tested; end-to-end on private chain not tested" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "envelope serializer round-trip tested; no client-side pre-broadcast validation test" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "BigInt used correctly in pq-authority.js; no weight.test.js with 65536/2^53+1 cases" },
+    { "item": "5", "status": "PASS", "evidence": "pq-status.js getPqStatus returns canonical shape; status.test.js verifies" },
+    { "item": "6", "status": "FAIL", "evidence": "wire_corpus_interop.test.js: 6/13 cases fail or skip; JS serializer not reproducing corpus" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Fix the canary prehash bug (JS-11): align JS hash discipline with C++/Python single-hash RFC 6979 in lib/ecc/src/pq_canary.js:82-84 and regenerate CANARY_SIGNATURE_HEX so C++/JS/Python canary verification agrees before relying on the canary to justify pq_emergency_sunset.",
-    "Add the PQ proposal path (JS-05/JS-07): buildProposalCreate or documented propose() path with a PQ operation inside proposal_create, plus an end-to-end governance test on a private chain/testnet."
+    "JS-R5-01: Fix get_required_fees to use next-block format; add tags 81-85 to operation-tags.csv",
+    "JS-R5-02: Run governance end-to-end on private chain",
+    "JS-R5-03: Add client-side envelope validation test for wrong-length PQ signature",
+    "JS-R5-04: Add weight.test.js covering 65536 and 2^53+1 thresholds",
+    "JS-R5-06: Regenerate JS serializer from core js_operation_serializer; fix all wire corpus cases"
   ],
   "not_covered": [
-    "End-to-end governance path on a private chain (committee build/sign/submit/approve/execute with a PQ op inside a proposal_create) — requires a live node not available in this environment; the 4 test failures are all network timeouts to wss://eu.nodes.bitshares.ws.",
-    "buildProposalCreate method — not present in TransactionBuilder.js; only propose() exists (line 331).",
-    "FC crypto primitives, core protocol, and Python SDK are out of scope for this skill (see SKILL.md rules)."
-  ]
+    "Next-block fee quote format (JS-R5-01)",
+    "Governance end-to-end on private chain",
+    "Cross-repo wire corpus golden vectors: JS generator missing (IX-02)"
+  ],
+  "baseline_commit": "09e2442",
+  "post_commit": "09e2442",
+  "timestamp": "2026-12-31T11:15:00Z"
 }

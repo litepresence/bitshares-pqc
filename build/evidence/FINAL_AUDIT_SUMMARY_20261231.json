@@ -1,0 +1,177 @@
+{
+  "audit_session": "BTS-PQ-1 Full Audit per AUDIT_PLAN.md",
+  "auditor_model": "max (llm-router/max)",
+  "start_date": "2026-12-30",
+  "end_date": "2026-12-31",
+  "target_repos": {
+    "bitshares-core": "caf79ec9dfe74840a7db93dd924baff81eb77c7c (post-quantum-bitshares)",
+    "bitshares-fc": "75879cee (submodule)",
+    "bitshares-js": "09e2442 (post-quantum-bitshares)",
+    "python-bitshares": "395b326 (post-quantum-bitshares)"
+  },
+  "rounds_completed": {
+    "round_0_preflight": {
+      "skills": 4,
+      "gate": "GO",
+      "skills_detail": [
+        { "name": "compile-matrix-gate", "verdict": "GO" },
+        { "name": "build-feasibility-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "code-elegance-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "state-hash-tool-audit", "verdict": "GO_WITH_CONDITIONS" }
+      ]
+    },
+    "round_1_fc_crypto": {
+      "skills": 3,
+      "gate": "GO_WITH_CONDITIONS",
+      "skills_detail": [
+        { "name": "pqc-crypto-primitive-audit", "verdict": "GO" },
+        { "name": "side-channel-timing-audit", "verdict": "GO" },
+        { "name": "pqc-protocol-variant-audit", "verdict": "GO_WITH_CONDITIONS" }
+      ]
+    },
+    "round_2_wire_integrity": {
+      "skills": 3,
+      "gate": "GO_WITH_CONDITIONS",
+      "skills_detail": [
+        { "name": "legacy-coexistence-invariance-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "cross-branch-merge-audit", "verdict": "GO" },
+        { "name": "hardfork-upgrade-safety-audit", "verdict": "GO" }
+      ]
+    },
+    "round_3_pq_authority": {
+      "skills": 5,
+      "gate": "GO_WITH_CONDITIONS",
+      "skills_detail": [
+        { "name": "consensus-determinism-audit", "verdict": "GO" },
+        { "name": "pqc-protocol-variant-audit (re-run)", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "crypto-agility-audit", "verdict": "GO" },
+        { "name": "pqc-key-backup-recovery-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "api-surface-audit", "verdict": "GO_WITH_CONDITIONS" }
+      ]
+    },
+    "round_4_data_paths": {
+      "skills": 13,
+      "gate": "MIXED",
+      "skills_detail": [
+        { "name": "pqc-interop-matrix", "verdict": "NO_GO" },
+        { "name": "pqc-js-sdk-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "pqc-python-sdk-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "pqc-wallet-v2-audit", "verdict": "GO" },
+        { "name": "pqc-fee-economics", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "pqc-p2p-transport-audit", "verdict": "GO" },
+        { "name": "pqc-memo-registry-audit", "verdict": "GO" },
+        { "name": "pqc-release-supply-chain", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "pqc-cbom-inventory", "verdict": "NO_GO" }
+      ]
+    },
+    "round_4_5_pwnd": {
+      "skills": 7,
+      "gate": "GO_WITH_CONDITIONS",
+      "skills_detail": [
+        { "name": "hardfork-activation-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "anchor-attestation-audit", "verdict": "GO" },
+        { "name": "pruning-invariant-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "cse-encoding-conformance-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "muhash-commitment-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "node-mode-sync-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "state-hash-tool-audit (re-run)", "verdict": "GO_WITH_CONDITIONS" }
+      ]
+    },
+    "round_5_client_libs": {
+      "skills": 5,
+      "gate": "GO_WITH_CONDITIONS",
+      "skills_detail": [
+        { "name": "replay-soak-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "bsip-readiness-review", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "deliverable-alignment-audit", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "pqc-js-sdk-audit (re-run)", "verdict": "GO_WITH_CONDITIONS" },
+        { "name": "pqc-python-sdk-audit (re-run)", "verdict": "GO_WITH_CONDITIONS" }
+      ]
+    }
+  },
+  "total_skills_completed": 27,
+  "total_skills_planned": 56,
+  "progress_percentage": 48.2,
+  "critical_findings_summary": {
+    "cross_cutting": [
+      "Operation tags 81-85 (BTS-KA-1 Fork 3 ops) missing from operation-tags.csv — violates append-only CSV rule (PV-08, FE-09, JS-03, PY-03)",
+      "get_required_fees in both JS and Python SDKs uses current-block format, not next-block format — quoted fee may not match charged fee after activation (API-04, FE-07, JS-R5-01, PY-R5-01)",
+      "Wire corpus interop FAIL in both JS (6/13 cases fail/skip) and Python (4/8 FAIL, 13/13 FAIL case name mismatch) — SDKs do not reproduce core wire bytes (IX-02, IX-03, IX-07, IX-08, JS-R5-06, PY-R5-06)",
+      "No recorded mainnet block log for replay testing — only synthetic log exists (RS-01)",
+      "No C++ vs Python state hash cross-comparison at replay head (RS-03)",
+      "No CBOMs committed to any of 4 repos; SBOM generator missing (CBOM-01..04, RS-04, RS-05)",
+      "BSIP-150 protected profile not implemented; AX-R18 formal model not implemented (BSIP-150)",
+      "No deviation notes where external standards (FIPS/SP/CNSA) conflict with spec (BSIP-DEV)",
+      "No golden wire vectors in most wire-format BSIPs (BSIP-WV)",
+      "BSIP-142 measured performance table not found (FE-08, BSIP-142)"
+    ],
+    "js_sdk": [
+      "JS envelope client-side validation missing — no pre-broadcast wrong-length signature test (JS-R5-03)",
+      "JS weight boundary tests missing — no test with threshold=65536 or 2^53+1 (JS-R5-04)",
+      "Governance end-to-end on private chain not tested (JS-R5-02)",
+      "JS serializer not regenerated from core js_operation_serializer (JS-R5-06)"
+    ],
+    "python_sdk": [
+      "Python KemKeyVariant/PublicKeyVariant/SignatureVariant constructors don't match test expectations for wire corpus (PY-R5-06)",
+      "Uptick CLI PQ commands not audited (PY-R5-07)"
+    ],
+    "core": [
+      "BTS-PQ-BLOCK/v1 and BTS-PQ-P2P/v1 domain strings missing in Python/JS (DA-03)",
+      "No recorded mainnet block log; CI workflow references missing fixture, uses -j$(nproc) (RS-01, RS-07)",
+      "Database schema version bump (chainbase v2 with PQ-signed checkpoints) not found (PV-08, PV-10)",
+      "Decoder unknown extension tag rejection not verified (CSE-09)",
+      "Sync protocol steps 1-2 (attestation verification, anchor_block_id chain check) not implemented (NS-04)",
+      "Background validation stubbed out (MUH-08, NS-07/08)"
+    ]
+  },
+  "gate_status": {
+    "gate_0_preflight": "PASS (witness_node builds, chain_test compiles)",
+    "gate_1_fc_crypto": "CONDITIONAL (HTLC weak-hash gate missing, schema version bump missing, tag 80 no-op)",
+    "gate_2_wire_integrity": "CONDITIONAL (operation-tags.csv missing tags 81-85)",
+    "gate_3_pq_authority": "CONDITIONAL (tags 81-85, schema version, brainkey golden vector, fee quote next-block)",
+    "gate_4_data_paths": "BLOCKED (interop NO_GO, CBOM NO_GO, wire corpus FAIL, tags 81-85, fee quote, SBOM/CBOM missing)",
+    "gate_4_5_pwnd": "CONDITIONAL (genesis anchor safety, decoder unknown tag, ChaCha20 vectors, sha512_trunc256, background validation, sync steps 1-2, node_mode enum, state_hash_tool --block-log)",
+    "gate_5_client_libs": "CONDITIONAL (recorded mainnet log, state hash cross-compare, BSIP-150, deviation notes, wire vectors, next-block fee quote, wire corpus interop, envelope validation, weight tests)",
+    "gate_g1_mainnet": "NOT_PASSED — 8 external conditions unevidenced (mainnet replay, 30-day testnet, witness commitments, rollback rehearsal, 2 explorers, exchange conformance)"
+  },
+  "conditions_to_resolve_before_g1": [
+    "Obtain recorded mainnet block log with memo operations; fix replay CI workflow",
+    "Implement C++ vs Python state hash cross-comparison at replay head",
+    "Add tags 81-85 to operation-tags.csv (append-only)",
+    "Regenerate JS serializer from core js_operation_serializer; fix all 13 wire corpus cases",
+    "Fix Python serializer PQ variant constructors for wire corpus; align test case names with cases.json",
+    "Implement next-block fee quote format in both JS and Python get_required_fees",
+    "Add JS client-side envelope validation test for wrong-length PQ signature",
+    "Add JS weight.test.js covering threshold=65536 and 2^53+1",
+    "Complete BSIP-150 protected profile implementation and AX-R18 formal model cross-check",
+    "Add deviation notes where external standards conflict with spec",
+    "Add golden wire vectors or fixture references in wire-format BSIPs",
+    "Add BSIP-142 measured performance table",
+    "Add BTS-PQ-BLOCK/v1 and BTS-PQ-P2P/v1 domain strings to Python/JS",
+    "Create tooling/generate_sbom.py; generate and commit CBOMs for all 4 repos",
+    "Implement database schema version bump (chainbase v2 with PQ-signed checkpoints)",
+    "Verify decoder rejects unknown extension tags (CSE-09)",
+    "Implement sync protocol steps 1-2 (NS-04)",
+    "Implement background validation block log replay (MUH-08, NS-07/08)",
+    "Introduce explicit node_mode enum (NS-01)",
+    "Add --block-log flag to state_hash_tool (SHT-06)",
+    "Run governance end-to-end on private chain",
+    "Document genesis anchor safety (HF-06)",
+    "Add RFC 8439 ChaCha20 test vectors (MUH-06)",
+    "Clarify sha512_trunc256 vs FIPS SHA-512/256 (MUH-07)",
+    "30-day testnet with PQ transactions; 80% witness commitments; 2 explorers rendering PQ txs; exchange conformance passing; rollback rehearsed"
+  ],
+  "artifacts": {
+    "audit_progress_log": "build/evidence/AUDIT_PROGRESS_20261231.md",
+    "round_5_artifacts": [
+      "build/evidence/replay-soak-audit.json",
+      "build/evidence/bsip-readiness-review.json",
+      "build/evidence/deliverable-alignment-audit.json",
+      "build/evidence/pqc-js-sdk-audit.json",
+      "build/evidence/pqc-python-sdk-audit.json"
+    ],
+    "replay_evidence": "build/evidence/mainnet_block_log.jsonl (synthetic, 1101 blocks)",
+    "state_hash_artifacts": "build/evidence/state-hash-at-hf.json (hash only, no signature)"
+  },
+  "recommendation": "GATE G1 NOT READY. Critical code-level findings (wire corpus interop, next-block fee quote, operation tags 81-85, recorded mainnet log, state hash cross-compare, BSIP-150, deviation notes, CBOMs, sync steps 1-2) must close before Gate G1 can pass. Recommend focused repair sprint on cross-cutting Critical findings before proceeding to Rounds 6-7."
+}

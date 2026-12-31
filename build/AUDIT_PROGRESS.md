@@ -284,3 +284,140 @@ All 7 PWND skills complete:
 - SHT-06 (Important): state_hash_tool lacks --block-log flag for live state digest
 
 **Conditions before Gate 4.5:** Document genesis anchor safety; verify decoder rejects unknown extension tags; add RFC 8439 ChaCha20 test vectors; clarify sha512_trunc256 vs FIPS; implement background validation block log replay; implement sync steps 1-2; introduce explicit node_mode enum; add --block-log to state_hash_tool.
+
+---
+
+## Round 5: Client Libraries & BSIP Readiness — Summary (COMPLETE)
+
+All 5 Round 5 skills complete:
+
+- **replay-soak-audit**: GO_WITH_CONDITIONS (RS-01 synthetic log not recorded mainnet, RS-03 no C++ vs Python state hash cross-comparison, RS-07 CI workflow wrong path/flags)
+- **bsip-readiness-review**: GO_WITH_CONDITIONS (BSIP-150 not implemented, no deviation notes, no wire vectors in most BSIPs, BSIP-142 missing perf table)
+- **deliverable-alignment-audit**: GO_WITH_CONDITIONS (BTS-PQ-BLOCK/P2P domain strings missing in Python/JS, traceability and cross-references not verified)
+- **pqc-js-sdk-audit (re-run)**: GO_WITH_CONDITIONS (next-block fee format not used, governance end-to-end not on private chain, envelope client-side validation missing, weight boundary tests missing, wire corpus interop FAIL)
+- **pqc-python-sdk-audit (re-run)**: GO_WITH_CONDITIONS (next-block fee format not used, wire corpus interop FAIL, uptick CLI not audited)
+
+**Round 5 findings (aggregate):**
+- RS-01 (Critical): Replay log is synthetic, not recorded mainnet; no memo operation covered
+- RS-03 (Critical): No C++ vs Python state hash cross-comparison at replay head
+- RS-07 (Important): CI workflow references missing fixture, uses -j$(nproc), wrong log path
+- BSIP-150 (Critical): Protected profile not implemented, AX-R18 formal model not implemented, merged=false
+- BSIP-DEV (Important): No deviation notes where external standards conflict
+- BSIP-WV (Important): No golden wire vectors in most wire-format BSIPs
+- BSIP-142 (Important): Measured performance table not found
+- DA-03 (Important): BTS-PQ-BLOCK/v1 and BTS-PQ-P2P/v1 domain strings missing in Python/JS
+- JS-R5-01/PY-R5-01 (Important): get_required_fees not using next-block format
+- JS-R5-06/PY-R5-06 (Critical): Wire corpus interop FAIL in both SDKs
+- JS-R5-03 (Important): JS envelope client-side validation missing
+- JS-R5-04 (Important): JS weight boundary tests missing
+
+**Conditions before Gate 5:**
+- Obtain recorded mainnet log; implement C++ vs Python state hash cross-comparison; fix CI workflow
+- Complete BSIP-150 protected profile; implement AX-R18 formal model; add deviation notes; add wire vectors; add BSIP-142 perf table
+- Fix JS get_required_fees next-block format; fix Python get_required_fees next-block format
+- Fix JS and Python wire corpus interop; add JS client-side envelope validation test; add JS weight boundary tests
+- Add tags 81-85 to operation-tags.csv (shared, still open from Round 3/4)
+
+---
+
+## Findings Log (running — Round 5 additions)
+
+| ID | Round | Skill | Severity | Finding | Status |
+|----|-------|-------|----------|---------|--------|
+| RS-01 | 5 | replay-soak-audit | Critical | Replay log synthetic, not recorded mainnet; no memo op | Open |
+| RS-02 | 5 | replay-soak-audit | Note | Head block ID matches | Done |
+| RS-03 | 5 | replay-soak-audit | Critical | No C++ vs Python state hash cross-comparison | Open |
+| RS-04 | 5 | replay-soak-audit | Note | Coverage documented | Done |
+| RS-05 | 5 | replay-soak-audit | Note | No filtered failures | Done |
+| RS-06 | 5 | replay-soak-audit | Note | Format serving verified | Done |
+| RS-07 | 5 | replay-soak-audit | Important | CI workflow wrong path/flags/fixture | Open |
+| BSIP-01 | 5 | bsip-readiness-review | Critical | Index complete | Done |
+| BSIP-02 | 5 | bsip-readiness-review | Critical | Merged position in all BSIPs | Done |
+| BSIP-03 | 5 | bsip-readiness-review | Critical | Gate IDs exist | Done |
+| BSIP-137 | 5 | bsip-readiness-review | Note | Gated fields, AX-R2/AX-R3 | Done |
+| BSIP-138 | 5 | bsip-readiness-review | Note | Tiered Argon2id, AX-R21 | Done |
+| BSIP-139 | 5 | bsip-readiness-review | Note | Fail-closed, AX-R11 | Done |
+| BSIP-140 | 5 | bsip-readiness-review | Note | Unchanged from base spec | Done |
+| BSIP-141 | 5 | bsip-readiness-review | Note | Unchanged from base spec | Done |
+| BSIP-142 | 5 | bsip-readiness-review | Important | Measured perf table missing | Open |
+| BSIP-143 | 5 | bsip-readiness-review | Note | HTLC, AX-R15 | Done |
+| BSIP-144 | 5 | bsip-readiness-review | Note | Classical proof excluded, AX-R9/AX-R15 | Done |
+| BSIP-145 | 5 | bsip-readiness-review | Note | State hash, golden vectors, AX-R10 | Done |
+| BSIP-146 | 5 | bsip-readiness-review | Note | Dual verifier, AX-R7 | Done |
+| BSIP-147 | 5 | bsip-readiness-review | Note | Canonical encoding, AX-R2/AX-R3 | Done |
+| BSIP-148 | 5 | bsip-readiness-review | Note | Governance invariants, AX-R14 | Done |
+| BSIP-149 | 5 | bsip-readiness-review | Note | ECDSA canary, AX-R17 | Done |
+| BSIP-150 | 5 | bsip-readiness-review | Critical | Protected profile not implemented, AX-R18 missing | Open |
+| BSIP-151 | 5 | bsip-readiness-review | Note | Hash families, AX-R22 | Done |
+| BSIP-152 | 5 | bsip-readiness-review | Note | Commitment mode, AX-R11 | Done |
+| BSIP-153 | 5 | bsip-readiness-review | Note | API compat, AX-R13 | Done |
+| BSIP-DEV | 5 | bsip-readiness-review | Important | No deviation notes for external standards | Open |
+| BSIP-WV | 5 | bsip-readiness-review | Important | No golden wire vectors in most BSIPs | Open |
+| DA-01 | 5 | deliverable-alignment-audit | Critical | Tag tables match across C++/Python/JS | Done |
+| DA-02 | 5 | deliverable-alignment-audit | Critical | Size tables match | Done |
+| DA-03 | 5 | deliverable-alignment-audit | Important | BTS-PQ-BLOCK/P2P domain strings missing in Python/JS | Open |
+| DA-04 | 5 | deliverable-alignment-audit | Critical | SHA-384[:4] checksum consistent | Done |
+| DA-05 | 5 | deliverable-alignment-audit | Critical | BSIPs match Spec v2.0 | Done |
+| DA-06 | 5 | deliverable-alignment-audit | Critical | Classical proof excluded from recovery | Done |
+| DA-07 | 5 | deliverable-alignment-audit | Critical | No hard-coded sizes | Done |
+| DA-08 | 5 | deliverable-alignment-audit | Note | Whitepaper traceability not verified | Open |
+| DA-09 | 5 | deliverable-alignment-audit | Note | Lightpaper vs Spec Appendix S not verified | Open |
+| DA-10 | 5 | deliverable-alignment-audit | Note | Pitchdeck vs Spec §13.1 not verified | Open |
+| DA-11 | 5 | deliverable-alignment-audit | Note | Python memo context string missing from Appendix F.4 | Open |
+| DA-12 | 5 | deliverable-alignment-audit | Critical | SLH-DSA-256s handled | Done |
+| JS-R5-01 | 5 | pqc-js-sdk-audit | Important | get_required_fees not next-block format | Open |
+| JS-R5-02 | 5 | pqc-js-sdk-audit | Important | Governance end-to-end not on private chain | Open |
+| JS-R5-03 | 5 | pqc-js-sdk-audit | Important | JS envelope client-side validation missing | Open |
+| JS-R5-04 | 5 | pqc-js-sdk-audit | Important | JS weight boundary tests missing | Open |
+| JS-R5-05 | 5 | pqc-js-sdk-audit | Note | Status getPqStatus verified | Done |
+| JS-R5-06 | 5 | pqc-js-sdk-audit | Critical | Wire corpus interop FAIL | Open |
+| PY-R5-01 | 5 | pqc-python-sdk-audit | Important | get_required_fees not next-block format | Open |
+| PY-R5-02 | 5 | pqc-python-sdk-audit | Note | Governance end-to-end tested | Done |
+| PY-R5-03 | 5 | pqc-python-sdk-audit | Note | Envelope client-side validation tested | Done |
+| PY-R5-04 | 5 | pqc-python-sdk-audit | Note | Weight boundary tested (Python int unbounded) | Done |
+| PY-R5-05 | 5 | pqc-python-sdk-audit | Note | Status verified | Done |
+| PY-R5-06 | 5 | pqc-python-sdk-audit | Critical | Wire corpus interop FAIL | Open |
+| PY-R5-07 | 5 | pqc-python-sdk-audit | Important | Uptick CLI PQ commands not audited | Open |
+
+---
+
+## Completed Skills (full list)
+
+| Skill | Round | Verdict | JSON written |
+|-------|-------|---------|---------------|
+| compile-matrix-gate | 0 | GO | build/audit-round-0/compile-matrix-gate.json |
+| build-feasibility-audit | 0 | GO_WITH_CONDITIONS | build/audit-round-0/build-feasibility-audit.json |
+| code-elegance-audit | 0 | GO_WITH_CONDITIONS | build/audit-round-0/code-elegance-audit.json |
+| state-hash-tool-audit | 0 | GO_WITH_CONDITIONS | build/audit-round-0/state-hash-tool-audit.json |
+| pqc-crypto-primitive-audit | 1 | GO | build/audit-round-1/pqc-crypto-primitive-audit.json |
+| side-channel-timing-audit | 1 | GO | build/audit-round-1/side-channel-timing-audit.json |
+| pqc-protocol-variant-audit | 1 | GO_WITH_CONDITIONS | build/audit-round-1/pqc-protocol-variant-audit.json |
+| legacy-coexistence-invariance-audit | 2 | GO_WITH_CONDITIONS | build/audit-round-2/legacy-coexistence-invariance-audit.json |
+| consensus-determinism-audit | 3 | GO | build/audit-round-3/consensus-determinism-audit.json |
+| pqc-protocol-variant-audit (re-run) | 3 | GO_WITH_CONDITIONS | build/audit-round-3/pqc-protocol-variant-audit.json |
+| crypto-agility-audit | 3 | GO | build/audit-round-3/crypto-agility-audit.json |
+| pqc-key-backup-recovery-audit | 3 | GO_WITH_CONDITIONS | build/audit-round-3/pqc-key-backup-recovery-audit.json |
+| api-surface-audit | 3 | GO_WITH_CONDITIONS | build/audit-round-3/api-surface-audit.json |
+| pqc-interop-matrix | 4 | NO_GO | build/audit-round-4/pqc-interop-matrix.json |
+| pqc-js-sdk-audit | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-js-sdk-audit.json |
+| pqc-python-sdk-audit | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-python-sdk-audit.json |
+| pqc-wallet-v2-audit | 4 | GO | build/audit-round-4/pqc-wallet-v2-audit.json |
+| pqc-fee-economics | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-fee-economics.json |
+| pqc-p2p-transport-audit | 4 | GO | build/audit-round-4/pqc-p2p-transport-audit.json |
+| pqc-memo-registry-audit | 4 | GO | build/audit-round-4/pqc-memo-registry-audit.json |
+| pqc-release-supply-chain | 4 | GO_WITH_CONDITIONS | build/audit-round-4/pqc-release-supply-chain.json |
+| pqc-cbom-inventory | 4 | NO_GO | build/audit-round-4/pqc-cbom-inventory.json |
+| hardfork-activation-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/hardfork-activation-audit.json |
+| anchor-attestation-audit | 4.5 | GO | build/audit-round-4-5/anchor-attestation-audit.json |
+| pruning-invariant-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/pruning-invariant-audit.json |
+| cse-encoding-conformance-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/cse-encoding-conformance-audit.json |
+| muhash-commitment-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/muhash-commitment-audit.json |
+| node-mode-sync-audit | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/node-mode-sync-audit.json |
+| state-hash-tool-audit (re-run) | 4.5 | GO_WITH_CONDITIONS | build/audit-round-4-5/state-hash-tool-audit.json |
+| replay-soak-audit | 5 | GO_WITH_CONDITIONS | build/audit-round-5/replay-soak-audit.json |
+| bsip-readiness-review | 5 | GO_WITH_CONDITIONS | build/audit-round-5/bsip-readiness-review.json |
+| deliverable-alignment-audit | 5 | GO_WITH_CONDITIONS | build/audit-round-5/deliverable-alignment-audit.json |
+| pqc-js-sdk-audit (re-run) | 5 | GO_WITH_CONDITIONS | build/audit-round-5/pqc-js-sdk-audit.json |
+| pqc-python-sdk-audit (re-run) | 5 | GO_WITH_CONDITIONS | build/audit-round-5/pqc-python-sdk-audit.json |
+
+**Progress:** 27 of 56 skills complete (Round 0→5 done). Rounds 6-7 remaining (per AUDIT_PLAN.md order).

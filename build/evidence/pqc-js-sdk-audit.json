@@ -1,0 +1,81 @@
+{
+  "skill": "pqc-js-sdk-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 5,
+  "branch": "post-quantum-bitshares",
+  "tip": "09e2442",
+  "findings": [
+    {
+      "id": "JS-R5-01",
+      "severity": "Important",
+      "check": "fee-schedule-next-block-format",
+      "verdict": "NOT_COVERED",
+      "evidence": "TransactionBuilder.get_required_fees (TransactionBuilder.js:541) calls RPC get_required_fees([operations, id]) using current chain head id, not serialization_format_for_block(head_block_num()+1). Per API-04/FE-07 (Round 3), get_required_fees must quote using next-block format so the fee quoted equals the fee charged after activation. No client-side code changes the asset id to a next-block format indicator. Round 4 JS-03 finding (tags 78-85 included in fee_parameters but operation-tags.csv missing 81-85) remains open.",
+      "fix": "Change get_required_fees call to pass serialization_format_for_block(head_block_num()+1) semantics or a next-block format indicator so quoted fees match post-activation charges. Resolve Round 4 JS-03: add tags 81-85 to operation-tags.csv; add fee-schedule tag order test."
+    },
+    {
+      "id": "JS-R5-02",
+      "severity": "Important",
+      "check": "governance-end-to-end",
+      "verdict": "QUALIFIED",
+      "evidence": "governance.test.js:5-52 serializes committee_member_update_global_parameters with chain_parameters round-trip (serializer-only test). PQ extensions in chain_parameters.extensions.value present (pq_serialization_active, disabled_pq_schemes, pq_emergency_sunset, pq_authority_deadline, pq_protected_profile_active). proposal_create (operation 22) serialized correctly. TransactionBuilder.propose() wraps operations in proposal_create. However: end-to-end build/sign/submit/approve/execute on private chain NOT tested — only serializer tested.",
+      "fix": "Run governance end-to-end on private chain (build/sign/submit/approve/execute with PQ ops) before Gate G1."
+    },
+    {
+      "id": "JS-R5-03",
+      "severity": "Important",
+      "check": "envelope-client-side-validation",
+      "verdict": "QUALIFIED",
+      "evidence": "envelope.test.js:20-37 tests signed_transaction with pq_signatures [[0, key, sig]] round-trip. signature_variant tag_ref_ok validates exact sig sizes per tag (ML-DSA-87=4627, ML-DSA-65=3309 reject, SLH-DSA pset-dependent, Hybrid=4692, absent=0xFF). Wrong-length signature throws in fromByteBuffer. However: client-side validation before broadcast not explicitly tested — envelope.test.js only tests serializer round-trip, not TransactionBuilder pre-broadcast check per skill rule 5.",
+      "fix": "Add test in envelope.test.js or PQTransactionBuilder.test.js verifying add_pq_signature rejects wrong-length signature before broadcast (client-side validation)."
+    },
+    {
+      "id": "JS-R5-04",
+      "severity": "Important",
+      "check": "weight-boundary-tests",
+      "verdict": "QUALIFIED",
+      "evidence": "pq-authority.js:92-125 evaluateAuthority uses BigInt for threshold and weight accumulation. Lines 102, 114: BigInt(entry[1]) || 0n. Lines 138-146 weightToNumber throws if weight > MAX_SAFE_INTEGER (2^53-1). BigInt usage correct throughout. However: no dedicated weight.test.js with threshold=65536 and threshold=2^53+1 cases (skill checklist item 8 unmet).",
+      "fix": "Add weight.test.js covering threshold=65536 and threshold=2^53+1."
+    },
+    {
+      "id": "JS-R5-05",
+      "severity": "Note",
+      "check": "status-get-pq-status",
+      "verdict": "PASS",
+      "evidence": "pq-status.js:145-187 computeProtectionStatus returns {authority_class, is_protected, enabled_schemes, disabled_schemes, anchor_state, fork_time, deadline}. parseAnchorStatus (pq-status.js:189-226) parses block header state_anchor. ChainStore.getPqStatus (ChainStore.js:1773-1844) returns canonical shape {class, activation, latch, deadline, schemes}. status.test.js:141-165 verifies getPqStatus return shape. PQ_SCHEMES registry tags 0-3 match core.",
+      "fix": ""
+    },
+    {
+      "id": "JS-R5-06",
+      "severity": "Critical",
+      "check": "wire-corpus-interop",
+      "verdict": "FAIL",
+      "evidence": "wire_corpus_interop.test.js: all 13 cases tested. Results: cases 1-6 (legacy) skipped 'JS serializer not yet implemented'. Cases 7-8 (PQ key/sig) pass. Case 9 (account_migrate_pq) FAIL: hex mismatch. Case 10 (unblind_to_pq_account) FAIL: hex mismatch. Cases 11-13 FAIL. JS serializer does not reproduce core's wire corpus byte-for-byte — operations.js auto-generated but missing case implementations per core's js_operation_serializer.",
+      "fix": "Regenerate bitshares-js serializer via core's programs/js_operation_serializer after core protocol changes. Ensure all 13 wire corpus case types have JS serializer implementations. Run wire_corpus_interop.test.js to verify all pass (not skip)."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "NOT_COVERED", "evidence": "get_required_fees uses current format, not next-block format (API-04/FE-07)" },
+    { "item": "2", "status": "QUALIFIED", "evidence": "governance serializer round-trip tested; end-to-end on private chain not tested" },
+    { "item": "3", "status": "QUALIFIED", "evidence": "envelope serializer round-trip tested; no client-side pre-broadcast validation test" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "BigInt used correctly in pq-authority.js; no weight.test.js with 65536/2^53+1 cases" },
+    { "item": "5", "status": "PASS", "evidence": "pq-status.js getPqStatus returns canonical shape; status.test.js verifies" },
+    { "item": "6", "status": "FAIL", "evidence": "wire_corpus_interop.test.js: 6/13 cases fail or skip; JS serializer not reproducing corpus" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "JS-R5-01: Fix get_required_fees to use next-block format; add tags 81-85 to operation-tags.csv",
+    "JS-R5-02: Run governance end-to-end on private chain",
+    "JS-R5-03: Add client-side envelope validation test for wrong-length PQ signature",
+    "JS-R5-04: Add weight.test.js covering 65536 and 2^53+1 thresholds",
+    "JS-R5-06: Regenerate JS serializer from core js_operation_serializer; fix all wire corpus cases"
+  ],
+  "not_covered": [
+    "Next-block fee quote format (JS-R5-01)",
+    "Governance end-to-end on private chain",
+    "Cross-repo wire corpus golden vectors: JS generator missing (IX-02)"
+  ],
+  "baseline_commit": "09e2442",
+  "post_commit": "09e2442",
+  "timestamp": "2026-12-31T11:15:00Z"
+}

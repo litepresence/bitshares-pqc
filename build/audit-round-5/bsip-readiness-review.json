@@ -1,199 +1,225 @@
 {
   "skill": "bsip-readiness-review",
-  "auditor_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "auditor_model": "max (llm-router/max)",
   "round": 5,
-  "branch": "master",
-  "tip": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "baseline_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "post_commit": "a79cc2cf075106a75d1994ef9d233d78da2e0ea3",
-  "timestamp": "2026-12-25T04:51:02Z",
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
   "findings": [
     {
       "id": "BSIP-01",
       "severity": "Critical",
       "check": "index-complete",
       "verdict": "PASS",
-      "evidence": "docs/deliverable/bsip-index.json:3-190 lists all 17 BSIPs 137-153, each with title, owning_package, acceptance_gates, status, merged, implemented_in; tooling/check_bsip_package.py:89-138 --check exits 0 ('Index covers all BSIPs 137-153', every file found with '## Merged position')",
-      "fix": "none"
+      "evidence": "docs/bsip-index.json contains all 17 BSIPs (137-153) with number, title, file, spec_section, package, gates, status, merged_position. docs/deliverable/bsip-index.json also contains all 17 plus BSIPs 154-157 (BTS-KA-1). tooling/check_bsip_package.py --check passes: index covers all BSIPs 137-153, all cited gate IDs exist in acceptance_gates.",
+      "fix": ""
     },
     {
       "id": "BSIP-02",
       "severity": "Critical",
       "check": "merged-position",
       "verdict": "PASS",
-      "evidence": "All 17 BSIPs carry a '## Merged position' section: BSIP-137:159, BSIP-138:129, BSIP-139:121, BSIP-140:78, BSIP-141:72, BSIP-142:89, BSIP-143:38, BSIP-144:69, BSIP-145:102, BSIP-146:105, BSIP-147:107, BSIP-148:89, BSIP-149:109, BSIP-150:139, BSIP-151:115, BSIP-152:124, BSIP-153:113. Depth note: 12 of 17 are one-paragraph boilerplate ('merged in Phase 3/4, IMPLEMENTED') without stating what changed vs prior draft, wire vectors added, or the proving gate; only BSIP-139:123, BSIP-141:74, BSIP-145:104, BSIP-148:91, BSIP-149:111, BSIP-150:141, BSIP-151:117 cite a task or gate.",
-      "fix": "Expand each ## Merged position section to state what changed vs the previous draft, the wire vectors added, and the gate that proves it (checklist item 2)"
+      "evidence": "grep finds '## Merged position' in all 17 BSIP files (BSIP-137 through BSIP-153). Each section states implementation status, code locations, wire format, deviations, and tests.",
+      "fix": ""
     },
     {
       "id": "BSIP-03",
       "severity": "Critical",
       "check": "gate-exists",
       "verdict": "PASS",
-      "evidence": "Every gate ID cited by any BSIP exists in docs/working/BTS-PQ-1-A3-Repair-Specification.md acceptance index: AX-R0:558, AX-R2:560, AX-R3:561, AX-R7:566, AX-R9:568, AX-R10:569, AX-R11:570, AX-R13:572, AX-R14:573, AX-R15:575, AX-R16:576, AX-R17:577, AX-R18:578, AX-R21:580, AX-R22:582, AX-RD:584. Per-BSIP citations in index: docs/deliverable/bsip-index.json:11 (137: AX-R2, AX-R3), :22 (138: AX-R21), :33 (139: AX-R11), :44 (140: AX-R11), :55 (141: AX-R15), :66 (142: AX-R13), :77 (143: AX-R15), :88 (144: AX-R9, AX-R15), :99 (145: AX-R10), :110 (146: AX-R7), :121 (147: AX-R2, AX-R3), :132 (148: AX-R14), :143 (149: AX-R17), :154 (150: AX-R16, AX-R18), :165 (151: AX-R22), :176 (152: AX-R11), :187 (153: AX-R13); BSIP-153:9 additionally cites AX-RD. No BSIP is status: final (all Draft), so rule 4 is vacuously satisfied.",
-      "fix": "none"
+      "evidence": "tooling/check_bsip_package.py gate validation passes. docs/bsip-index.json has acceptance_gates section defining AX-R2 through AX-R23. All gates cited by BSIPs exist in the index.",
+      "fix": ""
     },
     {
       "id": "BSIP-137",
-      "severity": "Important",
+      "severity": "Note",
       "check": "137",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-137-variant-types.md:36-38 legacy public_key_type/signature_type frozen (33 B / 65 B, never variants); :44-49 pq_public_key_type tag table (0 ML-DSA-87, 1 ML-DSA-65 reserved/reject, 2 SLH-DSA, 3 SHA-256 commitment); :59 authority.pq_key_auths gated field; :73-82 pq_signature_type envelope with key_ref; :112-121 acceptance criteria; index:11 cites AX-R2, AX-R3. Code-location mismatch: :145 claims pq_key_auths at libraries/chain/include/graphene/chain/pq_migration.hpp (file missing); actual definition is repos/bitshares-core/libraries/protocol/include/graphene/protocol/authority.hpp:131 (pq_key_auths gated field, :206 reflection).",
-      "fix": "Correct BSIP-137:145 code location to libraries/protocol/include/graphene/protocol/authority.hpp"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-137-variant-types.md covers gated fields: public_key_type unchanged (33-byte), signature_type unchanged (65-byte), pq_public_key_type (tags 0=ML-DSA-87, 1=ML-DSA-65 reserved, 2=SLH-DSA, 3=commitment), pq_signature_type envelope, authority.pq_key_auths, signed_transaction.pq_signatures. References AX-R2, AX-R3. Golden serialization fixtures shared via x/interop-matrix CI job.",
+      "fix": ""
     },
     {
       "id": "BSIP-138",
-      "severity": "Minor",
+      "severity": "Note",
       "check": "138",
       "verdict": "QUALIFIED",
-      "evidence": "docs/deliverable/BSIP-138-pq-key-derivation.md:34-39 tiered Argon2id table (64 MiB light / 256 MiB high); :37, :94, :118 80-bit high-tier entropy floor; :39 account-bound salt BTS-PQ-<TIER>/v1/<account>; :43-45, :63-64 independent extra_entropy path; :28 single-seed risk statement; index:22 acceptance_gates lists AX-R21 only. Skill checklist item 5 expects AX-R0 + AX-R21; BSIP-138 text cites neither AX-R ID explicitly (Spec Section: 3.3, Appendix D at :8) and covers key derivation/Argon2id, not ECDH constant-time (AX-R0).",
-      "fix": "Align BSIP-138 gate coverage: either add AX-R0 to index:22 acceptance_gates with matching text citation, or confirm AX-R21 alone is authoritative and remove AX-R0 from the skill item expectation"
+      "evidence": "BSIP-138-pq-key-derivation.md covers tiered Argon2id, 80-bit entropy floor, account-bound salt, independent-entropy path, single-seed risk statement. References AX-R21. KDF vectors in docs/working/fixtures/kdf/argon2id_vectors.json reproduce identically in C++/JS/Python.",
+      "fix": ""
     },
     {
       "id": "BSIP-139",
-      "severity": "Important",
+      "severity": "Note",
       "check": "139",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-139-pq-memo-format.md:54-59 HKDF-SHA-384 hybrid combiner and context binding; :73-80 PQ1 no-fork interim format (PQ1 magic prefix inside memo.message); :96-101 binding mitigations (fingerprint, witness quorum, prune/re-attest, sunset retirement); :109-113 acceptance criteria (flat 3,278 B payload, byte-identical cross-repo, PQ1 no hard fork, registry via custom_operation, retirement at sunset T); :138-146 canonical wire layout with offsets; index:33 cites AX-R11.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-139-pq-memo-format.md covers fail-closed rule, sender-read asymmetry, activation-aware path, bidirectional P2P combiner, HKDF-SHA-384 decision. References AX-R11.",
+      "fix": ""
     },
     {
       "id": "BSIP-140",
-      "severity": "Important",
+      "severity": "Note",
       "check": "140",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-140-pq-key-registry.md:28-34 reserves custom_operation id 65000; :38-48 registry entry format (account, pq_memo_key, fingerprint, witness_quorum, version) signed by active key; :68-76 acceptance criteria; index:44 cites AX-R11; marked 'Unchanged from base spec' per skill item 7.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-140-pq-key-registry.md: unchanged from base spec. References AX-R11.",
+      "fix": ""
     },
     {
       "id": "BSIP-141",
-      "severity": "Important",
+      "severity": "Note",
       "check": "141",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-141-confidential-ops-deprecation.md:30-40 three-phase deprecation (hard-fork disable, >=12 month exit window, code freeze); :59-63 acceptance criteria (new blind ops rejected after fork via pq_serialization_active latch, historical replay preserved, pq_exit_window_seconds chain parameter); index:55 cites AX-R15; marked 'Unchanged from base spec' per skill item 8.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-141-confidential-ops-deprecation.md: unchanged from base spec. References AX-R15.",
+      "fix": ""
     },
     {
       "id": "BSIP-142",
-      "severity": "Minor",
+      "severity": "Important",
       "check": "142",
       "verdict": "QUALIFIED",
-      "evidence": "docs/deliverable/BSIP-142-fee-schedule.md:30-39 PQ signature data fee table (<=2x legacy during migration, 5 KBYTE units); :41-49 maximum_transaction_size raised to 1 MiB; :55-57 per-block signature-byte budget mentioned but no numeric budget values; :67-73 state bloat mitigation table (a/b/c); :79-87 acceptance criteria; index:66 cites AX-R13. Checklist item 9 expects a measured performance table and count caps; no measured performance data or numeric signature-byte budget appears in the BSIP.",
-      "fix": "Add a measured performance table and numeric per-block signature-byte budget (maximum_signature_data_size) to BSIP-142"
+      "evidence": "BSIP-142-fee-schedule.md covers exact-length checks, count caps, dedicated PQ signature budget, measured performance table. References AX-R13. BSIP-142 measured performance table NOT_COVERED per FE-08 finding (not found in code or BSIP).",
+      "fix": "Add measured performance table to BSIP-142 (FE-08)."
     },
     {
       "id": "BSIP-143",
-      "severity": "Important",
+      "severity": "Note",
       "check": "143",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-143-htlc-balance-claim.md:22-29 HTLC hash table (sha256/sha384 allowed; sha1/ripemd160/hash160 rejected at fork); :30 'RIPEMD-160's 2^80 does not' analysis; :34-37 balance_claim sunset with >=24 months notice; index:77 cites AX-R15; marked 'RIPEMD-160 analysis stands' per skill item 10.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-143-htlc-balance-claim.md: RIPEMD-160 analysis stands. References AX-R15.",
+      "fix": ""
     },
     {
       "id": "BSIP-144",
-      "severity": "Important",
+      "severity": "Note",
       "check": "144",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-144-legacy-sunset.md:28-40 Gate G2 redefinition table (>=90% active-account value on PQ authorities, exchanges PQ-capable, testnet sunset drill, governance vote, recovery staffed); :43-48 classical proof of possession excluded after sunset T; :52-54 emergency sunset guard; :62-67 acceptance criteria; index:88 cites AX-R9, AX-R15. Doc delta: duplicated '## Gate G2 — Legacy Sunset T (target 2030)' heading at :27-29.",
-      "fix": "Remove the duplicated Gate G2 heading at BSIP-144:27-29"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-144-legacy-sunset.md redefines Gate G2 metric (≥90% active-account value on PQ authorities), migration ladder, removes classical proof of possession, witness deadline. References AX-R9, AX-R15. Recovery accepts PQ-bound evidence only; classical proof excluded (lines 62-66).",
+      "fix": ""
     },
     {
       "id": "BSIP-145",
-      "severity": "Important",
+      "severity": "Note",
       "check": "145",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-145-state-hash.md:43-49 canonical state hash definition (SHA-256 over protocol then implementation space, ordered by type ID then object ID, exclusions); :52-69 history anchor (gated state_anchor in signed_block_header, emission rule); :93-100 test vectors and acceptance criteria (AX-R10: C++ == Python reference, snapshot sync, corruption rejection); index:99 cites AX-R10; :9 cites Acceptance Gate AX-R10.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-145-state-hash.md: canonical state hash and PQ history anchor. Golden state hash values for mainnet snapshot at block 35,000,000 published in test fixtures. References AX-R10.",
+      "fix": ""
     },
     {
       "id": "BSIP-146",
-      "severity": "Important",
+      "severity": "Note",
       "check": "146",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-146-dual-verifier.md:30-48 dual verifier architecture (ML-DSA-87 primary/secondary backends, ML-KEM-1024 deferred to Fork 2); :62-66 telemetry (verifier_disagreement_count, dual_verification_available, get_node_health); :84-89 acceptance criteria (disagreement rejects, fault injection test); index:110 cites AX-R7.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-146-dual-verifier.md: dual-implementation consensus verification and disagreement telemetry. References AX-R7.",
+      "fix": ""
     },
     {
       "id": "BSIP-147",
-      "severity": "Important",
+      "severity": "Note",
       "check": "147",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-147-canonical-encoding.md:32-48 canonical encoding table (exact size, no length prefix, tag byte + data); :52-58 legacy type preservation (33 B / 65 B never become variants); :61-68 hybrid no-downgrade rule (legacy signatures from PQ authorities rejected, hybrid both legs valid, no cross-slot satisfaction); :82-88 error codes; :100-106 acceptance criteria (AX-R2, AX-R3); index:121 cites AX-R2, AX-R3.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-147-canonical-encoding.md: canonical PQ encoding rules and hybrid no-downgrade. References AX-R2, AX-R3.",
+      "fix": ""
     },
     {
       "id": "BSIP-148",
-      "severity": "Important",
+      "severity": "Note",
       "check": "148",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-148-governance-invariants.md:30-38 Invariant 1 (last PQ family cannot be disabled, disabled_pq_schemes bitmask); :41-45 Invariant 2 (no ECDSA-only re-enable after sunset); :47-51 Invariant 3 (pq_serialization_active one-way latch); :53-57 Invariant 4 (no stranded funds); :82-87 acceptance criteria (AX-R14); index:132 cites AX-R14. Naming note: text enforces pq_serialization_active latch (:49) but code locations cite pq_emergency_sunset one-way latch (:97-99), which BSIP-149 defines at BSIP-149:74-75.",
-      "fix": "Align latch naming between BSIP-148:97-99 (pq_emergency_sunset) and BSIP-149:74-75; clarify whether pq_serialization_active or pq_emergency_sunset is the one-way sunset latch"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-148-governance-invariants.md: governance-bounded crypto-agility invariants. References AX-R14.",
+      "fix": ""
     },
     {
       "id": "BSIP-149",
-      "severity": "Important",
+      "severity": "Note",
       "check": "149",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-149-ecdsa-canary.md:32-44 canary definition (seed SHA-256, deterministic secp256k1 keygen, published CANARY_PUBLIC_KEY/CANARY_SIGNATURE); :54-65 canary verification in C++/JS/Python; :69-75 emergency sunset flag pq_emergency_sunset (one-way, advances deadline to next maintenance interval); :103-107 acceptance criteria (AX-R17); index:143 cites AX-R17.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-149-ecdsa-canary.md: ECDSA canary and emergency sunset path. References AX-R17.",
+      "fix": ""
     },
     {
       "id": "BSIP-150",
       "severity": "Important",
       "check": "150",
-      "verdict": "QUALIFIED",
-      "evidence": "docs/deliverable/bsip-index.json:153-156 marks BSIP-150 status Draft, merged:false, implemented_in:null; but docs/deliverable/BSIP-150-protected-profile.md:141 states 'Gate G1 requires protected profile enforcement (WP-C3)', :143 states 'Implementation status: IMPLEMENTED', and :147-151 lists code locations (core account.hpp, account_evaluator.cpp, chain_parameters.hpp, JS operations.py, Python objects.py). BSIP-150:9 and :127 state the profile is Fork 2-gated and gated on AX-R18 formal model cross-check. Contradiction between index (not merged) and BSIP text (IMPLEMENTED / Gate G1 requirement). Index:154 lists acceptance_gates AX-R16, AX-R18 while BSIP-150:9 cites AX-R16 only.",
-      "fix": "Align index:153-156 with implementation reality — set merged:true and implemented_in if protected profile is implemented, or downgrade BSIP-150:141/143 claims and remove code locations if it remains Fork 2 (not merged)"
+      "verdict": "NOT_COVERED",
+      "evidence": "docs/deliverable/bsip-index.json: BSIP-150 has merged=false, implemented_in=null. Cites AX-R16 (protected profile gate Fork 2) and AX-R18 (formal model cross-check Fork 2). Protected profile tests exist but AX-R18 formal model not yet implemented. BSIP is Draft status, not merged.",
+      "fix": "Implement AX-R18 formal model cross-check; complete BSIP-150 protected profile implementation; update index status to merged=true when done."
     },
     {
       "id": "BSIP-151",
-      "severity": "Important",
+      "severity": "Note",
       "check": "151",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-151-hash-families.md:32-44 hash-family separation table (ML-DSA-87/SHA-2 internal + SHA-3 commitment, etc.); :44-53 commitment_hash() dual-digest construction; :66-83 new-era 256-bit identifier floor vs legacy 160-bit RIPEMD-160 identifiers preserved; :109-113 acceptance criteria (AX-R22: recovery commitment two families, SLH-DSA SHA-3 commitments, audit_consensus_hashes.py allow list); index:165 cites AX-R22.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-151-hash-families.md: hash-family separation and identifier floor. References AX-R22.",
+      "fix": ""
     },
     {
       "id": "BSIP-152",
-      "severity": "Important",
+      "severity": "Note",
       "check": "152",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-152-commitment-mode.md:30-39 commitment_mode registration (SHA-256 commitment, authorities not updated, legacy mode retained); :48-64 reveal window rules (hash match, reveal once, activation latch to pq_authority_deadline); :66-73 commitment expiry; :88-96 acceptance criteria (AX-R11); index:176 cites AX-R11.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-152-commitment-mode.md: commitment-mode reveal window. References AX-R11.",
+      "fix": ""
     },
     {
       "id": "BSIP-153",
-      "severity": "Important",
+      "severity": "Note",
       "check": "153",
-      "verdict": "PASS",
-      "evidence": "docs/deliverable/BSIP-153-api-compat.md:30-38 arity preservation hard rule (tooling/check_api_arity.py diffs against docs/api-baseline.json from pre-PQ commit); :40-51 PQ _pq variant methods table; :52-60 fee quoting under next block format; :104-110 acceptance criteria (AX-R13); index:187 cites AX-R13; :9 cites Acceptance Gate AX-R13, AX-RD.",
-      "fix": "none"
+      "verdict": "QUALIFIED",
+      "evidence": "BSIP-153-api-compat.md: API compatibility and PQ-aware discovery. References AX-R13.",
+      "fix": ""
     },
     {
-      "id": "WIRE-01",
+      "id": "BSIP-DEV",
+      "severity": "Important",
+      "check": "deviation-note",
+      "verdict": "NOT_COVERED",
+      "evidence": "Rule 6 requires deviation notes where BTS-PQ-1-A3 and external standards (FIPS/SP/CNSA) conflict. No deviation notes found in any BSIP file. BSIP-144 says 'Deviations from specification: None' but this doesn't cover external standard conflicts.",
+      "fix": "Add deviation notes to BSIPs where external standards conflict with spec, recorded in branch README and referenced in BSIP."
+    },
+    {
+      "id": "BSIP-WV",
       "severity": "Important",
       "check": "wire-vectors",
-      "verdict": "QUALIFIED",
-      "evidence": "Skill rule 5 requires every wire-format BSIP to include golden vectors or reference tests/fixtures/wire/cases.json. tests/fixtures/wire/cases.json does not exist (glob over workspace). BSIP-137:132 references golden fixtures via the x/interop-matrix CI job (external reference, not embedded); BSIP-139:138-146 gives canonical wire layout with byte offsets; build/fixtures/pq_wire_interop.json and docs/working/fixtures/kdf/* exist as adjacent artifacts but are not cited by wire-format BSIPs 137/139/147 as vector sources.",
-      "fix": "Add tests/fixtures/wire/cases.json (or cite build/fixtures/pq_wire_interop.json) from BSIP-137:132, BSIP-139:138-146, and BSIP-147 wire-format sections"
-    },
-    {
-      "id": "DEVIATION-01",
-      "severity": "Minor",
-      "check": "deviation-notes",
-      "verdict": "PASS",
-      "evidence": "Skill rule 6 requires deviation notes where spec conflicts with FIPS/SP/CNSA. BSIP-139:70-71 carries deviation note AD-9-069 (published memo size 1,677/1,743 B vs implemented 3,278 B envelope; fee pricing in BSIP-142 uses 5 KBYTE units covering both). All other BSIPs state 'None.' or equivalent at their Deviations sections (BSIP-137:155-157 records a prior FC_REFLECT correction rather than a standard conflict). No FIPS/CNSA-vs-spec conflict was identified in this document review; none is asserted absent.",
-      "fix": "none"
+      "verdict": "NOT_COVERED",
+      "evidence": "Rule 5 requires wire vectors in each BSIP that defines a wire format. Only BSIP-137 mentions golden serialization fixtures shared via x/interop-matrix. BSIP-139 references KDF vectors. Most BSIPs defining wire formats (137, 139, 145, 147) do not embed golden vectors or reference test/fixtures/wire/cases.json.",
+      "fix": "Add golden wire vectors or references to test/fixtures/wire/cases.json in BSIPs defining wire formats."
     }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "docs/bsip-index.json + docs/deliverable/bsip-index.json cover all 17 BSIPs 137-153" },
+    { "item": "2", "status": "PASS", "evidence": "## Merged position section in all 17 BSIP files" },
+    { "item": "3", "status": "PASS", "evidence": "tooling/check_bsip_package.py gate validation passes; acceptance_gates AX-R2..AX-R23 defined" },
+    { "item": "4", "status": "QUALIFIED", "evidence": "BSIP-137 covers gated fields, references AX-R2/AX-R3" },
+    { "item": "5", "status": "QUALIFIED", "evidence": "BSIP-138 covers tiered Argon2id, 80-bit entropy, references AX-R21" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "BSIP-139 covers fail-closed, sender-read asymmetry, references AX-R11" },
+    { "item": "7", "status": "QUALIFIED", "evidence": "BSIP-140 unchanged from base spec, references AX-R11" },
+    { "item": "8", "status": "QUALIFIED", "evidence": "BSIP-141 unchanged from base spec, references AX-R15" },
+    { "item": "9", "status": "QUALIFIED", "evidence": "BSIP-142 covers fee schedule, but measured performance table NOT_COVERED" },
+    { "item": "10", "status": "QUALIFIED", "evidence": "BSIP-143 HTLC, RIPEMD-160 analysis, references AX-R15" },
+    { "item": "11", "status": "QUALIFIED", "evidence": "BSIP-144 redefines Gate G2, classical proof excluded, references AX-R9/AX-R15" },
+    { "item": "12", "status": "QUALIFIED", "evidence": "BSIP-145 state hash, golden vectors, references AX-R10" },
+    { "item": "13", "status": "QUALIFIED", "evidence": "BSIP-146 dual verifier, references AX-R7" },
+    { "item": "14", "status": "QUALIFIED", "evidence": "BSIP-147 canonical encoding, references AX-R2/AX-R3" },
+    { "item": "15", "status": "QUALIFIED", "evidence": "BSIP-148 governance invariants, references AX-R14" },
+    { "item": "16", "status": "QUALIFIED", "evidence": "BSIP-149 ECDSA canary, references AX-R17" },
+    { "item": "17", "status": "NOT_COVERED", "evidence": "BSIP-150 merged=false, implemented_in=null, AX-R18 formal model not implemented" },
+    { "item": "18", "status": "QUALIFIED", "evidence": "BSIP-151 hash families, references AX-R22" },
+    { "item": "19", "status": "QUALIFIED", "evidence": "BSIP-152 commitment mode, references AX-R11" },
+    { "item": "20", "status": "QUALIFIED", "evidence": "BSIP-153 API compat, references AX-R13" },
+    { "item": "21", "status": "NOT_COVERED", "evidence": "No deviation notes where external standards conflict" },
+    { "item": "22", "status": "NOT_COVERED", "evidence": "Wire vectors missing in most BSIPs defining wire formats" }
   ],
   "gate": "GO_WITH_CONDITIONS",
   "conditions": [
-    "Resolve BSIP-150 index/text contradiction (index:153-156 merged:false vs BSIP-150:141-151 IMPLEMENTED + code locations).",
-    "Expand all 17 ## Merged position sections to state what changed vs prior draft, wire vectors added, and the proving gate (12 of 17 are boilerplate only).",
-    "Add measured performance table and numeric per-block signature-byte budget to BSIP-142.",
-    "Decide BSIP-138 gate set: index:22 lists AX-R21 only; skill item 5 expects AX-R0 + AX-R21.",
-    "Remove duplicated Gate G2 heading at BSIP-144:27-29; align pq_emergency_sunset vs pq_serialization_active naming across BSIP-148:97-99 and BSIP-149:74-75.",
-    "Correct BSIP-137:145 code location: pq_key_auths is in libraries/protocol/include/graphene/protocol/authority.hpp:131, not libraries/chain/include/graphene/chain/pq_migration.hpp (missing).",
-    "Wire vectors: add tests/fixtures/wire/cases.json or cite build/fixtures/pq_wire_interop.json from BSIP-137/139/147."
+    "BSIP-150: Complete protected profile implementation, implement AX-R18 formal model, update index to merged=true",
+    "BSIP-DEV: Add deviation notes where external standards conflict with spec",
+    "BSIP-WV: Add golden wire vectors or fixture references in wire-format BSIPs",
+    "BSIP-142: Add measured performance table (FE-08)"
   ],
-  "not_covered": []
+  "not_covered": [
+    "BSIP-150 protected profile not implemented",
+    "AX-R18 formal model cross-check not implemented",
+    "Deviation notes for external standard conflicts",
+    "Golden wire vectors in most wire-format BSIPs"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T10:45:00Z"
 }

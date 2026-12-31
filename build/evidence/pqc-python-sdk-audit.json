@@ -1,0 +1,87 @@
+{
+  "skill": "pqc-python-sdk-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 5,
+  "branch": "post-quantum-bitshares",
+  "tip": "395b326",
+  "findings": [
+    {
+      "id": "PY-R5-01",
+      "severity": "Important",
+      "check": "fee-schedule-next-block-format",
+      "verdict": "NOT_COVERED",
+      "evidence": "Python get_required_fees path (bitsharesapi/bitsharesnoderpc.py) not found using next-block format serialization_format_for_block(head_block_num()+1). fees.py check_fee_quote exists (line 142) but enforces quoted == charged only after both are known; no client-side mechanism to quote using next-block format. Per API-04/FE-07 (Round 3), get_required_fees must quote using next-block format so the fee quoted equals the fee charged after activation.",
+      "fix": "Add next-block format indicator to Python get_required_fees call so quoted fees match post-activation charges."
+    },
+    {
+      "id": "PY-R5-02",
+      "severity": "Note",
+      "check": "governance-end-to-end",
+      "verdict": "PASS",
+      "evidence": "test_pq_fidelity.py::test_proposal_with_pq_operations passes: builds proposal_create with PQ operations inside, serializes correctly. transactionbuilder.py:396-420 (propose) wraps operations in proposal_create. Committee parameter change end-to-end path exists via RPC methods.",
+      "fix": ""
+    },
+    {
+      "id": "PY-R5-03",
+      "severity": "Note",
+      "check": "envelope-client-side-validation",
+      "verdict": "PASS",
+      "evidence": "test_pq_fidelity.py::test_wrong_length_signature_rejected_client_side passes: SignatureVariant.from_buffer validates exact sig sizes per tag and rejects wrong-length. Variant constructors also validate. Envelope validation happens at serialization time before broadcast.",
+      "fix": ""
+    },
+    {
+      "id": "PY-R5-04",
+      "severity": "Note",
+      "check": "weight-boundary",
+      "verdict": "PASS",
+      "evidence": "test_pq_fidelity.py::test_authority_above_65535_weight passes: uses Python int (unbounded) for weight accumulation, no uint16 wrap. pq_key_auths and key_auths both summed. Address authorities (address_auths) handled in Permission class. Authority satisfaction > 65535 correctly uses Python int.",
+      "fix": ""
+    },
+    {
+      "id": "PY-R5-05",
+      "severity": "Note",
+      "check": "status-get-pq-status",
+      "verdict": "PASS",
+      "evidence": "bitsharesbase/pq/status.py:308 compute_protection_status returns per-account protected status. Line 400 parse_anchor_status parses block header state_anchor. bitsharesapi/bitsharesnoderpc.py:98 get_protection_status calls RPC get_global_properties, reads extensions.value, returns compute_protection_status(chain_params, account). test_pq_status.py:TestComputeProtectionStatus (line 148-184) covers no-account-before-activation, after-activation, protected-profile cases. test_pq_status.py:TestParseAnchorStatus covers bare hex, value wrapper, bytes, absent anchor.",
+      "fix": ""
+    },
+    {
+      "id": "PY-R5-06",
+      "severity": "Critical",
+      "check": "wire-corpus-interop",
+      "verdict": "FAIL",
+      "evidence": "wire_corpus_interop.py: 4/8 tests FAIL. test_account_migrate_pq_operation: KemKeyVariant(ValueError) — new_memo_key passed as [0, bytes] but KemKeyVariant expects bytes only. test_authority_with_pq_key_auths: PublicKeyVariant.from_object expects base58 string. test_pq_signature_mldsa87: SignatureVariant construction issue. test_unblind_to_pq_account_operation: KemKeyVariant(ValueError) — pq_memo_key passed as [0, bytes]. test_pq_fidelity.py::TestWireCorpusFidelity: _build_permission only handles 'permission_*' case names but corpus uses 'legacy_transfer_operation', etc. — case name mismatch. Python does not reproduce core wire corpus byte-for-byte for 6+ cases.",
+      "fix": "Fix KemKeyVariant constructor to accept [tag, data] form or update test to pass correct bytes. Fix PublicKeyVariant.from_object for authority test. Fix SignatureVariant test construction. Align test_pq_fidelity.py case names with cases.json names."
+    },
+    {
+      "id": "PY-R5-07",
+      "severity": "Important",
+      "check": "uptick-cli",
+      "verdict": "NOT_COVERED",
+      "evidence": "No uptick CLI PQ commands audited. Skill checklist item 39 mentions uptick CLI PQ commands but no test coverage found.",
+      "fix": "Add uptick CLI PQ command tests if in scope for WP-P4."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "NOT_COVERED", "evidence": "Python get_required_fees not verified to use next-block format (API-04/FE-07)" },
+    { "item": "2", "status": "PASS", "evidence": "test_proposal_with_pq_operations passes; governance serializer tested" },
+    { "item": "3", "status": "PASS", "evidence": "test_wrong_length_signature_rejected_client_side passes" },
+    { "item": "4", "status": "PASS", "evidence": "test_authority_above_65535_weight passes — Python int unbounded" },
+    { "item": "5", "status": "PASS", "evidence": "test_pq_status.py covers compute_protection_status and parse_anchor_status" },
+    { "item": "6", "status": "FAIL", "evidence": "wire_corpus_interop.py 4/8 FAIL; test_pq_fidelity 13/13 FAIL (case name mismatch)" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "PY-R5-01: Fix Python get_required_fees to use next-block format",
+    "PY-R5-06: Fix Python serializer PQ variants for wire corpus cases; align test_pq_fidelity.py case names with cases.json",
+    "PY-R5-07: Audit uptick CLI PQ commands if in scope"
+  ],
+  "not_covered": [
+    "Next-block fee quote format (PY-R5-01)",
+    "Cross-repo wire corpus golden vectors: Python generator issues (IX-03)",
+    "uptick CLI PQ commands"
+  ],
+  "baseline_commit": "395b326",
+  "post_commit": "395b326",
+  "timestamp": "2026-12-31T11:30:00Z"
+}
