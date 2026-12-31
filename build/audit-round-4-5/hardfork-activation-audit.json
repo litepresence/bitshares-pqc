@@ -1,0 +1,84 @@
+{
+  "skill": "hardfork-activation-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "HF-01",
+      "severity": "Note",
+      "check": "phase-1-scope",
+      "verdict": "PASS",
+      "evidence": "anchor_evaluator.cpp:26-27 (attest_anchor_evaluator::do_evaluate hardfork-gated with HARDFORK_ANCHOR_TIME). anchor_evaluator.cpp:110-111 (dispute_anchor_evaluator::do_evaluate hardfork-gated). db_maint.cpp:1936-1937 (emit_state_anchor hardfork-gated). db_block.cpp:650-651 (anchor_record_v1 in extensions only when HARDFORK_ANCHOR_PASSED). No pruning code active at Phase 1 — pruning is Phase 3 (§7).",
+      "fix": ""
+    },
+    {
+      "id": "HF-02",
+      "severity": "Note",
+      "check": "header-extensions",
+      "verdict": "PASS",
+      "evidence": "db_block.cpp:648-657 (_generate_block emits anchor_record_v1 in block_header.extensions at maintenance boundary, gated by HARDFORK_ANCHOR_PASSED && next_maintenance_time <= when). base.hpp:151 (future_extensions = static_variant<void_t, anchor_record_v1>). Issue 1136 review present — header extension in _generate_block is explicitly commented (§4.3).",
+      "fix": ""
+    },
+    {
+      "id": "HF-03",
+      "severity": "Note",
+      "check": "hf-gating",
+      "verdict": "PASS",
+      "evidence": "anchor_evaluator.cpp:26-27, 110-111 (evaluators reject pre-fork). db_maint.cpp:1936-1937 (emit_state_anchor rejects pre-fork). chain_parameters.hpp:102 (pq_serialization_active one-way latch in extensions). No new op/object accepted pre-fork — all anchor-related evaluators check HARDFORK_ANCHOR_TIME/HARDFORK_ANCHOR_PASSED.",
+      "fix": ""
+    },
+    {
+      "id": "HF-04",
+      "severity": "Note",
+      "check": "no-floats-unordered-wallclock",
+      "verdict": "PASS",
+      "evidence": "db_block.cpp:648-657 uses head_block_num() and next_maintenance_time (chain time only, no wall-clock). anchor.hpp uses fixed-width types (uint8_t, uint32_t, uint64_t, fc::ripemd160, fc::sha256). No floats or unordered containers in anchor path.",
+      "fix": ""
+    },
+    {
+      "id": "HF-05",
+      "severity": "Note",
+      "check": "state-bounded",
+      "verdict": "PASS",
+      "evidence": "anchor_record_v1 is a fixed-size struct (anchor.hpp:25-35) — no open growth. state_anchor_object contains anchor_record_v1 + attesting_witnesses set (bounded by witness count). pruning_policy.cpp never prunes anchor chain itself (never-prune list). Anchor chain is bounded — one anchor per maintenance interval.",
+      "fix": ""
+    },
+    {
+      "id": "HF-06",
+      "severity": "Important",
+      "check": "genesis-safety",
+      "verdict": "QUALIFIED",
+      "evidence": "make_anchor_record (db_maint.cpp:1910-1931) handles empty anchor index (genesis-safe: prev_anchor_hash = fc::sha256() when no prior anchors). But genesis initialization path for anchor-related state not explicitly reviewed — state_anchor_object created only at maintenance after fork, not at genesis.",
+      "fix": "Document genesis safety: state_anchor_object is not created at genesis; first anchor emitted at first maintenance after Phase 1 hardfork."
+    },
+    {
+      "id": "HF-07",
+      "severity": "Critical",
+      "check": "phase-1-scope",
+      "verdict": "PASS",
+      "evidence": "No pruning code active at Phase 1. pruning_policy.cpp is gated to Phase 3 (§7). emit_state_anchor only creates anchor_object — no pruning. Pruning path not invoked in db_block or db_maint Phase 1 code.",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "anchor_evaluator.cpp:26-27, 110-111; db_maint.cpp:1936-1937; db_block.cpp:650-651" },
+    { "item": "2", "status": "PASS", "evidence": "db_block.cpp:648-657; base.hpp:151 (future_extensions variant)" },
+    { "item": "3", "status": "PASS", "evidence": "All anchor evaluators hardfork-gated; chain_parameters.hpp:102 one-way latch" },
+    { "item": "4", "status": "PASS", "evidence": "No floats/unordered/wall-clock in anchor path" },
+    { "item": "5", "status": "PASS", "evidence": "anchor_record_v1 fixed-size; pruning_policy.cpp never-prune includes anchor chain" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "make_anchor_record handles empty anchor index (genesis-safe), but genesis initialization path not explicitly reviewed" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "HF-06: Document genesis safety for anchor state (no state_anchor_object at genesis; first anchor at first post-fork maintenance)"
+  ],
+  "not_covered": [
+    "Phase 2 snapshot boot",
+    "Phase 3 pruning (covered by pruning-invariant-audit)"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T08:00:00Z"
+}

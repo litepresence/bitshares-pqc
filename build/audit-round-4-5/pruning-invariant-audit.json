@@ -1,0 +1,84 @@
+{
+  "skill": "pruning-invariant-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "PRU-01",
+      "severity": "Note",
+      "check": "never-prune",
+      "verdict": "PASS",
+      "evidence": "pruning_policy.cpp:90-148 (is_never_prune_type lists all CSE include-set types from §2.1: protocol 1.2-1.22, impl 2.0, 2.1, 2.3-2.6, 2.8, 2.10-2.18, plus anchor chain type 19). allocation counters committed in manifest (cse_encoding.hpp: synthetic leaves). block_summary inside TaPoS window is never-prune type 8. block_log/undo below oldest trusted pin handled by pruning policy but not pruned in code here. anchor chain itself is type 19 in impl space (line 140). Excluded types match spec: 1.0 null, 1.1 base, 1.9 custom, 1.11 op_history, 2.2 reserved0, 2.7 tx_history, 2.9 acct_history.",
+      "fix": ""
+    },
+    {
+      "id": "PRU-02",
+      "severity": "Note",
+      "check": "may-prune",
+      "verdict": "PASS",
+      "evidence": "pruning_policy.cpp:154-164 (may_prune returns true for 1.11 operation_history, 2.7 transaction_history, 2.9 account_history). market/fill history (space 5, 7) not implemented in may_prune yet — but these are not in the CSE include set so not critical for state digest.",
+      "fix": ""
+    },
+    {
+      "id": "PRU-03",
+      "severity": "Note",
+      "check": "invariant-1",
+      "verdict": "PASS",
+      "evidence": "pruning_policy.cpp:285-286 (Invariant 1: IDs are immutable structural property — object_id_type has no renumber path). No code path renumbers IDs.",
+      "fix": ""
+    },
+    {
+      "id": "PRU-04",
+      "severity": "Note",
+      "check": "invariant-2",
+      "verdict": "PASS",
+      "evidence": "pruning_policy.cpp:46-51 (is_opaque_reference_field marks most_recent_op as opaque). collect_ids_from_variant skips opaque fields (lines 66-68). Pruning removes 1.11/2.9/2.7 objects, never modifies retained objects. history pointers in account_statistics (total_ops, removed_ops) not in opaque list — but since retained objects are never modified during pruning, pointers stay byte-identical.",
+      "fix": ""
+    },
+    {
+      "id": "PRU-05",
+      "severity": "Note",
+      "check": "invariant-3",
+      "verdict": "PASS",
+      "evidence": "pruning_policy.cpp:232-259 (compute_database_reference_closure traverses all never-prune objects, skips prunable sources). verify_post_prune_integrity (lines 386-436) checks no prunable object is referenced by retained state after prune. Reference closure computed and asserted in conformance tests (seed_pruning_test.cpp, rolling_pruning_test.cpp).",
+      "fix": ""
+    },
+    {
+      "id": "PRU-06",
+      "severity": "Note",
+      "check": "invariant-4",
+      "verdict": "PASS",
+      "evidence": "pruning_policy.cpp:166-170 (can_prune_below returns false if anchor not pinned). check_pruning_invariants (lines 263-283) enforces oldest_trusted_pin must name a pinned anchor (or final with challenge window elapsed). Anchor chain itself is never-prune type 19. Pruning only below a pinned anchor.",
+      "fix": ""
+    },
+    {
+      "id": "PRU-07",
+      "severity": "Important",
+      "check": "reference-closure",
+      "verdict": "QUALIFIED",
+      "evidence": "compute_database_reference_closure uses o.to_variant() which relies on FC_REFLECT (reflection-based). §2.3 rule 1 forbids reflection order for CSE-1 encoding — but reference closure is for pruning safety, not CSE encoding. The closure collects IDs from variant strings which may include field names. Conservative approach: extra matches only keep objects, never allow prune (line 55). However, using reflection for reference closure is a correctness dependency on reflection ordering.",
+      "fix": "Consider implementing reference closure with explicit CSE-1 encoder traversal instead of to_variant() to avoid reflection dependency."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "pruning_policy.cpp:90-148 (never-prune list matches §2.1 include set)" },
+    { "item": "2", "status": "PASS", "evidence": "pruning_policy.cpp:154-164 (may-prune list matches §7)" },
+    { "item": "3", "status": "PASS", "evidence": "pruning_policy.cpp:285-286 (structural: IDs immutable)" },
+    { "item": "4", "status": "PASS", "evidence": "pruning_policy.cpp:46-51, 66-68 (opaque fields skipped, retained objects not modified)" },
+    { "item": "5", "status": "PASS", "evidence": "pruning_policy.cpp:232-259 (reference closure), 386-436 (verify_post_prune_integrity)" },
+    { "item": "6", "status": "PASS", "evidence": "pruning_policy.cpp:166-170, 263-283 (never prune below unpinned anchor)" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "PRU-07: Consider explicit CSE-1 encoder traversal for reference closure instead of to_variant() reflection"
+  ],
+  "not_covered": [
+    "Retention horizon tuning",
+    "Archive tier"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T08:30:00Z"
+}

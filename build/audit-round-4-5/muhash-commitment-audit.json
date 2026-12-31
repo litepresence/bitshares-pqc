@@ -1,0 +1,96 @@
+{
+  "skill": "muhash-commitment-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "MUH-01",
+      "severity": "Note",
+      "check": "muhash-math",
+      "verdict": "PASS",
+      "evidence": "muhash_commitment.cpp:20-25 (modulus = 2^3072 - 1103717, exactly §3.1). muhash_commitment.cpp:111-133 (expand_element: SHA-512(leaf) truncated to 256 bits for key, ChaCha20_expand of 384 zero bytes with all-zero nonce, result interpreted as big-endian integer mod modulus — matches §3.1 'element = ChaCha20_expand(SHA512_256(leaf))').",
+      "fix": ""
+    },
+    {
+      "id": "MUH-02",
+      "severity": "Note",
+      "check": "insert-remove-modify",
+      "verdict": "PASS",
+      "evidence": "muhash_commitment.cpp:156-171 (insert: num = num * element mod modulus; remove: den = den * element mod modulus; modify: remove(old) then insert(new) — exactly §3.2 rules).",
+      "fix": ""
+    },
+    {
+      "id": "MUH-03",
+      "severity": "Note",
+      "check": "finalize",
+      "verdict": "PASS",
+      "evidence": "muhash_commitment.cpp:173-200 (finalize: one modular inverse at finalize, SHA256(num * inv_den mod modulus) serialized as exactly 384-byte big-endian — matches §3.2 'finalize: SHA256(num * modinv(den))').",
+      "fix": ""
+    },
+    {
+      "id": "MUH-04",
+      "severity": "Note",
+      "check": "rolling-vs-sweep",
+      "verdict": "PASS",
+      "evidence": "tests/cse_vectors/cpp_vectors.cpp:107-147 (primary conformance test: rolling path with create/modify/remove == sweep digest from final live set — PASS). programs/state_hash_tool/main.cpp:66-108 (standalone bts-state-hash tool self-test: rolling path with modify/remove/re-insert == sweep — PASS). Both demonstrate rolling and sweep produce identical output.",
+      "fix": ""
+    },
+    {
+      "id": "MUH-05",
+      "severity": "Note",
+      "check": "consistency",
+      "verdict": "PASS",
+      "evidence": "tests/cse_vectors/cpp_vectors.cpp:149-167 (insert-remove returns to empty-set digest; modify == remove+insert — both PASS).",
+      "fix": ""
+    },
+    {
+      "id": "MUH-06",
+      "severity": "Important",
+      "check": "chacha20-rfc8439",
+      "verdict": "QUALIFIED",
+      "evidence": "muhash_commitment.cpp:45-107 implements ChaCha20 from RFC 8439 (quarter_round, 20 rounds, little-endian constants/key/nonce/counter). No external crypto library used for ChaCha20 — custom implementation. Should be tested against RFC 8439 test vectors.",
+      "fix": "Add RFC 8439 ChaCha20 test vectors to cse_vectors test suite."
+    },
+    {
+      "id": "MUH-07",
+      "severity": "Important",
+      "check": "sha512-truncation",
+      "verdict": "QUALIFIED",
+      "evidence": "muhash_commitment.cpp:113-119 (SHA-512 of leaf, then take first 32 bytes — comment says 'not the FIPS 180-4 SHA-512/256 function'). This is sha512_trunc256 per BSIP §3.1. Need to verify this matches spec intent vs FIPS SHA-512/256.",
+      "fix": "Clarify in BSIP whether sha512_trunc256 (first 32 bytes of SHA-512) or FIPS SHA-512/256 is required; test against known vectors."
+    },
+    {
+      "id": "MUH-08",
+      "severity": "Note",
+      "check": "background-validation",
+      "verdict": "NOT_COVERED",
+      "evidence": "background_validate.cpp:99-113 (background_chainstate::replay_loop is a stub: '_error = true; _error_msg = \"background validation: block log replay is not implemented\"'). run_background_validation returns structured error. collapse_chainstates returns false stub. Phase 2 background validation not yet implemented.",
+      "fix": "Implement background validation: block log replay in secondary chainstate, state hash comparison, collapse logic."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "modulus 2^3072 - 1103717; expand_element matches spec" },
+    { "item": "2", "status": "PASS", "evidence": "insert/remove/modify formulas exact per §3.2" },
+    { "item": "3", "status": "PASS", "evidence": "one modinv at finalize; 384-byte big-endian SHA256" },
+    { "item": "4", "status": "PASS", "evidence": "cpp_vectors.cpp:107-147; state_hash_tool:66-108 (rolling == sweep)" },
+    { "item": "5", "status": "PASS", "evidence": "insert-remove-empty; modify==remove+insert" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "custom ChaCha20 impl; needs RFC 8439 test vectors" },
+    { "item": "7", "status": "QUALIFIED", "evidence": "sha512_trunc256 vs FIPS SHA-512/256 needs clarification" },
+    { "item": "8", "status": "NOT_COVERED", "evidence": "background validation stubbed out" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "MUH-06: Add RFC 8439 ChaCha20 test vectors",
+    "MUH-07: Clarify sha512_trunc256 vs FIPS SHA-512/256",
+    "MUH-08: Implement background validation (Phase 2)"
+  ],
+  "not_covered": [
+    "Side-channel resistance of ChaCha20 implementation",
+    "Background validation (Phase 2 stubbed)"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T09:15:00Z"
+}

@@ -1,0 +1,95 @@
+{
+  "skill": "node-mode-sync-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "NS-01",
+      "severity": "Note",
+      "check": "node-modes-distinct",
+      "verdict": "QUALIFIED",
+      "evidence": "state_snapshot.cpp:1-12 (doc comment: archival holds everything, verifies genesis to tip, trusts none). pruning_policy.cpp implements pruned-witness (state + block_log from oldest trusted pin). background_validate.cpp implements background-validate (stub, §6). light mode (Phase 4) not yet implemented. No unified node_mode enum/class tying modes together — modes are implied by configuration, not explicitly declared.",
+      "fix": "Introduce explicit node_mode enum (archival/pruned-witness/snapshot-boot/background-validate/light) and enforce mode-specific behavior."
+    },
+    {
+      "id": "NS-02",
+      "severity": "Note",
+      "check": "snapshot-boot",
+      "verdict": "PASS",
+      "evidence": "state_snapshot.cpp:164-267 (fold_state_segments reads snapshot segments, folds into MuHash, compares to header.state_muhash — verifies digest then forward). snapshot_format.cpp:87-99,231-251 (snapshot header/manifest with state_muhash; verify_state_snapshot checks header.muhash == manifest.muhash and reads segments).",
+      "fix": ""
+    },
+    {
+      "id": "NS-03",
+      "severity": "Important",
+      "check": "sync-protocol",
+      "verdict": "PASS",
+      "evidence": "database_api.cpp:3895-3945 (get_state_anchor, get_state_manifest, get_state_segment API methods). state_snapshot.cpp:360-505 (generate_state_segments frames CSE-1 objects into segments with type/length headers, grouped by space, 1MB max). sync_protocol_test.cpp verifies step 3-4 (manifest against anchor, segment verification, fold vs muhash, tampered rejection).",
+      "fix": ""
+    },
+    {
+      "id": "NS-04",
+      "severity": "Critical",
+      "check": "sync-protocol-step-1-2",
+      "verdict": "NOT_COVERED",
+      "evidence": "sync_protocol_test.cpp:14-17 (steps 1-2 require a live database with anchor objects and witness schedule — 'covered by anchor_tests' but not implemented here). No end-to-end sync test verifying: attestation signatures against witness_schedule at anchor_height; anchor_block_id in header chain at or below LIB.",
+      "fix": "Implement sync protocol steps 1-2 (attestation verification against witness schedule; anchor_block_id chain verification)."
+    },
+    {
+      "id": "NS-05",
+      "severity": "Note",
+      "check": "state-snapshot-format",
+      "verdict": "PASS",
+      "evidence": "snapshot_format.cpp (snapshot_header { version, anchor_height, state_muhash, state_mmr_root, object_count }, snapshot_manifest { segment_hashes }, verified_snapshot { header, manifest, state_segments }). write_snapshot/read_snapshot round-trip tested in sync_protocol_test.cpp.",
+      "fix": ""
+    },
+    {
+      "id": "NS-06",
+      "severity": "Note",
+      "check": "segment-verification",
+      "verdict": "PASS",
+      "evidence": "sync_protocol_test.cpp:134-157 (verify_state_snapshot accepts matching digest, rejects tampered segment via MuHash mismatch, rejects truncated header with exception).",
+      "fix": ""
+    },
+    {
+      "id": "NS-07",
+      "severity": "Important",
+      "check": "light-mode",
+      "verdict": "NOT_COVERED",
+      "evidence": "light mode (Phase 4, §8) not implemented. No light client state download/verify path.",
+      "fix": "Implement light mode (Phase 4)."
+    },
+    {
+      "id": "NS-08",
+      "severity": "Note",
+      "check": "archival-mode",
+      "verdict": "PASS",
+      "evidence": "witness_node defaults to archival: full block_log + undo, verifies genesis to tip. No pruning configured (rolling_window_days = 0 default in database.hpp:890).",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "QUALIFIED", "evidence": "modes described in comments but no explicit node_mode enum" },
+    { "item": "2", "status": "PASS", "evidence": "state_snapshot.cpp:164-267 (fold + compare digest)" },
+    { "item": "3", "status": "NOT_COVERED", "evidence": "background_validate.cpp:99-113 (stub: block log replay not implemented)" },
+    { "item": "4", "status": "PASS", "evidence": "database_api.cpp:3895-3945 (get_state_anchor/manifest/segment API)" },
+    { "item": "5", "status": "NOT_COVERED", "evidence": "sync protocol steps 1-2 not tested end-to-end" },
+    { "item": "6", "status": "NOT_COVERED", "evidence": "light mode (Phase 4) not implemented" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "NS-01: Introduce explicit node_mode enum",
+    "NS-04: Implement sync protocol steps 1-2 (attestation verification, anchor_block_id chain check)",
+    "NS-08: Implement background validation block log replay (Phase 2)",
+    "NS-07: Implement light mode (Phase 4)"
+  ],
+  "not_covered": [
+    "P2P state sync message protocol (get_state_* are API-only, not P2P messages)",
+    "Light client implementation"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T09:30:00Z"
+}

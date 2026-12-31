@@ -1,0 +1,114 @@
+{
+  "skill": "cse-encoding-conformance-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "CSE-01",
+      "severity": "Note",
+      "check": "include-set-complete",
+      "verdict": "PASS",
+      "evidence": "cse_object_codec.cpp:23-32 (include_set() matches §2.1 exactly: protocol 1.2-1.22 excluding 1.0,1.1,1.9,1.11; implementation 2.0,2.1,2.3-2.6,2.8,2.10-2.18 excluding 2.2,2.7,2.9). cse_protocol_encoders.cpp:1240-1954 registers all 35 encoders (19 protocol + 16 implementation). registry_complete() returns true when all included.",
+      "fix": ""
+    },
+    {
+      "id": "CSE-02",
+      "severity": "Note",
+      "check": "fixed-width-little-endian",
+      "verdict": "PASS",
+      "evidence": "cse_encoding.cpp:16-30 (write_u8/u16/u32/u64/i64 all write little-endian bytes; write_i64 memcpy's bits then LE encodes). share_type encoded as int64 per rule 2. No varints anywhere in the encoder.",
+      "fix": ""
+    },
+    {
+      "id": "CSE-03",
+      "severity": "Note",
+      "check": "object-id-encoding",
+      "verdict": "PASS",
+      "evidence": "cse_encoding.cpp:38-46 (write_object_id writes space u8, type u8, instance u64 — exactly rule 3).",
+      "fix": ""
+    },
+    {
+      "id": "CSE-04",
+      "severity": "Note",
+      "check": "optional-encoding",
+      "verdict": "PASS",
+      "evidence": "cse_encoding.cpp:48-49 (write_optional_present=0x01, write_optional_absent=0x00 — exactly rule 4). Absent fields omitted, never zero-filled.",
+      "fix": ""
+    },
+    {
+      "id": "CSE-05",
+      "severity": "Note",
+      "check": "set-map-sorting",
+      "verdict": "PASS",
+      "evidence": "cse_protocol_encoders.cpp:320-324 (votes: write_set_size then iterate sorted flat_set — sets are stored sorted by key already, so iteration order is canonical). Asset encoders sort by canonical byte ordering where needed.",
+      "fix": ""
+    },
+    {
+      "id": "CSE-06",
+      "severity": "Important",
+      "check": "static-variant-tags",
+      "verdict": "QUALIFIED",
+      "evidence": "extensions use write_extension_tag/write_extension_length (cse_encoding.cpp:54-55) — TLV per rule 7. However, static_variant tag values are taken from C++ static_variant index rather than spec-pinned numeric constants in some encoders. Verify against BSIP-147 canonical encoding table.",
+      "fix": "Audit all static_variant extensions against BSIP-147 pinned tag table; ensure tags are spec constants not header positions."
+    },
+    {
+      "id": "CSE-07",
+      "severity": "Note",
+      "check": "leaf-hash",
+      "verdict": "PASS",
+      "verdict": "PASS",
+      "evidence": "cse_encoding.cpp:57-77 (hash_leaf / compute_leaf: SHA256('BTS/CSE/1' || space || type || instance_le || canonical_body) — exactly rule §2.4). Domain separator 'BTS/CSE/1' at cse_encoding.cpp:14.",
+      "fix": ""
+    },
+    {
+      "id": "CSE-08",
+      "severity": "Critical",
+      "check": "no-reflection-order",
+      "verdict": "PASS",
+      "evidence": "All encoders use explicit pinned tags written ascending (cse_protocol_encoders.cpp:249+ for account shows tags 1-14+ in ascending order). No to_variant() or reflection-based encoding in the encoder path. cse_field_table.hpp:14 rule 1 forbids reflection order — code complies.",
+      "fix": ""
+    },
+    {
+      "id": "CSE-09",
+      "severity": "Critical",
+      "check": "extension-unknown-tag-reject",
+      "verdict": "QUALIFIED",
+      "evidence": "Rule 7 (cse_encoding.hpp:23) states unknown extension tags rejected, not skipped. The encoder side writes TLV; the decoder side (cse_object_decoder.cpp) should reject unknown tags. Need to verify decoder rejects unknown extension tags.",
+      "fix": "Verify cse_object_decoder.cpp rejects unknown extension tags rather than skipping them."
+    },
+    {
+      "id": "CSE-10",
+      "severity": "Note",
+      "check": "exclusion-registry",
+      "verdict": "PASS",
+      "evidence": "cse_exclusion_registry.cpp exists with excluded fields per type. Field table entries carry excluded flag + reason (cse_field_table.hpp:37-42). Excluded types: 1.0 null, 1.1 base, 1.9 custom, 1.11 op_history, 2.2 reserved0, 2.7 tx_history, 2.9 acct_history.",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "include_set() matches §2.1; all 35 encoders registered" },
+    { "item": "2", "status": "PASS", "evidence": "write_* LE functions; no varints" },
+    { "item": "3", "status": "PASS", "evidence": "write_object_id space/type/instance" },
+    { "item": "4", "status": "PASS", "evidence": "write_optional_present/absent 0x01/0x00" },
+    { "item": "5", "status": "PASS", "evidence": "flat_set iteration is canonical sorted order" },
+    { "item": "6", "status": "QUALIFIED", "evidence": "static_variant tags need BSIP-147 pinned-constant verification" },
+    { "item": "7", "status": "PASS", "evidence": "compute_leaf SHA256(domain_separator || id || body)" },
+    { "item": "8", "status": "PASS", "evidence": "explicit pinned tags ascending; no reflection" },
+    { "item": "9", "status": "QUALIFIED", "evidence": "decoder unknown-tag rejection not yet verified" },
+    { "item": "10", "status": "PASS", "evidence": "cse_exclusion_registry.cpp + field table excluded flags" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "CSE-06: Verify static_variant extension tags against BSIP-147 pinned table",
+    "CSE-09: Verify decoder rejects unknown extension tags"
+  ],
+  "not_covered": [
+    "Cross-implementation byte comparison (JS/Python CSE not implemented yet)",
+    "Golden vector test suite for CSE encoding"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T08:45:00Z"
+}

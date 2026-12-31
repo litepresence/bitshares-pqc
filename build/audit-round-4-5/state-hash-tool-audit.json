@@ -1,0 +1,85 @@
+{
+  "skill": "state-hash-tool-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "SHT-01",
+      "severity": "Note",
+      "check": "purpose",
+      "verdict": "PASS",
+      "evidence": "programs/state_hash_tool/main.cpp:1-10 (bts-state-hash — Phase 0 standalone state digest tool §10 Phase 0). Off-chain only; no consensus change. Reproduces CSE-1 + MuHash state digest.",
+      "fix": ""
+    },
+    {
+      "id": "SHT-02",
+      "severity": "Note",
+      "check": "self-test",
+      "verdict": "PASS",
+      "evidence": "programs/state_hash_tool/main.cpp:72-109 (--self-test runs rolling path with modify/remove/re-insert vs sweep recompute; prints rolling vs sweep digest; PASS when equal). Primary conformance test §3.2: rolling == sweep.",
+      "fix": ""
+    },
+    {
+      "id": "SHT-03",
+      "severity": "Note",
+      "check": "cse-encoding",
+      "verdict": "PASS",
+      "evidence": "state_hash_tool/main.cpp:30-38 (encode_sample_account: tag 1 = name as u32-length + bytes, tag 2 = balance as int64 — matches CSE-1 encoding rules). compute_leaf wraps with domain separator 'BTS/CSE/1' + space/type/instance + body.",
+      "fix": ""
+    },
+    {
+      "id": "SHT-04",
+      "severity": "Note",
+      "check": "off-chain-only",
+      "verdict": "PASS",
+      "evidence": "main.cpp:6-7 ('Off-chain only; no consensus change'). No database dependency — uses synthetic sample_object tuples. Compiles as standalone program.",
+      "fix": ""
+    },
+    {
+      "id": "SHT-05",
+      "severity": "Critical",
+      "check": "register-encoders-not-used",
+      "verdict": "PASS",
+      "evidence": "main.cpp:12-14 includes cse_encoding.hpp, cse_exclusion_registry.hpp, muhash_commitment.hpp but does NOT register encoders via cse_object_codec — it uses its own sample_object encoding. This is correct for a standalone tool: it does not depend on the full encoder registry, avoiding circular dependency on database object types.",
+      "fix": ""
+    },
+    {
+      "id": "SHT-06",
+      "severity": "Important",
+      "check": "no-state-digest-api",
+      "verdict": "NOT_COVERED",
+      "evidence": "state_hash_tool is standalone; it does not compute digests from a live database state. It cannot be used to verify a running node's state against an anchor. No --db or --block-log flag to load real state.",
+      "fix": "Add optional --block-log flag to compute state digest from real chain state for anchor verification."
+    },
+    {
+      "id": "SHT-07",
+      "severity": "Note",
+      "check": "exit-codes",
+      "verdict": "PASS",
+      "evidence": "main.cpp:102-108 (exit 0 on PASS, exit 1 on FAIL, exit 2 on usage error). Script-friendly.",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "main.cpp:1-10 (Phase 0 standalone tool, off-chain)" },
+    { "item": "2", "status": "PASS", "evidence": "main.cpp:72-109 (--self-test rolling == sweep)" },
+    { "item": "3", "status": "PASS", "evidence": "main.cpp:30-38 (CSE-1 encoding per rules)" },
+    { "item": "4", "status": "PASS", "evidence": "main.cpp:6-7 (off-chain only)" },
+    { "item": "5", "status": "PASS", "evidence": "standalone, no encoder registry dependency" },
+    { "item": "6", "status": "NOT_COVERED", "evidence": "no --db/--block-log flag for real state digest" },
+    { "item": "7", "status": "PASS", "evidence": "exit 0/1/2" }
+  ],
+  "gate": "GO_WITH_CONDITIONS",
+  "conditions": [
+    "SHT-06: Add --block-log flag for live state digest computation"
+  ],
+  "not_covered": [
+    "Integration with database API state digest endpoint",
+    "Continuous state hash monitoring"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T09:45:00Z"
+}

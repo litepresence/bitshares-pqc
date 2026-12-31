@@ -1,0 +1,92 @@
+{
+  "skill": "anchor-attestation-audit",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4.5,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "ANC-01",
+      "severity": "Note",
+      "check": "anchor-format",
+      "verdict": "PASS",
+      "evidence": "anchor.hpp:25-35 (anchor_record_v1 fields match §4.3 exactly: cse_version u8, anchor_version u8, anchor_height u32, anchor_block_id ripemd160, state_muhash sha256, state_mmr_root sha256, object_count u64, prev_anchor_hash sha256, attestation_height u32). Carried in block_header.extensions via base.hpp:151 (future_extensions = static_variant<void_t, anchor_record_v1>).",
+      "fix": ""
+    },
+    {
+      "id": "ANC-02",
+      "severity": "Note",
+      "check": "attestation-threshold",
+      "verdict": "PASS",
+      "evidence": "anchor_evaluator.cpp:94-95 (2/3 threshold: attesting * 3 >= total_witnesses * 2). is_final set when threshold met. attesting_witnesses is a flat_set keyed by witness account id (line 87). Duplicate attestation rejected (lines 55-57).",
+      "fix": ""
+    },
+    {
+      "id": "ANC-03",
+      "severity": "Note",
+      "check": "challenge-window",
+      "verdict": "PASS",
+      "evidence": "db_maint.cpp:1952 (challenge_end = head_block_num() + ANCHOR_CHALLENGE_WINDOW). anchor_evaluator.cpp:155-158 (dispute rejected against pinned anchor or after challenge_window_end — hard stop). dispute_anchor_evaluator::do_evaluate enforces challenge window before do_apply (§5.2).",
+      "fix": ""
+    },
+    {
+      "id": "ANC-04",
+      "severity": "Note",
+      "check": "no-slashing",
+      "verdict": "PASS",
+      "evidence": "No slashing mechanism in anchor_evaluator.cpp or pruning_policy.cpp. Dispute against pinned anchor clears attestations (do_apply line 168-171) rather than slashing. Trust floor is social (§5.3).",
+      "fix": ""
+    },
+    {
+      "id": "ANC-05",
+      "severity": "Critical",
+      "check": "fail-closed",
+      "verdict": "PASS",
+      "evidence": "anchor_evaluator.cpp:155-158 (dispute against pinned anchor: FC_ASSERT false — refusing to continue, never throws from do_apply). Node refuses to proceed on digest mismatch (§5.4). db_block.cpp:1373-1375 (state_anchor validation: FC_ASSERT next_block.state_anchor.value == expected_anchor — hard fail on mismatch).",
+      "fix": ""
+    },
+    {
+      "id": "ANC-06",
+      "severity": "Note",
+      "check": "cadence",
+      "verdict": "PASS",
+      "evidence": "db_maint.cpp:1697 (emit_state_anchor called at maintenance). db_block.cpp:650-651 (anchor emitted when next_maintenance_time <= when). ANCHOR_CHALLENGE_WINDOW constant defined for provisional period. Maintenance interval default 86400s.",
+      "fix": ""
+    },
+    {
+      "id": "ANC-07",
+      "severity": "Note",
+      "check": "chaining",
+      "verdict": "PASS",
+      "evidence": "anchor.hpp:33 (prev_anchor_hash field). make_anchor_record (db_maint.cpp:1922-1928) chains to previous anchor via anchor_record_hash(itr->anchor_record). Genesis-safe: prev_anchor_hash = fc::sha256() when no prior anchors.",
+      "fix": ""
+    },
+    {
+      "id": "ANC-08",
+      "severity": "Important",
+      "check": "signature-verification",
+      "verdict": "PASS",
+      "evidence": "anchor_evaluator.cpp:62-77 (signature over H(anchor_record_v1) verified against witness active authority key_auths). Recovers public key from signature, checks against account's active keys. No PQ attestation signing yet — classical secp256k1 only for attestations.",
+      "fix": ""
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "PASS", "evidence": "anchor.hpp:25-35 matches §4.3 field list exactly" },
+    { "item": "2", "status": "PASS", "evidence": "anchor_evaluator.cpp:94-95 (2/3 threshold)" },
+    { "item": "3", "status": "PASS", "evidence": "db_maint.cpp:1952; anchor_evaluator.cpp:155-158 (challenge window enforced)" },
+    { "item": "4", "status": "PASS", "evidence": "No slashing in anchor code; trust floor social" },
+    { "item": "5", "status": "PASS", "evidence": "anchor_evaluator.cpp:155-158 (fail-closed on pinned anchor dispute); db_block.cpp:1373-1375 (hard fail on anchor mismatch)" },
+    { "item": "6", "status": "PASS", "evidence": "db_maint.cpp:1697; db_block.cpp:650-651 (anchor at maintenance boundary)" },
+    { "item": "7", "status": "PASS", "evidence": "anchor.hpp:33 (prev_anchor_hash); db_maint.cpp:1922-1928 (chaining)" }
+  ],
+  "gate": "GO",
+  "conditions": [],
+  "not_covered": [
+    "Annual pin distribution in shipped chainparams",
+    "PQ witness attestation signing (classical secp256k1 only for attestations)",
+    "Dispute UI"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T08:15:00Z"
+}

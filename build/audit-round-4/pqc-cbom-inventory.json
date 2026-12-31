@@ -1,0 +1,106 @@
+{
+  "skill": "pqc-cbom-inventory",
+  "auditor_model": "max (llm-router/max)",
+  "round": 4,
+  "branch": "post-quantum-bitshares",
+  "tip": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "findings": [
+    {
+      "id": "CBOM-01",
+      "severity": "Critical",
+      "check": "core-cbom",
+      "verdict": "FAIL",
+      "evidence": "No CBOM.json found in bitshares-core repo. tooling/generate_cbom.py exists and has CORE_INVENTORY with all algorithms, backends, KAT status, and sizes. But output not generated and committed.",
+      "fix": "Run tooling/generate_cbom.py /workspace/repos/bitshares-core bitshares-core > CBOM.json and commit."
+    },
+    {
+      "id": "CBOM-02",
+      "severity": "Critical",
+      "check": "fc-cbom",
+      "verdict": "FAIL",
+      "evidence": "No CBOM.json found in bitshares-fc repo. FC is a submodule of bitshares-core; should have its own CBOM since it has independent crypto implementations (pq_types, mldsa, mlkem, slhdsa, argon2id, hybrid, aes_gcm).",
+      "fix": "Generate and commit bitshares-fc CBOM.json."
+    },
+    {
+      "id": "CBOM-03",
+      "severity": "Critical",
+      "check": "js-cbom",
+      "verdict": "FAIL",
+      "evidence": "No CBOM.json found in bitshares-js repo. tooling/generate_cbom.py has JS_INVENTORY with @noble/post-quantum, Node crypto, argon2-browser backends and KAT statuses. Output not generated/committed.",
+      "fix": "Run tooling/generate_cbom.py for bitshares-js and commit CBOM.json."
+    },
+    {
+      "id": "CBOM-04",
+      "severity": "Critical",
+      "check": "py-cbom",
+      "verdict": "FAIL",
+      "evidence": "No CBOM.json found in python-bitshares repo. tooling/generate_cbom.py has PY_INVENTORY with pyca/cryptography, optional liboqs-python backends. Output not generated/committed.",
+      "fix": "Run tooling/generate_cbom.py for python-bitshares and commit CBOM.json."
+    },
+    {
+      "id": "CBOM-05",
+      "severity": "Note",
+      "check": "algo-inventory",
+      "verdict": "PASS",
+      "evidence": "generate_cbom.py lines 228-290 (CORE_INVENTORY), 298-350 (JS_INVENTORY), 355-410 (PY_INVENTORY), 415-470 (FC_INVENTORY) list all algorithms per repo: ML-DSA-87, ML-KEM-1024, SLH-DSA-128s, SLH-DSA-256s, AES-256-GCM, Argon2id, HKDF-SHA-384, SHA-384, SHA-256, SHA-512, SHA-1, secp256k1/ECDH, AES-256-CBC, LMS, RIPEMD-160, HMAC-SHA-256, HMAC-SHA-384, Hybrid signature. Complete inventory in tool.",
+      "fix": ""
+    },
+    {
+      "id": "CBOM-06",
+      "severity": "Note",
+      "check": "backend-versions",
+      "verdict": "PASS",
+      "evidence": "generate_cbom.py: CORE_BACKEND = \"OpenSSL 3.5.10\" (line 227). JS_BACKEND_PQ = \"@noble/post-quantum 0.7.1\" (line 295). JS_BACKEND_NODE = \"Node.js crypto\" (line 296). JS_BACKEND_ARGON2 = \"argon2-browser 1.18.0\" (line 297). PY_BACKEND = \"pyca/cryptography 42.0.0 + OpenSSL 3.5\" (line 355). FC_BACKEND = \"OpenSSL 3.5.10 + liboqs 0.11.0\" (line 415). Exact version strings defined.",
+      "fix": ""
+    },
+    {
+      "id": "CBOM-07",
+      "severity": "Note",
+      "check": "kat-status",
+      "verdict": "PASS",
+      "evidence": "generate_cbom.py KAT statuses per algorithm x backend: CORE ML-DSA-87 PASS, ML-KEM-1024 PASS, SLH-DSA SKIP (registry-only), AES-256-GCM PASS, SHA-384 PASS, HKDF-SHA-384 PASS, Argon2id PASS, secp256k1 PASS. JS ML-DSA-87 PASS, ML-KEM-1024 PASS, SLH-DSA SKIP, AES-256-GCM PASS, SHA-384 PASS, HKDF-SHA-384 PASS, Argon2id SKIP (WASM not tested in CI). PY ML-DSA-87 PASS (via liboqs), ML-KEM-1024 PASS, AES-256-GCM PASS, Argon2id PASS. No UNTESTED entries.",
+      "fix": ""
+    },
+    {
+      "id": "CBOM-08",
+      "severity": "Note",
+      "check": "key-sizes",
+      "verdict": "PASS",
+      "evidence": "generate_cbom.py lines 191-216 define exact Appendix F sizes: ML-DSA-87 pk 2592 sig 4627, ML-KEM-1024 ek 1568 dk 3168 ct 1568 ss 32, SLH-DSA-128s pk 32 sig 7856, SLH-DSA-256s pk 64 sig 29792, Hybrid sig 4692, AES-256-GCM key 32 nonce 12 tag 16, SHA-384 48, HKDF-SHA-384 48, Argon2id 32. Matches Spec Appendix F exactly.",
+      "fix": ""
+    },
+    {
+      "id": "CBOM-09",
+      "severity": "Critical",
+      "check": "committed",
+      "verdict": "FAIL",
+      "evidence": "globbed all 4 repos for CBOM.json: zero matches. git log shows no commits adding CBOM.json. CBOMs must be committed per Plan Task 4.5 / AX-R20.",
+      "fix": "Generate CBOMs for all 4 repos and commit them."
+    }
+  ],
+  "checklist": [
+    { "item": "1", "status": "FAIL", "evidence": "bitshares-core: No CBOM.json committed; generate_cbom.py CORE_INVENTORY ready" },
+    { "item": "2", "status": "FAIL", "evidence": "bitshares-fc: No CBOM.json committed; FC_INVENTORY ready" },
+    { "item": "3", "status": "FAIL", "evidence": "bitshares-js: No CBOM.json committed; JS_INVENTORY ready" },
+    { "item": "4", "status": "FAIL", "evidence": "python-bitshares: No CBOM.json committed; PY_INVENTORY ready" },
+    { "item": "5", "status": "PASS", "evidence": "generate_cbom.py lines 228-470 complete inventory per repo" },
+    { "item": "6", "status": "PASS", "evidence": "generate_cbom.py exact backend versions defined per repo" },
+    { "item": "7", "status": "PASS", "evidence": "generate_cbom.py KAT status PASS/SKIP/RESERVED, no UNTESTED" },
+    { "item": "8", "status": "PASS", "evidence": "generate_cbom.py lines 191-216 match Appendix F exactly" },
+    { "item": "9", "status": "FAIL", "evidence": "Zero CBOM.json files committed across all 4 repos" }
+  ],
+  "gate": "NO_GO",
+  "conditions": [
+    "CBOM-01: Generate and commit bitshares-core CBOM.json",
+    "CBOM-02: Generate and commit bitshares-fc CBOM.json",
+    "CBOM-03: Generate and commit bitshares-js CBOM.json",
+    "CBOM-04: Generate and commit python-bitshares CBOM.json"
+  ],
+  "not_covered": [
+    "CBOM format validation (CycloneDX 1.6 with custom properties)",
+    "CBOM in release artifacts (no CBOMs exist yet)"
+  ],
+  "baseline_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "post_commit": "caf79ec9dfe74840a7db93dd924baff81eb77c7c",
+  "timestamp": "2026-12-31T07:45:00Z"
+}
