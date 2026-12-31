@@ -186,6 +186,61 @@
       "merged": true,
       "acceptance_gates": ["AX-R13"],
       "implemented_in": "WP-J1, WP-P1"
+    },
+    {
+      "number": 112,
+      "title": "Stealth Track-B Activation",
+      "file": "BSIP-112-stealth-track-b-activation.md",
+      "status": "Draft",
+      "type": "Consensus",
+      "created": "2026-12-31",
+      "merged": true,
+      "acceptance_gates": ["AX-MS-1", "AX-MS-2"],
+      "implemented_in": "WP-S1-A, WP-S1-B, WP-S1-E"
+    },
+    {
+      "number": 113,
+      "title": "Stealth Operations (oracle, vault, reference asset)",
+      "file": "BSIP-113-stealth-operations.md",
+      "status": "Draft",
+      "type": "Protocol",
+      "created": "2026-12-31",
+      "merged": true,
+      "acceptance_gates": ["AX-MS-3", "AX-MS-4"],
+      "implemented_in": "WP-S1-A, WP-S1-B, WP-S1-F, WP-S1-G"
+    },
+    {
+      "number": 114,
+      "title": "Stealth Genesis Objects",
+      "file": "BSIP-114-stealth-genesis-objects.md",
+      "status": "Draft",
+      "type": "Consensus",
+      "created": "2026-12-31",
+      "merged": true,
+      "acceptance_gates": ["AX-MS-1", "AX-MS-6"],
+      "implemented_in": "WP-S1-C"
+    },
+    {
+      "number": 115,
+      "title": "Stealth Confidential Exit Window",
+      "file": "BSIP-115-stealth-confidential-exit.md",
+      "status": "Draft",
+      "type": "Governance",
+      "created": "2026-12-31",
+      "merged": true,
+      "acceptance_gates": ["AX-MS-5"],
+      "implemented_in": "WP-S1-A, WP-S1-D, WP-S1-H"
+    },
+    {
+      "number": 116,
+      "title": "Stealth Wire Format and Replay",
+      "file": "BSIP-116-stealth-wire-replay.md",
+      "status": "Draft",
+      "type": "Protocol",
+      "created": "2026-12-31",
+      "merged": true,
+      "acceptance_gates": ["AX-MS-7"],
+      "implemented_in": "WP-S1-F, WP-S1-G, WP-S1-H"
     }
   ]
 }

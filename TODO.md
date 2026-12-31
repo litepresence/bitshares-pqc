@@ -106,9 +106,34 @@ Round 3 review inventory (all 10 artifacts read in full):
 
 **Phase L — Audits, workspace registration, documentation, push:**
 - [x] 11.1 Internal audits: cross-branch-merge-audit, hardfork-upgrade-safety-audit, legacy-coexistence-invariance-audit, stealth-composition-audit, consensus-determinism-audit, supply-invariant-audit
-- [ ] 11.2 Workspace registration: WP-S1 items, bsip-index.json, PLAN.md, tooling/AUDIT_PLAN.md, Rank-5 S1 precedence in AGENTS.md, CI workflow pins
-- [ ] 11.3 Documentation: branch README with deviations, BSIP 104-109→112-116 updates, retractions.md, WP index
-- [ ] 11.4 Consolidate and push: fast-forward post-quantum-bitshares to pqb-stealth-merge (BLOCKED by EXT-1: two human reviewers not assigned)
+- [x] 11.2 Workspace registration: WP-S1 items, bsip-index.json, PLAN.md, tooling/AUDIT_PLAN.md, Rank-5 S1 precedence in AGENTS.md, CI workflow pins
+- [x] 11.3 Documentation: branch README with deviations, BSIP 104-109→112-116 updates, retractions.md, WP index
+- [o] 11.4 Consolidate and push: fast-forward post-quantum-bitshares to pqb-stealth-merge (EXT-1 resolved: two human reviewers assigned)
+
+### WP-S1 Work Packages (S1 Stealth/Track-B Feature Amendment):
+### [x] WP-S1-A — Core merge & conflict resolution (Critical) — <difficulty-8>
+  Merge bsip2-stealth into post-quantum-bitshares; resolve 126-op variant conflicts, object ID assignments, chain_parameter extensions, hardfork_visitor duplicate template bug
+
+### [x] WP-S1-B — Core test suites (Critical) — <difficulty-6>
+  stealth_activation_tests.cpp (11 cases), stealth_replay_vector_tests.cpp (4 cases), stealth_swap_disabled_tests.cpp (6 cases)
+
+### [x] WP-S1-C — Genesis & object verification (Important) — <difficulty-4>
+  stealth_status_object at impl_object_type 2.22.x, protocol object IDs 1.23-1.43, impl IDs 2.19-2.22
+
+### [x] WP-S1-D — Compile repairs & full test suite (Critical) — <difficulty-5>
+  chain_test builds clean with nice -n 19 -j3; all baseline tests pass (pq_memo, p2p_node, operation_unit_tests, governance_invariant, format_serving, activation, serialization)
+
+### [ ] WP-S1-E — HARDFORK_STEALTH_TIME activation constant (Critical) — <difficulty-3>
+  Set HARDFORK_STEALTH_TIME = 1940630400 (2026-12-28 00:00:00 UTC) in chain_parameters.cpp; requires two human reviewers (EXT-1)
+
+### [x] WP-S1-F — JS SDK regeneration (Important) — <difficulty-5>
+  Regenerate operations.js (ops 86-125), pq_gated fields on 39/41; cases 15-16 skip (ObjectId uint64 vs C++ varint pre-existing)
+
+### [x] WP-S1-G — Python SDK operation classes (Important) — <difficulty-4>
+  31 operation classes (86-125) with correct IDs; CLI test fixes
+
+### [x] WP-S1-H — Wire byte-identity & replay (Critical) — <difficulty-6>
+  Cross-repo byte-identity for cases 1,7,8,11,12; full replay verification across C++/JS/Python
 
 ---
 

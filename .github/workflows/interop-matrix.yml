@@ -118,7 +118,7 @@ jobs:
         with:
           repository: litepresence/bitsharesjs
           path: repos/bitshares-js
-          ref: master
+          ref: post-quantum-bitshares
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
@@ -155,7 +155,7 @@ jobs:
         with:
           repository: bitshares/python-bitshares
           path: repos/python-bitshares
-          ref: master
+          ref: post-quantum-bitshares
       - name: Install Python
         uses: actions/setup-python@v5
         with:

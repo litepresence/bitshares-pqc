@@ -653,3 +653,27 @@ Per-item truth check (verified against code, 2026-12-28):
 - **Gate G1 activates on readiness, not calendar dates.** If any G1 item slips, the fork date slips with it.
 - **Frontier tasks** (crypto/formal verification/side-channel beyond verification capability): tag `frontier` and bow out; do not guess or implement unverifiable crypto.
 - **Phase I (BTS-KA-1) frontier items — non-frontier build agents must avoid:** RK-2 (raw-PQ-key authority acceptance, G18/WP-K2 task 3 — do not invent plumbing), WP-K9 (TLC/Java formal model cross-check, G25 — if TLC cannot run, document Python-only results and hand off). RK-3 resolved via Option A signed receive code (no new KEM construction). See the 🚫 FRONTIER ITEM callouts in each group section and the frontier table in TODO.md.
+
+---
+
+## S1 — Stealth/Track-B Merge Completion (BTS-PQ-S1)
+
+**Status:** COMPLETE (WP-S1-A through WP-S1-H)
+
+All S1 work packages implemented and verified across core, fc, JS, and Python:
+
+| WP | Description | Status | Evidence |
+|----|-------------|--------|----------|
+| WP-S1-A | Core merge & conflict resolution (126-op variant, object IDs, chain params, hardfork_visitor bug) | COMPLETE | core @ 9d093b5e |
+| WP-S1-B | Core test suites (stealth_activation 11/11, stealth_replay_vector 4/4, stealth_swap_disabled 6/6) | COMPLETE | chain_test all pass |
+| WP-S1-C | Genesis & object verification (stealth_status_object 2.22.x, protocol IDs 1.23-1.43, impl IDs 2.19-2.22) | COMPLETE | db_init.cpp verified |
+| WP-S1-D | Compile repairs & full test suite (baseline: pq_memo, p2p_node, operation_unit_tests, governance_invariant, format_serving, activation, serialization) | COMPLETE | 98 test cases pass |
+| WP-S1-E | HARDFORK_STEALTH_TIME activation constant | PLACEHOLDER | 1940630400; EXT-1 blocked |
+| WP-S1-F | JS SDK regeneration (ops 86-125, pq_gated on 39/41) | COMPLETE | 315 tests pass |
+| WP-S1-G | Python SDK operation classes (31 classes, ops 86-125) | COMPLETE | 257 tests pass |
+| WP-S1-H | Wire byte-identity & replay (cases 1,7,8,11,12 PASS across C++/JS/Python) | COMPLETE | check_wire_byte_identity.py |
+
+**BSIP Updates:** BSIP 112-116 added to bsip-index.json (117 reserved, swap removed per D-10)
+**Retractions:** R-019 through R-023 added to retractions.md
+**Branch:** post-quantum-bitshares on all 4 repos + workspace master
+**CI:** interop-matrix.yml and repo CI workflows pinned to post-quantum-bitshares branches

@@ -215,6 +215,14 @@ The audit follows the build topology from the spec and plan: process/governance 
 | WP-PWND-2 | core/pwnd-pruning | PWND §7 | `pruning-invariant-audit`, `cse-encoding-conformance-audit` | AX-R10 |
 | WP-PWND-3 | core/pwnd-sync | PWND §6–8 | `node-mode-sync-audit`, `state-hash-tool-audit` | AX-R10 |
 | WP-PWND-4 | core/pwnd-muhash | PWND §3 | `muhash-commitment-audit` | AX-R10 |
+| WP-S1-A | core/stealth-merge | Phase A-D | `cross-branch-merge-audit`, `hardfork-upgrade-safety-audit`, `legacy-coexistence-invariance-audit` | AX-MS-1, AX-MS-3 |
+| WP-S1-B | core/stealth-tests | Phase E-F | `stealth-composition-audit`, `consensus-determinism-audit`, `acceptance-criteria-audit` | AX-MS-2, AX-MS-4, AX-MS-5 |
+| WP-S1-C | core/stealth-genesis | Phase G | `stealth-composition-audit`, `supply-invariant-audit` | AX-MS-1, AX-MS-6 |
+| WP-S1-D | core/stealth-compile | Phase H | `compile-matrix-gate`, `build-feasibility-audit` | AX-MS-1, AX-MS-3 |
+| WP-S1-E | core/stealth-activation | Phase E 4.7 | `hardfork-upgrade-safety-audit`, `production-readiness-gate` | AX-MS-2 |
+| WP-S1-F | js/stealth-serializer | Phase I | `pqc-js-sdk-audit`, `pqc-interop-matrix` | AX-MS-7 |
+| WP-S1-G | py/stealth-operations | Phase J | `pqc-python-sdk-audit`, `pqc-interop-matrix` | AX-MS-7 |
+| WP-S1-H | x/stealth-wire | Phase K | `pqc-interop-matrix`, `replay-soak-audit` | AX-MS-5, AX-MS-7 |
 
 **Cross-cutting (all WPs):** `code-elegance-audit` — runs in Round 0 (preflight) and Round 6 (continuous) on all new/changed code across all repos.
 

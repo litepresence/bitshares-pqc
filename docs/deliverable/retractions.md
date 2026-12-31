@@ -211,6 +211,61 @@ retraction, and the A3 section that resolves it.
 
 ---
 
+## R-019: Stealth Swap Operations Removed
+
+| | |
+|---|---|
+| **Source** | BTS-PQ-S1 Stealth Merge Plan, S14 (V4 swap) |
+| **Original** | Stealth swap operation (stealth 117, op 125) included in Track-B |
+| **Retraction** | Swap operations removed per D-10; stealth_explicit_spend replaces swap logic. BSIP 117 reserved, no operation assigned. |
+| **A3** | §6: "Delete S14 from work-package index; update whitepaper/BSIP tag tables and remove swap claims." |
+
+---
+
+## R-020: BSIP Numbering Remap (104-109 → 112-116)
+
+| | |
+|---|---|
+| **Source** | BTS-PQ-S1 Stealth Merge Plan, §11.3 |
+| **Original** | Stealth BSIPs numbered 104-109 in early drafts |
+| **Retraction** | Remapped to 112-116 (117 reserved, swap removed) to avoid conflict with existing BSIP range and align with S1 implementation order. |
+| **A3** | §11.3: "update every whitepaper/BSIP reference from tags 104–109 to 112–116 (117 reserved, swap removed)." |
+
+---
+
+## R-021: BSIP-141 Exit Window vs S1 Ladder Mutual Exclusion
+
+| | |
+|---|---|
+| **Source** | BTS-PQ-S1 Stealth Merge Plan, §4.4 |
+| **Original** | BSIP-141 Phase 1 (confidential ops exit window) and S1 ladder could coexist |
+| **Retraction** | BSIP-141 exit-window and S1 ladder are mutually exclusive. `PQ_DISABLE_CONFIDENTIAL_BIT` (0x40) NOT set in `disabled_pq_schemes`. S1 governs post-PQ confidential ops via stealth_active latch. |
+| **A3** | §4.4: "PQ_DISABLE_CONFIDENTIAL_BIT not set in disabled_pq_schemes (BSIP-141 exit-window and S1 ladder are mutually exclusive)." |
+
+---
+
+## R-022: HARDFORK_STEALTH_TIME Placeholder
+
+| | |
+|---|---|
+| **Source** | BTS-PQ-S1 Stealth Merge Plan, §4.7, WP-S1-E |
+| **Original** | HARDFORK_STEALTH_TIME = 1940630400 (2026-12-28 00:00:00 UTC) |
+| **Retraction** | Value is placeholder; actual activation requires two human reviewers (EXT-1) and committee governance vote. Gate G2 binds stealth_active to WP-S3/S5 readiness. |
+| **A3** | §4.7: "HARDFORK_STEALTH_TIME placeholder → 1940630400 (FIXME filed); requires two human reviewers (EXT-1)." |
+
+---
+
+## R-023: ObjectId Serialization Difference (JS vs Core)
+
+| | |
+|---|---|
+| **Source** | BTS-PQ-S1 Phase K wire verification |
+| **Original** | JS and C++ ObjectId serialization assumed identical |
+| **Retraction** | JS uses 8-byte uint64; C++ uses varint instance. Pre-existing difference in js_operation_serializer. Cases 15-16 skipped in interop matrix with documented limitation. |
+| **A3** | §11.3: "pointer in BSIP-141 to S1 retraction 2; cases 15-16 skip (ObjectId uint64 vs C++ varint pre-existing)." |
+
+---
+
 ## Verification
 
 Run `python3 tooling/check_retractions.py` to verify all retractions are documented and
