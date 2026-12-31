@@ -337,6 +337,7 @@ def build_object(case, cases=None):
             "extensions": fields.get("extensions", []),
             "anchor_id": fields["anchor_id"],
             "witness": fields["witness"],
+            "signature": fields.get("signature", "00" * 65),
         })
 
     if ctype == "dispute_anchor_operation":
