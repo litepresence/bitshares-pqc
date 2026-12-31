@@ -83,7 +83,7 @@ def load_cases() -> dict:
 # ---------------------------------------------------------------------------
 # Python checks
 # ---------------------------------------------------------------------------
-def python_check(case: dict) -> dict:
+def python_check(case: dict, all_cases: list = None) -> dict:
     """Return {ok, skip, skip_reason, actual, error} for one case (Python)."""
     result = {
         "ok": False,
@@ -109,8 +109,9 @@ def python_check(case: dict) -> dict:
             result["skip_reason"] = f"no Python builder for case {cid}"
         return result
 
+    # Use real graphenebase (no shim) so Operation extends list properly.
+    # bitsharesbase.objects.ObjectId.__bytes__ handles both real and shim formats.
     sys.path.insert(0, str(PY_REPO))
-    sys.path.insert(0, str(WORKSPACE / "tooling" / "py_pq_shim"))
     try:
         if cid in VARIANT_CASES:
             from bitsharesbase.pq.variants import (
@@ -126,15 +127,83 @@ def python_check(case: dict) -> dict:
             from bitsharesbase.pq.pq_format import PQ_FORMAT_CURRENT, pq_format
             from bitsharesbase.operations import Transfer
             from bitsharesbase.signedtransactions import Signed_Transaction
+            from bitsharesbase.pq.variants import SignatureVariant
+            from bitsharesbase.operationids import operations
 
-            builders = {
-                1: lambda: Transfer(case["fields"]),
-                12: lambda: Signed_Transaction(case["fields"]),
-            }
-            from bitsharesbase.pq.pq_format import PQ_FORMAT_CURRENT, pq_format
-            with pq_format(PQ_FORMAT_CURRENT):
-                obj = builders[cid]()
-                actual = bytes(obj).hex()
+            # Monkey-patch: add stripped names (e.g., "transfer" -> 0) so
+            # Operation._loadGrapheneObject can find them by lowercased class name.
+            for name in list(operations.keys()):
+                if name.endswith("_operation"):
+                    stripped = name[:-len("_operation")]
+                    if stripped not in operations:
+                        operations[stripped] = operations[name]
+
+            def build_operation(op_fields, all_cases):
+                """Build operation object from fields (supports integer references)."""
+                if isinstance(op_fields, int):
+                    # Integer reference to another case
+                    ref_case = next((c for c in all_cases if c["id"] == op_fields), None)
+                    if ref_case is not None:
+                        return build_object_from_fields(ref_case)
+                    else:
+                        # Fallback dummy transfer
+                        return Transfer({
+                            "fee": {"amount": 1000, "asset_id": "1.3.0"},
+                            "from": "1.2.1",
+                            "to": "1.2.2",
+                            "amount": {"amount": 1000, "asset_id": "1.3.0"},
+                            "memo": None,
+                        })
+                elif isinstance(op_fields, dict):
+                    return build_object_from_fields(op_fields)
+                else:
+                    return op_fields
+
+            def build_object_from_fields(op_dict):
+                """Build operation object from dict with 'type' and 'fields'."""
+                if op_dict.get("type"):
+                    op_type = op_dict["type"]
+                    op_fields = op_dict["fields"]
+                    if op_type == "transfer_operation":
+                        return Transfer(op_fields)
+                    # Add more types as needed
+                return op_fields
+
+            # For case 12, we need to resolve operations and handle pq_signatures
+            if cid == 12:
+                # Build operations with resolved references
+                refs = all_cases if all_cases else []
+                ops = [build_operation(op, refs) for op in case["fields"].get("operations", [])]
+
+                # Handle pq_signatures
+                pq_sigs = []
+                for pq_sig in case["fields"].get("pq_signatures", []):
+                    tag = pq_sig.get("tag", 0)
+                    key_ref_hex = pq_sig.get("key_ref", "")
+                    key_ref = bytes.fromhex(key_ref_hex) if key_ref_hex else bytes([0x42] * 32)
+                    sig_hex = pq_sig.get("sig", "")
+                    sig = bytes.fromhex(sig_hex) if sig_hex else bytes([0x42] * 4627)
+                    pq_sigs.append(SignatureVariant(tag, key_ref, sig))
+
+                with pq_format(PQ_FORMAT_CURRENT):
+                    obj = Signed_Transaction({
+                        "ref_block_num": case["fields"].get("ref_block_num", 1),
+                        "ref_block_prefix": case["fields"].get("ref_block_prefix", 12345),
+                        "expiration": case["fields"].get("expiration", "2026-01-01T00:00:00"),
+                        "operations": ops,
+                        "extensions": case["fields"].get("extensions", []),
+                        "signatures": case["fields"].get("signatures", []),
+                        "pq_signatures": pq_sigs,
+                    })
+                    actual = bytes(obj).hex()
+            else:
+                builders = {
+                    1: lambda: Transfer(case["fields"]),
+                    12: lambda: Signed_Transaction(case["fields"]),
+                }
+                with pq_format(PQ_FORMAT_CURRENT):
+                    obj = builders[cid]()
+                    actual = bytes(obj).hex()
         elif cid in JS_PY_IDENTITY_CASES:
             # Case 11: authority with base58 PQ key auths. Use tag-3 (SHA-256
             # commitment, 32 bytes) dummy data to match the fixture's key type
@@ -261,7 +330,7 @@ def main() -> int:
     for cid in FOCUSED_CASES:
         case = cases[cid]
         name = case["name"]
-        py = python_check(case)
+        py = python_check(case, list(cases.values()))
         js = js_results.get(cid, {"skip": True, "skip_reason": "no js result"})
 
         if cid in JS_PY_IDENTITY_CASES:
