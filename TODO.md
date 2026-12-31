@@ -1105,14 +1105,14 @@ All code committed in commits: `8e70e29` pq_key_hash, `4d8bf24` bech32m, `69286b
 - Acceptance: Fork 1 active + `pq_serialization_active` latched before KA evaluation; merge-on-credit holds; state hash changes on create/remove; pre-gate ops rejected. — Verified via tests.
 
 ### [x] WP-K4 — core wallet + API (repo: repos/bitshares-core, lanes CORE-WALLET + CORE-APP) <difficulty-4>
-- `libraries/wallet/wallet_transfer.cpp` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`. Accepts both bech32m `bts1...` (preferred) and legacy 40-char hex. — DONE (commit 3d16c78d)
+- `libraries/wallet/wallet_transfer.cpp` — cli_wallet: `transfer_to_key <from> <bts1addr> <amount> <asset> [memo]`. **bech32m `bts1...` only** (BSIP-156); legacy 40-char hex removed. — DONE (commit 3d16c78d + follow-up)
 - `libraries/wallet/wallet_account.cpp` + `wallet.hpp` API surface — `claim_key_balances <deposit_account> <key_wif/pq-scheme>`, `create_key_account <name> <key> [fee_paying_account]`. — DONE (commit 32a19a71)
 - `libraries/app/` database API impl — `get_key_balances`, `get_key_account`, `list_key_accounts` (read-only, pull-not-push recipient history per §4.6). — DONE (commit 32a19a71 + 7755f224 for declarations)
 - `libraries/wallet/operation_printer.cpp` entries for the three ops. — DONE (commit 32a19a71 + 30e6391c)
 - Wallet tests + `tooling/check_api_arity.py` exits 0. — Pending (requires testnet rehearsal)
 - Acceptance: wallet commands succeed end-to-end on testnet rehearsal; API arity preserved. — Pending (testnet-dependent)
 
-All code committed in commits: 3d16c78d (wallet bech32m), 32a19a71, 30e6391c, 81a63a35, a569b911, 7755f224, 1813d9c8.
+All code committed in commits: 3d16c78d (wallet bech32m), follow-up (hex removal), 32a19a71, 30e6391c, 81a63a35, a569b911, 7755f224, 1813d9c8.
 
 ### [x] WP-K5 — bitshares-js (repo: repos/bitsharesjs, lane JS-SDK) <difficulty-5>
 - Regenerate `lib/serializer/src/operations.js` from WP-K2 `js_operation_serializer` output; never hand-edit (prohibition 5). — DONE (commit 06dc5eb)
