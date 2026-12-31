@@ -108,7 +108,12 @@ Round 3 review inventory (all 10 artifacts read in full):
 - [x] 11.1 Internal audits: cross-branch-merge-audit, hardfork-upgrade-safety-audit, legacy-coexistence-invariance-audit, stealth-composition-audit, consensus-determinism-audit, supply-invariant-audit
 - [x] 11.2 Workspace registration: WP-S1 items, bsip-index.json, PLAN.md, tooling/AUDIT_PLAN.md, Rank-5 S1 precedence in AGENTS.md, CI workflow pins
 - [x] 11.3 Documentation: branch README with deviations, BSIP 104-109→112-116 updates, retractions.md, WP index
-- [o] 11.4 Consolidate and push: fast-forward post-quantum-bitshares to pqb-stealth-merge (EXT-1 resolved: two human reviewers assigned)
+- [x] 11.4 Consolidate and push: all repos fast-forwarded to post-quantum-bitshares (EXT-1 resolved)
+  - bitshares-core: 21aac216
+  - bitshares-fc: 8080553
+  - bitshares-js: a250f6a
+  - python-bitshares: fcf7f8e
+  - workspace: 65f0bbe
 
 ### WP-S1 Work Packages (S1 Stealth/Track-B Feature Amendment):
 ### [x] WP-S1-A — Core merge & conflict resolution (Critical) — <difficulty-8>
