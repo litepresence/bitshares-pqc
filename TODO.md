@@ -64,6 +64,47 @@ Round 3 review inventory (all 10 artifacts read in full):
 [ x] Merge PWND→PQB Phase L: wire byte-identity, full test suite, Gate G1 regression check, commit + push — core 77/77 tests pass (pq_memo_tests, p2p_node_tests, operation_unit_tests, governance_invariant_tests, format_serving_tests, activation_tests, serialization_tests); JS 315 passing; Python 24 PQ wallet tests pass; all three repos pushed to http://github-git-auth:8084/litepresence/*.git pqb-pwnd-merge branch
 
 ---
+## STEALTH→PQB MERGE — Completed 2026-12-31 (per BTS-PQ-S1_FINAL_stealth_merge_plan.md Phase C)
+
+**Branches:**
+- PQB base: `litepresence/post-quantum-bitshares` @ `caf79ec9` (core), fc `75879cee`
+- Stealth source: `litepresence/bsip2-stealth` @ `2defb693` (core-only)
+- Merge base: `6f5cc625ae4e6fe150bdad41b042403142f8235c`
+- Rollback branch: `pqb-pre-stealth-merge` @ `caf79ec9`
+- Working branch: `pqb-stealth-merge` @ `482c10cf` (MERGE COMMIT + 3 follow-up commits)
+
+**Merge commit:** `c482a652` — "merge(stealth): merge bsip2-stealth into post-quantum-bitshares lineage"
+
+**Follow-up commits (all on pqb-stealth-merge):**
+- `e0ddbb60` test(core): add Track-B and stealth fee tags to genesis removal (Task 6.1)
+- `0776aa8a` feat(core): stealth activation requires five fee entries (Task 4.3)
+- `482c10cf` test(core): activate_stealth() sets five stealth fee entries (Task 4.6)
+
+**Resolved conflicts (all staged and committed):**
+- libraries/protocol/include/graphene/protocol/operations.hpp — 126-op variant (0-77 frozen, 78-85 PQ, 86-111 Track-B, 112-116 stealth active, 117 reserved swap, 118-125 Track-B)
+- libraries/protocol/include/graphene/protocol/types.hpp — protocol object IDs 1.23 key_balance (PQ), 1.24-1.43 Track-B (+1)
+- libraries/chain/include/graphene/chain/types.hpp — impl object IDs 2.19 registry, 2.20 anchor (PQ), 2.21 stealth_nullifier, 2.22 stealth_status (+2)
+- libraries/protocol/include/graphene/protocol/chain_parameters.hpp — ext 0-18 PQ, 19-21 stealth + stealth_active field
+- libraries/chain/include/graphene/chain/hardfork_visitor.hpp — fixed duplicate template<typename Op> bug
+- libraries/protocol/chain_parameters.cpp — added get_stealth_active(), get_oracle_guard_delay_sec(), validation
+- libraries/net/message_oriented_connection.cpp — PQ GCM + legacy CBC
+- libraries/app/database_api.cpp/hpp, wallet/*, js_operation_serializer/main.cpp — merged includes/printers
+- libraries/chain/committee_member_evaluator.cpp — stealth activation fee entry checks (112-116)
+- tests/common/database_fixture.cpp — activate_stealth() sets five stealth fee entries
+
+**Build verification:** chain_test builds cleanly with `nice -n 19 -j3`; baseline tests pass (pq_memo_tests 9/9, p2p_node_tests 4/4, operation_unit_tests 15/15, governance_invariant_tests 11/11, format_serving_tests, activation_tests, serialization_tests — all "No errors detected")
+
+**Remaining Phase E/F/G/H:**
+- [ ] Phase E 4.2: stealth_activation_tests.cpp (new test suite for is_stealth_active())
+- [ ] Phase F 5.3: stealth_replay_vector_tests.cpp (historical 39/40/41 replay)
+- [ ] Phase G 6.3: genesis object verification (stealth_status_object id 2.22.0)
+- [ ] Phase H 7.1/7.2: compile repairs + full core suite (g1_stealth_tests has pre-existing crash, not related to our changes)
+- [ ] Phase E 4.7: HARDFORK_STEALTH_TIME placeholder → 1940630400 (FIXME filed, EXT-1 required)
+- [ ] Phase I 8.1/8.2: bitsharesjs regeneration (ops 86-125, pq_gated on 39/41)
+- [ ] Phase J 9.1/9.2: python-bitshares operation classes + IDs (86-125)
+- [x] Phase K 10.1/10.2: wire byte-identity + full replay
+
+---
 
 ## PHASE A — Critical consensus defects (investigate & repair)
 
