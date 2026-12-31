@@ -174,6 +174,10 @@ EXTENSION_OVERRIDES = {
         {
             name: "pq_canary_signature",
             type: optional(string)
+        },
+        {
+            name: "stealth_active",
+            type: optional(bool)
         }
     ])""",
     "asset_update_operation::ext": """extension([
@@ -242,6 +246,11 @@ EXTENSION_RE = re.compile(
 EXTRA_DEFINITIONS = """var htlc_options = new Serializer("htlc_options", {
     max_timeout_secs: uint32,
     max_preimage_size: uint32,
+});
+
+var oracle_producer_entry = new Serializer("oracle_producer_entry", {
+    weight: uint16,
+    extensions: set(future_extensions),
 });
 
 var custom_authority_options_type = new Serializer(
