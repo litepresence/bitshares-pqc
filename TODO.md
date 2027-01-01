@@ -1215,9 +1215,11 @@ The review's Addendum changes the verdict: the merged implementation is **not sa
   - Added pool depth floor check
 - Commit: e750481f — pushed and verified MATCH
 
-### [ ] E-A-4 — turnstile_reproof consumes opening without burning nullifiers (Critical, pre-existing)
-- do_apply removes old balance, creates new one, but writes no nullifier
-- Consumed opening's images stay fresh forever
+### [x] E-A-4 — turnstile_reproof consumes opening without burning nullifiers (Critical, pre-existing) — DONE
+- Core: `stealth_evaluator.cpp` — `turnstile_reproof_evaluator::do_apply` now writes both key images from `ext.key_image_v1` (tagged GRAPHENE_STEALTH_PROOF_V1) and `ext.key_image_v2` (tagged GRAPHENE_STEALTH_PROOF_V2) to `stealth_nullifier_index`, matching the stealth_explicit_spend and blind_to_key_transfer pattern
+- Version-absolute tagging is used because the recovery proof binds I1/I2 to absolute domain bases
+- Commit: cef0f0e9 — pushed and verified MATCH
+- chain_test builds cleanly; all 15 stealth tests pass
 
 ### [ ] E-A-5 — Reference wallet V3 stealth transfer triple-broken (Critical, pre-existing)
 - Never sets per_output_openings (V3 evaluator requires non-empty)
