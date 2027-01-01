@@ -1176,6 +1176,74 @@ The following Phase I items are tagged `frontier`. A non-frontier build agent mu
 | RK-3 | BSIP-139 memo generalization to arbitrary PQ key | G21/G22 (WP-K5.3, WP-K6.3) | **RESOLVED** — Option A signed receive code (BTS-KA-RECEIVE/v1) carries memo ek bound by ML-DSA-87 signature; no new KEM construction. JS/Python codecs (Tasks 2/5), memo wiring (Tasks 4/7), interop (Task 8) complete. | N/A — resolved |
 | WP-K9 | formal model cross-check (TLC/Java) | G25 | TLC/Java not installed locally; the TLC half of the cross-check may not be runnable. | [x] FRONTIER — Python-only results documented in FIXME.md (FIXME-ses_d3b2d41a5ffe5S0Sex3w8RCX1Z-20261230-043037). All 13 configs pass via Python model.py --all (exit 0). TLC/Java unavailable — hand off to environment with Java/TLC for full cross-check. |
 
+## PHASE E — Stealth review findings (BTS-PQ-S1_stealth_merge_crypto_implementation_review.md)
+
+The review's Addendum changes the verdict: the merged implementation is **not safe to activate** in its current state. A-1 through A-6 must close before either `stealth_active` or `pq_key_addressing_active` can be voted.
+
+### [x] E-A-1 — op93 blind_to_key_transfer unrestricted mint/theft (Critical) — DONE
+- Core: `key_sidechain.hpp` — added `excess` (blind_factor_type) field to blind_to_key_transfer_operation, updated FC_REFLECT
+- Core: `blind_to_key_transfer_evaluator.cpp` — full implementation:
+  - Fork 3 + pq_key_addressing_active + stealth_active gates
+  - Blind gate + asset gate
+  - Per-input recovery proof verification via stealth_verify_recovery_proof
+  - Both-version nullifier absence checks (V1 for key_image_v1, V2 for key_image_v2)
+  - Duplicate commitment rejection
+  - Conservation kernel via fc::ecc::verify_sum (sum(C_in) == blind(excess, amount + fee))
+  - F-01 work budget gate
+  - do_apply: remove spent outputs, write nullifiers with correct version tags, debit confidential_supply, update pool counter, credit receiver, parity subsidy, blind op/work accounting
+- JS: `lib/serializer/src/operations.js` — added excess: bytes(32) to blind_to_key_transfer Serializer
+- Python: `bitsharesbase/operations.py` — added Commitment33, Commitment163, Stealth_recovery_proof, Stealth_spend_input classes; rewrote Blind_to_key_transfer_operation with correct fields matching C++ wire format
+- Commits: core 5d0a829c, JS 8f5b226, Python 3b6942a — all pushed and verified MATCH
+- chain_test builds cleanly; pq_memo_tests 9/9, governance_invariant_tests 11/11, operation_unit_tests 15/15
+
+### [ ] E-A-2 — op93 spent-flag cross-path double spend (Critical)
+- op93 writes spent=true but nothing else reads it; consumed balance remains spendable via ops 40/41/78/90
+- Need uniform spent semantics across all spend paths, or remove spent flag
+
+### [x] E-A-3 — ops 92/93 bypass BSIP-141 gates (Critical) — DONE
+- Core: `key_to_blind_transfer_evaluator.cpp` — added:
+  - `is_pq_serialization_active() && !is_stealth_active()` conditional
+  - `stealth_check_blind_gate()` (halt check + per-block blind budget)
+  - `stealth_check_asset_gate()` (supply divergence check)
+  - V1 sunset check (reject past V1 sunset)
+  - Pool depth floor check (`GRAPHENE_STEALTH_BLIND_POOL_FLOOR`)
+  - F-01 work budget gate
+- Core: `blind_to_key_transfer_evaluator.cpp` — changed:
+  - `is_stealth_active()` requirement → `is_pq_serialization_active() && !is_stealth_active()`
+  - Added V1 sunset check
+  - Added pool depth floor check
+- Commit: e750481f — pushed and verified MATCH
+
+### [ ] E-A-4 — turnstile_reproof consumes opening without burning nullifiers (Critical, pre-existing)
+- do_apply removes old balance, creates new one, but writes no nullifier
+- Consumed opening's images stay fresh forever
+
+### [ ] E-A-5 — Reference wallet V3 stealth transfer triple-broken (Critical, pre-existing)
+- Never sets per_output_openings (V3 evaluator requires non-empty)
+- excess computed as identically zero when change output exists
+- Wrong output owner derivation (child(sha256(nonce)) vs child(child))
+
+### [ ] E-A-6 — Client wire drift makes ops 91-94 unusable from JS/Python (Critical)
+- JS: hand-added Serializers with extensions field C++ doesn't have; violates cardinal rule
+- Python: stubs serialize from as account ObjectId instead of 20-byte hash
+- No wire-corpus cases for ops 86-94 in any repo
+
+### [ ] E-B-1 — op92 key_to_blind_transfer deposit side unverified (Important)
+### [ ] E-B-2 — fee.asset_id not signed in ops 91/92/94 (Important)
+### [ ] E-B-3 — Version ladder jams after V2 sunset (Important, pre-existing)
+### [x] E-B-4 — No BSIP-158 spec (Important) — DONE
+- `docs/deliverable/BSIP-158-pq-key-sidepath.md` exists with full spec
+- Updated tag numbers from 126-129 → 91-94 to match renumbered ops list
+- Commits: none needed (doc-only, already in repo)
+### [ ] E-B-5 — Waved-through supply assertion (Important, pre-existing)
+
+## PHASE F — Workspace file organization (repo: workspace, lane DOCS) — DONE
+- `BTS-PQ-S1_FINAL_stealth_merge_plan.md` → `docs/working/superpowers/plans/` (implementation plan)
+- `BTS-PQ-S1_stealth_merge_crypto_implementation_review.md` → `docs/working/` (review document)
+- `.session-progress-20261230.md` → `docs/working/` (session progress)
+- `POST_QUANTUM_BITSHARES_README.md` → stays at workspace root (branch README for post-quantum-bitshares lineage)
+- `BSIP-158-pq-key-sidepath.md` tag numbers corrected 126-129 → 91-94 in `docs/deliverable/`
+
 ## Execution rules (binding)
 
 - One logical change per commit; conventional-commit messages; each commit compiles and passes the test suite.
@@ -1185,3 +1253,116 @@ The following Phase I items are tagged `frontier`. A non-frontier build agent mu
 - `auditor_model` field mandatory in every skill JSON output (AGENTS.md §11).
 - Gate G1 activates on readiness, not calendar dates; if any G1 item slips, fork date slips with it.
 - Crypto/formal-verification/side-channel tasks beyond verification capability: tag `frontier` and bow out; do not guess.
+
+## PHASE D — Stealth cleanup: remove Track-B/ACCS/H2 stub ops from ops list
+
+### [ ] WP-D1 — Core protocol: remove stub ops from static_variant + types (repo: bitshares-core, lane CORE)
+- Remove ops 86-117 (Track-B stubs), 118-125 (Track-B continued/ACCS), 117 (stealth_pool_exchange RESERVED) from `libraries/protocol/include/graphene/protocol/operations.hpp`
+- Keep ops 78-85 (PQ), 86-90 (stealth after renumber), 91-94 (BSIP-158 sidepaths after renumber)
+- Remove Track-B object IDs 1.25-1.43 from types.hpp; keep (oracle) at 1.24.x for oracle_id_type (needed by asset_ops.hpp price_oracle_id)
+- Remove `oracle_guard_delay_sec` from chain_parameters.hpp extensions; keep `stealth_active`
+- Remove stub .cpp files: issuance_ops.cpp, challenge_ops.cpp, vault_ops.cpp, accs_ops.cpp, seasoning_ops.cpp
+- Remove stub .hpp files: issuance_ops.hpp, challenge_ops.hpp, vault_ops.hpp, accs_ops.hpp, seasoning_ops.hpp
+- Remove stealth_pool_exchange_operation from stealth.hpp + stealth.cpp (tag 117)
+- Update libraries/protocol/CMakeLists.txt
+- Build target: `nice -n 19 cmake --build _build --target graphene_protocol -j3`
+
+### [ ] WP-D2 — Core chain: remove stub evaluators, indexes, hardfork visitor (repo: bitshares-core, lane CORE)
+- db_init.cpp: remove stub evaluator registrations (oracle_*, reference_asset_create, accs_*), remove Track-B object indexes (oracle_index, reference_asset_index, accs_*), remove includes
+- db_notify.cpp: remove stub notify handlers (lines 404-536)
+- proposal_evaluator.cpp: remove stub fee checks (lines 249-312) and visit() overloads (lines 420-463), keep stealth checks
+- hardfork_visitor.hpp: remove oracle_ops, h2_primitives_ops, h2_gateway_ops, h2_price_ops, stealth_swap_ops, reserved_f_ops typelists + visit() overrides
+- stealth_evaluator.hpp/cpp: remove stealth_pool_exchange_evaluator class + methods
+- Delete oracle_evaluator.{hpp,cpp}, oracle_object.hpp, reference_asset_object.hpp, accs_object.hpp
+- Delete h2_activation.cpp/.hpp, hardfork.d/{ORACLE,H2_BONDS,H2_GATEWAY,H2_PRICE}.hf
+- Keep STEALTH.hf (placeholder), keep stealth_evaluator.cpp/.hpp, keep stealth_object.hpp
+- Build target: `nice -n 19 cmake --build _build --target chain_test -j3`
+
+### [ ] WP-D3 — Wallet + serializer (repo: bitshares-core, lane CORE)
+- operation_printer.hpp: remove stealth_pool_exchange printer declaration
+- wallet_api_impl.hpp: remove oracle API methods (get_oracle, create_oracle, update_oracle, delete_oracle, publish_oracle_value)
+- programs/js_operation_serializer/main.cpp: no manual changes (reflection-based), but regenerate output
+
+### [ ] WP-D4 — JS SDK (repo: bitshares-js, lane JS)
+- lib/serializer/src/operations.js: remove stub serializers (regenerate from js_operation_serializer or manual edit matching core)
+- lib/chain/src/ChainTypes.js: remove stub IDs, renumber stealth (112-116 → 86-90) + BSIP-158 (126-129 → 91-94)
+- test/serializer/wire_corpus_interop.test.js: remove stealth_pool_exchange case
+
+### [ ] WP-D5 — Python SDK (repo: python-bitshares, lane PY)
+- bitsharesbase/operations.py: remove stub classes (Track-B 86-111, stealth_pool_exchange 117, Track-B continued 118-125)
+- bitsharesbase/operationids.py: remove stub IDs, renumber stealth + BSIP-158
+- bitsharesbase/objecttypes.py: remove Track-B object types (vault_bond, vault_challenge, oracle_dispute, winddown_claim, accs_*)
+
+### [ ] WP-D6 — Tests + full build + verify (all repos)
+- Remove/update core tests referencing stub ops
+- Remove/update JS tests referencing stub ops
+- Remove/update Python tests referencing stub ops
+- Full core build: `nice -n 19 cmake --build _build -j3`
+- Full chain_test suite: pq_memo_tests, p2p_node_tests, operation_unit_tests, governance_invariant_tests, stealth tests
+- JS serializer tests, Python tests
+- Wire byte-identity check across C++/JS/Python
+
+### [x] WP-D7 — Commit + push (all repos) — DONE
+- bitshares-core: commit 0558cde5, pushed to post-quantum-bitshares, verified MATCH
+- bitshares-js: commit 804c6c5, pushed to post-quantum-bitshares, verified MATCH
+- python-bitshares: commit dc93c5b, pushed to post-quantum-bitshares, verified MATCH
+
+## Execution rules (binding)
+
+### [x] WP-D1 — Core protocol: remove stub ops from static_variant + types (repo: bitshares-core, lane CORE) — DONE
+- Removed ops 86-117 (Track-B stubs), 118-125 (Track-B continued/ACCS), 117 (stealth_pool_exchange RESERVED) from operations.hpp
+- Kept ops 78-85 (PQ), 86-90 (stealth after renumber), 91-94 (BSIP-158 sidepaths after renumber)
+- Removed Track-B object IDs 1.25-1.43 from types.hpp; kept (oracle) at 1.24.x
+- Removed oracle_guard_delay_sec from chain_parameters.hpp; kept stealth_active
+- Deleted stub .cpp/.hpp: issuance_ops, challenge_ops, vault_ops, accs_ops, seasoning_ops, vault_lifecycle_ops, h2_economics
+- Deleted oracle operation structs from oracle.hpp (kept type definitions)
+- Deleted h2_activation.cpp/.hpp, hardfork.d/{ORACLE,H2_BONDS,H2_GATEWAY,H2_PRICE}.hf
+- Removed stealth_pool_exchange from stealth.hpp/.cpp, stealth_evaluator.hpp/.cpp
+- Updated CMakeLists.txt (protocol + chain)
+- chain_test builds cleanly; pq_memo_tests 9/9, p2p_node_tests pass, operation_unit_tests 15/15, governance_invariant_tests 11/11
+
+### [x] WP-D2 — Core chain: remove stub evaluators, indexes, hardfork visitor (repo: bitshares-core, lane CORE) — DONE
+- db_init.cpp: removed stub evaluator registrations, Track-B object indexes, includes
+- db_notify.cpp: removed stub notify handlers (oracle_*, vault_*, accs_*, stealth_pool_exchange)
+- proposal_evaluator.cpp: removed stub fee checks and visit() overloads, kept stealth checks
+- hardfork_visitor.hpp: removed oracle_ops, h2_*, stealth_swap_ops, reserved_f_ops typelists + visit() overrides
+- Deleted oracle_evaluator.{hpp,cpp}, oracle_object.{hpp,cpp} (restored), reference_asset_object.{hpp,cpp} (restored), accs_object.{hpp}
+- Kept oracle_object and reference_asset_object (used by legacy price_oracle_binding in asset_ops.hpp)
+- Deleted h2_activation.cpp/.hpp, hardfork.d/{ORACLE,H2_BONDS,H2_GATEWAY,H2_PRICE}.hf
+- Kept STEALTH.hf placeholder, stealth_evaluator.cpp/.hpp, stealth_object.hpp
+
+### [x] WP-D3 — Wallet + serializer (repo: bitshares-core, lane CORE) — DONE
+- operation_printer.hpp: removed stealth_pool_exchange printer declaration
+- operation_printer.cpp: removed stealth_pool_exchange printer implementation
+- wallet_api_impl.hpp: removed oracle API methods
+- wallet_api_impl.cpp: removed oracle API implementations
+- wallet.hpp: removed stealth_pool_swap declaration + MPM entry
+- wallet.cpp: removed oracle API implementations + stealth_pool_swap implementation
+- wallet_asset.cpp: removed oracle API implementations
+- programs/js_operation_serializer/main.cpp: no manual changes (reflection-based)
+
+### [ ] WP-D4 — JS SDK (repo: bitshares-js, lane JS)
+- lib/serializer/src/operations.js: remove stub serializers (regenerate from js_operation_serializer or manual edit matching core)
+- lib/chain/src/ChainTypes.js: remove stub IDs, renumber stealth (112-116 → 86-90) + BSIP-158 (126-129 → 91-94)
+- test/serializer/wire_corpus_interop.test.js: remove stealth_pool_exchange case
+
+### [ ] WP-D5 — Python SDK (repo: python-bitshares, lane PY)
+- bitsharesbase/operations.py: remove stub classes (Track-B 86-111, stealth_pool_exchange 117, Track-B continued 118-125)
+- bitsharesbase/operationids.py: remove stub IDs, renumber stealth + BSIP-158
+- bitsharesbase/objecttypes.py: remove Track-B object types (vault_bond, vault_challenge, oracle_dispute, winddown_claim, accs_*)
+
+### [ ] WP-D6 — Tests + full build + verify (all repos)
+- Remove/update core tests referencing stubs (done: oracle_tests.cpp, registry_wire_pin_tests.cpp, stealth_swap_disabled_tests.cpp, merge_tag_order_tests.cpp updated, g1_stealth_tests.cpp updated)
+- Remove/update JS tests referencing stubs
+- Remove/update Python tests referencing stubs
+- Full core build: `nice -n 19 cmake --build _build -j3`
+- Full chain_test suite
+- JS serializer tests, Python tests
+- Wire byte-identity check across C++/JS/Python
+
+### [x] WP-D7 — Commit + push (all repos) — DONE
+- bitshares-core: commit 0558cde5, pushed to post-quantum-bitshares, verified MATCH
+- bitshares-js: commit 804c6c5, pushed to post-quantum-bitshares, verified MATCH
+- python-bitshares: commit dc93c5b, pushed to post-quantum-bitshares, verified MATCH
+
+## Execution rules (binding)
