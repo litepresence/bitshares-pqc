@@ -1248,7 +1248,18 @@ The review's Addendum changes the verdict: the merged implementation is **not sa
 - JS serializer tests pass; wire corpus interop tests pass (8 passing, 7 pre-existing skips)
 - Python wire corpus interop tests pass (14 passing, 1 pre-existing failure)
 
-### [ ] E-B-1 — op92 key_to_blind_transfer deposit side unverified (Important)
+### [x] E-B-1 — op92 key_to_blind_transfer deposit side unverified (Important)
+- Core: `key_to_blind_transfer_evaluator::do_evaluate` now verifies deposit side:
+  - Range proof verification for each output (V1 Borromean then V2 BP+, fail-closed)
+  - Conservation kernel: blind(blinding_factor, amount) == sum(output commitments)
+  - Fix V1 sunset guard (only applies when stealth active)
+  - Fix pool depth floor guard (only applies when stealth active)
+- Commits: 6739fbb2 (core) — pushed and verified MATCH
+- Also fixed pre-existing test failures: key_to_key_transfer msg_size missing fee.amount,
+  key_to_key_transfer/key_to_account_transfer signing messages missing fee.asset_id,
+  key_to_blind_transfer test missing valid range proof
+- Added 2 new rejection tests: missing range proof, conservation mismatch
+- All bsip158_pq_key_sidepath_tests pass
 ### [x] E-B-2 — fee.asset_id not signed in ops 91/92/94 (Important)
 ### [ ] E-B-3 — Version ladder jams after V2 sunset (Important, pre-existing)
 ### [x] E-B-4 — No BSIP-158 spec (Important) — DONE
