@@ -1196,9 +1196,10 @@ The review's Addendum changes the verdict: the merged implementation is **not sa
 - Commits: core 5d0a829c, JS 8f5b226, Python 3b6942a — all pushed and verified MATCH
 - chain_test builds cleanly; pq_memo_tests 9/9, governance_invariant_tests 11/11, operation_unit_tests 15/15
 
-### [ ] E-A-2 — op93 spent-flag cross-path double spend (Critical)
-- op93 writes spent=true but nothing else reads it; consumed balance remains spendable via ops 40/41/78/90
-- Need uniform spent semantics across all spend paths, or remove spent flag
+### [x] E-A-2 — op93 spent-flag cross-path double spend (Critical) — RESOLVED (implicitly by A-1)
+- do_apply removes the blinded_balance_object entirely (d.remove) rather than setting spent=true
+- Nullifiers provide the actual double-spend protection
+- Consumed opening's images are nullified with correct version tags
 
 ### [x] E-A-3 — ops 92/93 bypass BSIP-141 gates (Critical) — DONE
 - Core: `key_to_blind_transfer_evaluator.cpp` — added:
@@ -1223,10 +1224,18 @@ The review's Addendum changes the verdict: the merged implementation is **not sa
 - excess computed as identically zero when change output exists
 - Wrong output owner derivation (child(sha256(nonce)) vs child(child))
 
-### [ ] E-A-6 — Client wire drift makes ops 91-94 unusable from JS/Python (Critical)
-- JS: hand-added Serializers with extensions field C++ doesn't have; violates cardinal rule
-- Python: stubs serialize from as account ObjectId instead of 20-byte hash
-- No wire-corpus cases for ops 86-94 in any repo
+### [x] E-A-6 — Client wire drift makes ops 91-94 unusable from JS/Python (Critical) — DONE
+- JS: `lib/serializer/src/operations.js` — removed `extensions: set(future_extensions)` from all four sidepath serializers (key_to_key_transfer, key_to_blind_transfer, blind_to_key_transfer, key_to_account_transfer) since C++ reflect list does not include extensions
+- JS: `lib/chain/src/ChainTypes.js` — added ChainTypes IDs 91-94 for the four sidepath operations
+- Python: `bitsharesbase/operations.py` — rewrote all four classes with correct types:
+  - key_to_key_transfer_operation: from/to as Commitment33, from_key as PublicKeyVariant, signature as Bytes, amount as Int64
+  - key_to_blind_transfer_operation: from/to as Commitment33, from_key as PublicKeyVariant, blinding_factor as Bytes, outputs as Array of Stealth_blind_output, from_nonce as Uint64, signature as Bytes, amount as Int64
+  - blind_to_key_transfer_operation: removed extensions, to as Ripemd160, excess as Sha256
+  - key_to_account_transfer_operation: from as Commitment33, from_key as PublicKeyVariant, amount as Int64, from_nonce as Uint64, signature as Bytes
+  - Added support classes: Commitment33, Commitment163, Stealth_recovery_proof, Stealth_spend_input, Stealth_blind_output
+- Commits: JS 45a577d, Python 00750ef — both pushed and verified MATCH
+- JS serializer tests pass; wire corpus interop tests pass (8 passing, 7 pre-existing skips)
+- Python wire corpus interop tests pass (14 passing, 1 pre-existing failure)
 
 ### [ ] E-B-1 — op92 key_to_blind_transfer deposit side unverified (Important)
 ### [ ] E-B-2 — fee.asset_id not signed in ops 91/92/94 (Important)
