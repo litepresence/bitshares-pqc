@@ -1249,13 +1249,24 @@ The review's Addendum changes the verdict: the merged implementation is **not sa
 - Python wire corpus interop tests pass (14 passing, 1 pre-existing failure)
 
 ### [ ] E-B-1 — op92 key_to_blind_transfer deposit side unverified (Important)
-### [ ] E-B-2 — fee.asset_id not signed in ops 91/92/94 (Important)
+### [x] E-B-2 — fee.asset_id not signed in ops 91/92/94 (Important)
 ### [ ] E-B-3 — Version ladder jams after V2 sunset (Important, pre-existing)
 ### [x] E-B-4 — No BSIP-158 spec (Important) — DONE
 - `docs/deliverable/BSIP-158-pq-key-sidepath.md` exists with full spec
 - Updated tag numbers from 126-129 → 91-94 to match renumbered ops list
 - Commits: none needed (doc-only, already in repo)
-### [ ] E-B-5 — Waved-through supply assertion (Important, pre-existing)
+### [x] E-B-5 — Waved-through supply assertion (Important, pre-existing) — DONE
+- Core: `db_debug.cpp` `debug_dump()` — `total_balances[core]` now includes
+  `confidential_supply` from each asset's `asset_dynamic_data_object`.
+  Previously, `total_balances` only summed public account balances, call
+  order collateral, accumulated fees, fee pool, and HTLCs — blinded
+  balances were omitted. When `transfer_to_blind` moved value from a
+  public account to a blinded balance, `total_balances[core]` decreased
+  by the amount but `current_supply` was unchanged, causing a mismatch of
+  exactly the transferred amount (reported as 999999995000000 !=
+  1000000000000000, off by one 5×PRECISION fee).
+- Commit: 8142da37 — pushed and verified MATCH
+- chain_test builds cleanly; all stealth tests pass
 
 ## PHASE F — Workspace file organization (repo: workspace, lane DOCS) — DONE
 - `BTS-PQ-S1_FINAL_stealth_merge_plan.md` → `docs/working/superpowers/plans/` (implementation plan)
