@@ -1221,10 +1221,19 @@ The review's Addendum changes the verdict: the merged implementation is **not sa
 - Commit: cef0f0e9 — pushed and verified MATCH
 - chain_test builds cleanly; all 15 stealth tests pass
 
-### [ ] E-A-5 — Reference wallet V3 stealth transfer triple-broken (Critical, pre-existing)
-- Never sets per_output_openings (V3 evaluator requires non-empty)
-- excess computed as identically zero when change output exists
-- Wrong output owner derivation (child(sha256(nonce)) vs child(child))
+### [x] E-A-5 — Reference wallet V3 stealth transfer triple-broken (Critical, pre-existing) — DONE
+- Core: `wallet.cpp` stealth_transfer_operation builder — fixed three defects:
+  (a) per_output_openings never set → now collects to_blind_factor +
+      change_blind_factor in output order and assigns to
+      op.per_output_openings before fee finalization
+  (b) excess used real_blind instead of blind_P → now uses blind_P so
+      conservation kernel sum(P_in) - sum(C_out) - fee*H == excess*G
+      passes with excess = b'_pseudo - b_in
+  (c) Output owner used owner_pub.child(SHA-256(nonce)) → now uses
+      owner_pub.child(child) where child = SHA-256(shared_secret),
+      matching how the receiver derives their spending key
+- Commit: 81c51297 — pushed and verified MATCH
+- chain_test builds cleanly; all 15 stealth tests pass
 
 ### [x] E-A-6 — Client wire drift makes ops 91-94 unusable from JS/Python (Critical) — DONE
 - JS: `lib/serializer/src/operations.js` — removed `extensions: set(future_extensions)` from all four sidepath serializers (key_to_key_transfer, key_to_blind_transfer, blind_to_key_transfer, key_to_account_transfer) since C++ reflect list does not include extensions
