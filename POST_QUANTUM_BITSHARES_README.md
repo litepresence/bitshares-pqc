@@ -37,15 +37,24 @@ This workspace carries the BTS-PQ-1 program (migrating BitShares from secp256k1 
 | D-WS-08 | BTS-PQ-S1 | Swap operations (stealth 117, op 125) removed | V4 swap (S14) deleted; stealth_explicit_spend replaces swap logic | Implemented |
 | D-WS-09 | BTS-PQ-S1 | BSIP 104-109 remapped to 112-116 (117 reserved, swap removed) | New numbering for S1 stealth BSIPs; old numbers retired | Updated |
 
+## BTS-KA-1 Fork 3 Deviations
+
+| ID | Spec | Deviation | Rationale | Status |
+|----|------|-----------|-----------|--------|
+| D-KA-01 | BTS-PQ-1-A3 §R5 | Sidepath fees in BTS → burn (no asset fee-share/referral payouts) | TEMP_ACCOUNT fee routing bypasses account_statistics and issuer fee-share; for BTS-denominated fees equals burn. For UIA-denominated sidepath fees, key-space ops waive asset fee-share explicitly. No on-chain mechanism exists to route issuer/referral shares from TEMP_ACCOUNT without new object types. | Implemented (documented) |
+| D-KA-02 | BTS-PQ-1-A3 §R4 | Sidepath gating model: ops 91-94 gated on `pq_key_addressing_active` one-way latch (not `pq_serialization_active`) at evaluator `do_evaluate()` time | `hardfork_visitor.hpp` gates `pq_ops` on `pq_serialization_active` only; evaluators independently assert `get_pq_key_addressing_active()`. Zero compile-time macro gates — all gating is runtime `FC_ASSERT`. | Implemented (verified) |
+| D-KA-03 | BTS-PQ-1-A3 §R4 / §6 | Op-space freeze at tag 129: no operation tags >129 | Tags 0-129 final; BSIP-158 sidepath ops occupy 91-94 (not 126-129 as RS-1 spec text mislabels). Renumbering core would be breaking consensus change — out of scope. Tags 126-129 reserved for future use only with new CEO decision + new spec. | Implemented (documented) |
+| D-KA-04 | BSIP-156 | bech32m `bts1...` addresses only; legacy 40-char hex PQ key address removed | Wallet and CLI accept `bts1...` bech32m (BIP-350) over 20-byte SHA-384 PQ key hash. Legacy hex fallback removed from key-addressed transfer paths. | Implemented (verified) |
+
 ## Cross-Repo Consistency
 
 | Component | Branch | Commit | Status |
 |-----------|--------|--------|--------|
-| bitshares-core | post-quantum-bitshares | 9d093b5e | Ready |
+| bitshares-core | post-quantum-bitshares | 55e1a33a | Ready |
 | bitshares-fc | post-quantum-bitshares | 4d8bf24 | Ready (submodule pinned) |
-| bitshares-js | post-quantum-bitshares | 6902b2e | Ready |
-| python-bitshares | post-quantum-bitshares | a73a354 | Ready |
-| workspace (this) | master | 568b742 | Ready |
+| bitshares-js | post-quantum-bitshares | 3277e58 | Ready |
+| python-bitshares | post-quantum-bitshares | f448a1a | Ready |
+| workspace (this) | master | dae9578 | Ready |
 
 ## Gate G1 Status (NOT PASSED)
 
