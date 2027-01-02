@@ -41,13 +41,13 @@ documents are subordinate and must be corrected to match.
 | Rank | Document | Role | Location |
 |------|----------|------|----------|
 | 1 | **External Standards** (FIPS 203, 204, 205; SP 800-56C, 800-208, 800-227; CNSA 2.0; NIST IR 8547) | Binding. Conflict → deviation note in branch README. | N/A |
-| 2 | **BTS-PQ-1 Base Specification** (Revision 1.0, Dec 2026) | Program policy, algorithm selection, economics, governance model. | `BitShares_PQC_Build_Specification.md` |
-| 3 | **BTS-PQ-1-A3 Consolidated Repair Specification** (Revision 1.2) | Merged normative repair spec. Adjudicates A1 vs A2 conflicts. Wins over A1/A2 only where it records explicit adjudication. | `docs/BTS-PQ-1-A3-Repair-Specification.md` |
-| 4 | **BTS-KA-1 Agent Build Specification** (Revision 1.0, Dec 2026) | Fork 3 Key-Addressed Transfers feature amendment subordinate to BTS-PQ-1. Defines ops 81-83, key_balance_object (1.23.x), bts1 bech32m address. | `docs/deliverable/BTS-KA-1_Nemotron_3.5_120B_A12_Agent_Build_Spec.md` |
-| 5 | **BTS-PQ-S1 Stealth Merge Specification** (Revision 1.0, Dec 2026) | Fork 2 Stealth/Track-B feature amendment subordinate to BTS-PQ-1. Defines ops 78-117, stealth_status_object (2.22.x), committee-gated activation, Track-B fail-closed. | `BTS-PQ-S1_FINAL_stealth_merge_plan.md` |
-| 6 | **BTS-PQ-1-A3 Repair Implementation Plan** | Ordered task execution. Subordinate to A3 spec. If task and spec disagree, spec wins. | `docs/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md` |
-| 7 | **BTS-PQ-1-A2** (bitshares-core PR #2869 adoption) | Later guidance. Qwen 4 wrote it with knowledge of A1. Wins over A1 where they differ. | `reviews/Comparison Spec vs Core Pull 2869.md` |
-| 8 | **BTS-PQ-1-A1** (pi314x repository adoption) | Mechanism source. Adopted where A2 is silent. | `reviews/Comparison Spec vs Pi314.md` |
+| 2 | **BTS-PQ-1 Base Specification** (Revision 1.0, Dec 2026) | Program policy, algorithm selection, economics, governance model. | `specs/BTS-PQ-1-Base.md` |
+| 3 | **BTS-PQ-1-A3 Consolidated Repair Specification** (Revision 1.2) | Merged normative repair spec. Adjudicates A1 vs A2 conflicts. Wins over A1/A2 only where it records explicit adjudication. | `specs/BTS-PQ-1-A3-Repair.md` |
+| 4 | **BTS-KA-1 Agent Build Specification** (Revision 1.0, Dec 2026) | Fork 3 Key-Addressed Transfers feature amendment subordinate to BTS-PQ-1. Defines ops 81-83, key_balance_object (1.23.x), bts1 bech32m address. | `specs/BTS-KA-1-Agent-Build-Spec.md` |
+| 5 | **BTS-PQ-S1 Stealth Merge Specification** (Revision 1.0, Dec 2026) | Fork 2 Stealth/Track-B feature amendment subordinate to BTS-PQ-1. Defines ops 78-117, stealth_status_object (2.22.x), committee-gated activation, Track-B fail-closed. | `plans/BTS-PQ-S1_FINAL_stealth_merge_plan.md` |
+| 6 | **BTS-PQ-1-A3 Repair Implementation Plan** | Ordered task execution. Subordinate to A3 spec. If task and spec disagree, spec wins. | `plans/2026-12-08-pqc-repair-adoption-plan.md` |
+| 7 | **BTS-PQ-1-A2** (bitshares-core PR #2869 adoption) | Later guidance. Qwen 4 wrote it with knowledge of A1. Wins over A1 where they differ. | `archive/reviews-2026-12/Comparison Spec vs Core Pull 2869.md` |
+| 8 | **BTS-PQ-1-A1** (pi314x repository adoption) | Mechanism source. Adopted where A2 is silent. | `archive/reviews-2026-12/Comparison Spec vs Pi314.md` |
 | 9 | **Audit Plan** | Coordinates skill execution. Subordinate to spec and plan. | `tooling/AUDIT_PLAN.md` |
 | 10 | **Individual Skills** | Audit checklists. Subordinate to audit plan. | `skills/*/SKILL.md` |
 
@@ -111,215 +111,38 @@ fork activates without Gate G1.
    choices externalized to chain config; variant registry reserves tags for
    HQC and FN-DSA; every protocol negotiation has downgrade protection.
 
-## Folder Structure
+## Folder Structure → See ASCII_MAP.md
 
-```
-workspace/
-├── AGENTS.md                                      # this file: culture, vision, mission, objectives, PRECEDENCE
-├── FIXME.md                                       # deferred / out-of-scope / frontier tasks
-├── TODO.md                                        # running todo list (commit after every item)
-├── REQUIREMENTS.md                                # build environment requirements (apt packages, local toolchain)
-├── docs/
-│   ├── attack-tree.md                              # priced attack vectors (R6-AD-03)
-│   ├── bsip-index.json                             # BSIP → gate mapping
-│   ├── release-signing-runbook.md                  # dual LMS+ML-DSA release signing procedure
-│   ├── deliverable/                                # full spec + BSIPs + whitepapers (PDF + MD)
-│   │   ├── BitShares_PQC_Build_Specification.md    # converted spec (normative plan BTS-PQ-1, Rank 2)
-│   │   ├── BitShares_PQC_Build_Specification.pdf   # source specification
-│   │   ├── BitShares_PQC_Build_Specification_Version_2.0.md  # legacy v2.0
-│   │   ├── BitShares_PQC_Build_Specification_Version_2.0.pdf # source v2.0 PDF
-│   │   ├── BitShares_PQC_Developer_Whitepaper.md   # technical whitepaper
-│   │   ├── BitShares_PQC_Developer_Whitepaper.pdf  # whitepaper PDF
-│   │   ├── BitShares_PQC_Exchange_Pitchdeck.md     # investor pitch deck
-│   │   ├── BitShares_PQC_Exchange_Pitchdeck.pdf    # pitchdeck PDF
-│   │   ├── BitShares_PQC_Investor_Lightpaper.md    # investor lightpaper
-│   │   ├── BitShares_PQC_Investor_Lightpaper.pdf   # lightpaper PDF
-│   │   ├── BITSHAREs_PQC_Build_Specification_Version_2.0_DELIVERABLE_ALIGNMENT_AUDIT.md
-│   │   ├── PQ_API_DOCUMENTATION.md
-│   │   ├── gpg-key-rotation-transition.md
-│   │   ├── replay-scope.md
-│   │   ├── retractions.md
-│   │   ├── security-target.md
-│   │   ├── bsip-index.json                         # BSIP → gate mapping
-│   │   ├── BSIP-137-variant-types.md               # BSIP drafts (137-153)
-│   │   ├── BSIP-138-pq-key-derivation.md
-│   │   ├── BSIP-139-pq-memo-format.md
-│   │   ├── BSIP-140-pq-key-registry.md
-│   │   ├── BSIP-141-confidential-ops-deprecation.md
-│   │   ├── BSIP-142-fee-schedule.md
-│   │   ├── BSIP-143-htlc-balance-claim.md
-│   │   ├── BSIP-144-legacy-sunset.md
-│   │   ├── BSIP-145-state-hash.md
-│   │   ├── BSIP-146-dual-verifier.md
-│   │   ├── BSIP-147-canonical-encoding.md
-│   │   ├── BSIP-148-governance-invariants.md
-│   │   ├── BSIP-149-ecdsa-canary.md
-│   │   ├── BSIP-150-protected-profile.md
-│   │   ├── BSIP-151-hash-families.md
-│   │   ├── BSIP-152-commitment-mode.md
-│   │   ├── BSIP-153-api-compat.md
-│   │   ├── BTS-KA-1_Nemotron_3.5_120B_A12_Agent_Build_Spec.md   # BTS-KA-1 Fork 3 build spec (Rank 4, subordinate to BTS-PQ-1)
-│   │   ├── BTS-KA-1_Technical_Overview.pdf         # BTS-KA-1 technical overview
-│   │   └── BTS-KA-1_Marketing_Presentation.pdf     # BTS-KA-1 investor presentation
-│   ├── superpowers/                                # superpowers skill plans & specs (canonical)
-│   │   ├── plans/                                  # implementation plans (2026-12-*)
-│   │   └── specs/                                  # design specs (wp-js-pq*-design.md)
-│   └── working/                                    # working docs, evidence, fixtures, plans
-│       ├── BTS-PQ-1-A3-FINAL-AUDIT-REPORT.md
-│       ├── BTS-PQ-1-A3-Repair-Specification.md     # Rank 3: merged normative repair spec
-│       ├── pre-implementation-formalization.md     # 90-day readiness plan
-│       ├── wp-c1-implementation-plan.md            # WP-C1 implementation plan
-│       ├── wp-x3-drift-response-procedure.md
-│       ├── wp-x3-interop-matrix-design.md
-│       ├── wp-x4-exchange-sandbox.md
-│       ├── wp-x4-sunset-guard-drill.md
-│       ├── wp-x4-testnet-rehearsal-plan.md
-│       ├── wp-x4-witness-drill-procedure.md
-│       ├── liboqs-commit-pin.md
-│       ├── operation-tags.csv
-│       ├── references.json
-│       ├── bsip-index.json                         # BSIP → gate mapping
-│       ├── attack-tree.md                          # priced attack vectors (R6-AD-03)
-│       ├── release-signing-runbook.md              # dual LMS+ML-DSA release signing procedure
-│       ├── evidence/                               # audit evidence (formal, timing, interop)
-│       ├── fixtures/                               # test fixtures, ACVP vectors
-│       └── superpowers/                            # superpowers working specs
-│           ├── plans/                              # implementation plans (2026-12-*)
-│           └── specs/                              # design specs (wp-js-pq*-design.md)
-├── INDEX.md                                       # Cross-reference index: reviews/ ↔ build/audit-round-N/ ↔ TODO.md items
-├── reviews/                                       # Source comparison documents (read-only) — external model reviews
-│   ├── INDEX.md                                   # Optional: per-review index (if created)
-│   ├── Comparison Spec vs Core Pull 2869.md       # Rank 5: A2 (PR #2869 adoption) — Qwen4-Max
-│   ├── Comparison Spec vs Pi314.md                # Rank 6: A1 (pi314x adoption) — Qwen4-Max
-│   ├── GLM Review 1.md                            # Deepening pass F1-F19 — GLM
-│   ├── GLM-5.3 Review 3.md                        # Round 10 JSON — GLM-5.3 (76 Critical / 149 Important / 97 Minor)
-│   ├── Nemotron_120B_Review_3.md                  # Round 3 self-audit — nemotron-3.5-super-vl-120b-a12b (7 Critical defects)
-│   ├── Qwen Review 1.md                           # C1-C11, I1-I19 — qwen3.7-max
-│   ├── Qwen Review 2.md                           # Second pass — qwen (broadcast stripping, key_id mismatch)
-│   ├── Qwen Review 3.md                           # Phase status D0-D13 — claude-opus-4-6
-│   ├── Grok Review 3.md                           # E2E wiring audit — Grok (6 seams, TODO honesty audit)
-│   ├── Deepseek Review 1.json                     # CORE-01..09, PY-01..03, JS-01..03 — not-exposed-in-session
-│   ├── Deepseek Review 2.md                       # PQC-AUD-001..004 — claude-sonnet-4-5
-│   ├── Deepseek Review 3.md                       # NO_GO, blocker topology, TODO truthfulness — claude-sonnet-4-5
-│   ├── gpt-6_Review 3.md                          # Intake/triage — GPT-6 (not an audit, no repo access)
-│   ├── Arena Review 1.json                        # 130 findings — arena-agent (no model string — §11 non-compliant)
-│   ├── arena-agent_ Review 3.md                   # FRESH-01..12, TODO truthfulness — arena-agent
-│   ├── AUDIT_SUMMARY_20261218_ca6c5d2.json        # Round 0-3 summary — nemotron-3-ultra-550b-a55b
-│   ├── GLM-5.3_Max_SUMMARY.json                   # Round 9 MAX master summary — zgo/glm-5.3 (65 findings)
-│   ├── FOLLOWUP_WIRING_FINDINGS Review 3.md       # FRESH-09..12 — source trace follow-up
-│   ├── END_TO_END_WIRING_TRACE Review 3.md        # E2E wiring trace — source trace
-│   └── TODO_VERIFICATION Review 3.md              # TODO.md truthfulness audit — source audit
-├── repos/                                         # acquired upstream copies (read-only reference)
-│   ├── bitshares-core/                            # github.com/bitshares/bitshares-core (vendors fc, graphene)
-│   │   ├── libraries/fc/                          # cryptographic core (submodule: bitshares-fc)
-│   │   ├── libraries/chain/                       # graphene chain consensus
-│   │   ├── libraries/protocol/                    # ops, authority, types (source of truth for JS serializer)
-│   │   ├── programs/js_operation_serializer/      # C++ reflector: GENERATES bitshares-js serializer
-│   │   ├── libraries/net/                         # P2P transport
-│   │   ├── libraries/wallet/                      # cli_wallet
-│   │   └── programs/                              # witness_node, cli_wallet
-│   ├── bitshares-fc/                              # submodule of bitshares-core (libraries/fc)
-│   ├── bitshares-js/                              # github.com/bitshares/bitsharesjs (+ bitsharesjs-ws)
-│   │   ├── lib/serializer/src/operations.js       # AUTO-GENERATED from js_operation_serializer (decaffeinate)
-│   │   ├── lib/serializer/src/types.js            # public_key (33-byte), signature (65-byte) — must match core
-│   │   ├── lib/chain/                             # ChainStore, TransactionBuilder
-│   │   ├── lib/ecc/                               # @noble/secp256k1
-│   │   └── build/                                 # CI/test output
-│   └── python-bitshares/                          # github.com/bitshares/python-bitshares (+ graphenelib)
-│       ├── bitshares/                             # SDK surface
-│       └── bitsharesapi/                          # RPC/WS bindings
-│   [NOTE] `bitshares-pqc` on remote = this workspace on local: the `bitshares-pqc` program
-│          space referenced in specs (BSIPs, attack tree, whitepaper addenda) lives under
-│          `docs/deliverable/` and `docs/working/` — NOT as a separate `repos/bitshares-pqc/`
-│          checkout. When a spec says "repo repos/bitshares-pqc", read it as `docs/deliverable/`
-│          plus `docs/working/superpowers/` in this workspace.
-├── skills/                                        # agentic skills for the PQC build (Rank 8)
-│   ├── acceptance-criteria-audit/
-│   ├── afk-keep-rolling/
-│   ├── api-surface-audit/
-│   ├── attack-tree-redteam-audit/
-│   ├── audit-director/
-│   ├── batch-dispatch-parallelism/
-│   ├── bsip-readiness-review/
-│   ├── build-feasibility-audit/
-│   ├── chain-data-retrievability-audit/
-│   ├── code-elegance-audit/
-│   ├── compile-matrix-gate/
-│   ├── complexity-audit/
-│   ├── composability-interaction-audit/
-│   ├── consensus-determinism-audit/
-│   ├── cpp-code-quality-audit/
-│   ├── cross-branch-merge-audit/
-│   ├── cross-leg-integration-audit/
-│   ├── crypto-agility-audit/
-│   ├── cryptoeconomic-quant/
-│   ├── deliverable-alignment-audit/
-│   ├── docs-standard-enforcer/
-│   ├── emergent-systems-specialist/
-│   ├── external-audit-engagement/
-│   ├── formal-verification-audit/
-│   ├── hardfork-upgrade-safety-audit/
-│   ├── legacy-coexistence-invariance-audit/
-│   ├── mechanism-interaction-matrix-audit/
-│   ├── novel-construct-audit/
-│   ├── parameter-sensitivity-audit/
-│   ├── pilot-coverage-audit/
-│   ├── pqc-brainkey-derivation/
-│   ├── pqc-cbom-inventory/
-│   ├── pqc-crypto-primitive-audit/
-│   ├── pqc-fee-economics/
-│   ├── pqc-interop-matrix/
-│   ├── pqc-js-sdk-audit/
-│   ├── pqc-key-backup-recovery-audit/
-│   ├── pqc-memo-registry-audit/
-│   ├── pqc-p2p-transport-audit/
-│   ├── pqc-protocol-variant-audit/
-│   ├── pqc-python-sdk-audit/
-│   ├── pqc-release-supply-chain/
-│   ├── pqc-wallet-v2-audit/
-│   ├── production-readiness-gate/
-│   ├── protocol-claim-truthfulness-audit/
-│   ├── repair-foreign-interference-audit/
-│   ├── replay-soak-audit/
-│   ├── repo-finalization-audit/
-│   ├── self-heal-websearch/
-│   ├── side-channel-timing-audit/
-│   ├── stealth-composition-audit/
-│   ├── supply-invariant-audit/
-│   ├── test-vacuity-audit/
-│   ├── wallet-prover-crypto-audit/
-│   └── workspace-format-delint/
-├── tooling/                                       # scripts: wrappers, auditors, repair tools (never inline)
-│   ├── AUDIT_PLAN.md                              # Rank 7: master audit coordination
-│   ├── generate_cbom.py                           # WP-X1: CycloneDX CBOM generator
-│   ├── check_operation_tags.py
-│   ├── check_wire_fixtures.py
-│   ├── check_citations.py
-│   ├── check_submodule_pins.py
-│   ├── check_api_arity.py
-│   ├── check_bsip_package.py
-│   ├── gen_ecdh_vectors.cpp
-│   ├── gen_wire_fixtures.js
-│   ├── gen_wire_fixtures.py
-│   ├── gen_kdf_vectors.py
-│   ├── run_sanitizers.sh
-│   ├── run_pq_kat.sh
-│   ├── replay_mainnet_log.py
-│   ├── state_hash_reference.py
-│   ├── pq_canary.py
-│   ├── audit_consensus_hashes.py
-│   ├── websearch.py                    # POST helper for open-websearch /search endpoint
-│   ├── websearch.sh                    # shell wrapper for local open-websearch daemon
-│   └── ...
-├── build/                                         # evidence, artifacts, audit rounds (gitignored)
-│   ├── audit-round-N/                             # per-round auditor JSON + REPAIRS.md
-│   ├── evidence/                                  # replay/soak scope docs, invariant checks
-│   └── fixtures/                                  # interop golden vectors (shared with JS/Python)
-├── scripts/                                       # companion economics script
-│   └── pqc_economics.py
-└── .gitignore                                     # excludes repos/ and build/
-```
+**Required Reading:** All agents MUST read `ASCII_MAP.md` before starting work. It contains the complete, up-to-date workspace file index with every directory and file mapped (excluding `repos/`, `.git/`, `.ccache/`, `.pytest_cache/`, `worktrees/`, `build/`).
 
+The map is generated from a full workspace scan and includes:
+- 562 files, 161 directories (excluding excluded paths)
+- All root-level files and directories
+- **`specs/`** — Finalized specifications for external delivery (BTS-PQ-1 Base, A3 Repair, KA-1, BSIP-137..158, supporting docs)
+- **`plans/`** — Actionable execution plans (repair adoption, JS regeneration, release signing, testnet rehearsal, etc.)
+- **`evidence/`** — Audit artifacts (readonly, append-only): final audit reports, stealth review, replay scope, rollback log
+- **`skills/`** — 52 agentic skills for the PQC build (audit, verification, build skills)
+- **`tooling/`** — Reusable scripts: build/test helpers, wire verification, ACVP generation, CBOM/SBOM, websearch
+- **`corpus/`** — Test corpus: KAT vectors (ML-DSA-87, ML-KEM-1024), wire fixtures, Argon2id vectors
+- **`formal/`** — Formal verification (TLA+ PQ authority model)
+- **`scripts/`** — Companion scripts (pqc_economics.py)
+- **`archive/`** — Historical artifacts (compressed, dated): old features, reviews, deprecated skills, one-off tooling, working drafts, deliverable duplicates
+- **`reviews/`** — Source comparison documents (read-only)
+- Full `repos/` tree (read-only upstream copies)
+- All root-level configuration files
+- `.github/workflows/`, `.ccache/`, `.pytest_cache/`, `.superpowers/`
+
+**Legend** (from ASCII_MAP.md):
+- 📁 = directory
+- 📄 = file  
+- **Bold paths** = directories
+- **# comment** = purpose / role / rank / key constraint
+- **[NOTE]** = critical architectural notes
+- **gitignored** = `build/`, `.ccache/`, `.pytest_cache/`, `worktrees/`
+- **Read-only** = `repos/`, `reviews/` (never commit directly)
+- **Auto-generated** = `bitshares-js/lib/serializer/src/operations.js` (from core's `js_operation_serializer`)
+
+**Agents MUST read ASCII_MAP.md before starting any work.** The map is regenerated periodically; check the timestamp in the file header.
 ## Autogenerated Code Relationship (Critical)
 
 **`bitshares-js/lib/serializer/src/operations.js` is auto-generated from `bitshares-core/programs/js_operation_serializer`** (a C++ reflector that reads `graphene::protocol::operation` via fc reflection and emits decaffeinated JavaScript serializers). The build chain is:
@@ -480,7 +303,7 @@ This applies to all repos in this workspace: bitshares-core, bitshares-js, pytho
 ## Next Phase: Implementation per BTS-PQ-1-A3 Repair Plan
 
 The build agent (Nemotron 3.5 120B) will execute the ordered tasks in:
-`docs/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md`
+`plans/2026-12-08-pqc-repair-adoption-plan.md`
 
 Starting with Phase 0 (Tasks 0.0-0.7), then Phase 1 (Tasks 1.1-1.10), etc.
 Each task: write failing test → verify it fails → implement → verify passes → commit with evidence block.
@@ -503,10 +326,11 @@ Each task: write failing test → verify it fails → implement → verify passe
    ```
 5. **Understand the spec hierarchy** (PRECEDENCE in AGENTS.md §2):
    - Rank 1: External Standards (FIPS 203/204/205, SP 800-56C, CNSA 2.0)
-   - Rank 2: BTS-PQ-1 Base Specification (BitShares_PQC_Build_Specification.md)
-   - Rank 3: BTS-PQ-1-A3 Repair Specification (working/BTS-PQ-1-A3-Repair-Specification.md)
-   - Rank 4: Repair Implementation Plan (working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md)
-   - Rank 5-6: Comparison docs (reviews/)
+   - Rank 2: BTS-PQ-1 Base Specification (specs/BTS-PQ-1-Base.md)
+   - Rank 3: BTS-PQ-1-A3 Repair Specification (specs/BTS-PQ-1-A3-Repair.md)
+   - Rank 4: BTS-KA-1 Agent Build Specification (specs/BTS-KA-1-Agent-Build-Spec.md)
+   - Rank 4: Repair Implementation Plan (plans/2026-12-08-pqc-repair-adoption-plan.md)
+   - Rank 5-6: Comparison docs (archive/reviews-2026-12/)
    - Rank 7: Audit Plan (tooling/AUDIT_PLAN.md)
    - Rank 8: Individual Skills (skills/*/SKILL.md)
 
@@ -516,11 +340,15 @@ Each task: write failing test → verify it fails → implement → verify passe
 | `AGENTS.md` | This file — your constitution |
 | `TODO.md` | Running task list, session summaries |
 | `FIXME.md` | Blockers, frontier items, deferred work |
-| `BitShares_PQC_Build_Specification.md` | Normative spec (Rank 2) |
-| `docs/working/BTS-PQ-1-A3-Repair-Specification.md` | Normative repair spec (Rank 3) |
-| `docs/working/superpowers/plans/2026-12-08-pqc-repair-adoption-plan.md` | Ordered task list (Rank 4) |
+| `SPEC.md` | Consolidated specification (Rank 2) |
+| `specs/BTS-PQ-1-Base.md` | Normative base spec (Rank 2) |
+| `specs/BTS-PQ-1-A3-Repair.md` | Normative repair spec (Rank 3) |
+| `specs/BTS-KA-1-Agent-Build-Spec.md` | KA-1 agent build spec (Rank 4) |
+| `plans/2026-12-08-pqc-repair-adoption-plan.md` | Ordered task list (Rank 4) |
 | `tooling/AUDIT_PLAN.md` | Master audit coordination (Rank 7) |
 | `skills/*/SKILL.md` | Audit checklists (Rank 8) |
+| `HUMAN.md` | Human task coordination for release (owner actions, gates H-1..H-20) |
+| `TESTNET.md` | Agent testnet runbook (§2 startup through §8 evidence/reporting) |
 
 ### Critical Workflows
 
@@ -642,6 +470,8 @@ All pushes go through the pre-authenticated Git proxy at `http://github-git-auth
 - **One logical change per commit** with conventional messages
 - **Funding = Zero** — all audits internal via skills
 - **Network is live, value-bearing** — every consensus change is irreversible
+- **Use `2592*42` notation; never write out the buffer.** The 2592-byte ML-DSA-87 dummy buffer filled with byte `0x42` must always be spoken of as `2592*42` in chat, audit findings, TODO comments, review text, and documentation. Never type out `424242...` — it wastes tokens, the quantized engine miscounts it, and it can trap the engine in a repetition loop for hours: (1) the model emits `42`; (2) that `42` is fed back into the KV cache as input; (3) a run of `42`s makes `42` more likely for the next token (autoregressive self-reinforcement); (4) probability mass collapses onto `42` to the exclusion of all other tokens; (5) once the run is long enough it becomes an attractor state the model cannot escape until a generation limit halts it. Any agent that writes out the full sequence is in violation.
+- **Write it only via a Python script.** When the buffer must actually exist in code (tests, fixtures, probes), generate it with a Python script saved in `/workspace/tooling/` with a descriptive name. Never hand-type or paste the literal byte sequence. Example: `bytes([0x42]) * 2592` in Python, `Buffer.alloc(2592, 0x42)` in JS.
 
 ### TODO.md Verification Discipline (binding)
 
@@ -674,4 +504,4 @@ Round 3 audits found that commit activity does not equal correct implementation.
 4. Gate G1 must pass before mainnet activation (see AGENTS.md §10)
 
 ---
-*Last updated: 2026-12-25. Added Commits ≠ Correctness section; update this section when processes change.*
+*Last updated: 2026-12-31. Strengthened `2592*42` notation convention (AGENTS.md Critical Reminders) — added condensed 5-step explanation of the quantized-engine repetition loop.*
