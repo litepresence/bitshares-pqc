@@ -53,7 +53,7 @@ This workspace carries the BTS-PQ-1 program (migrating BitShares from secp256k1 
 | bitshares-core | post-quantum-bitshares | 55e1a33a | Ready |
 | bitshares-fc | post-quantum-bitshares | 4d8bf24 | Ready (submodule pinned) |
 | bitshares-js | post-quantum-bitshares | 3277e58 | Ready |
-| python-bitshares | post-quantum-bitshares | f448a1a | Ready |
+| python-bitshares | post-quantum-bitshares | 8745281 | Ready |
 | workspace (this) | master | dae9578 | Ready |
 
 ## Gate G1 Status (NOT PASSED)
