@@ -340,6 +340,8 @@ Each task: write failing test → verify it fails → implement → verify passe
 | `AGENTS.md` | This file — your constitution |
 | `TODO.md` | Running task list, session summaries |
 | `FIXME.md` | Blockers, frontier items, deferred work |
+| `HUMAN.md` | Human-owned coordination tasks (CEO/governance/sign-offs) — paired with audit_summary.json |
+| `TESTNET.md` | Agent testnet runbook — Gate G1 rehearsal procedures |
 | `SPEC.md` | Consolidated specification (Rank 2) |
 | `specs/BTS-PQ-1-Base.md` | Normative base spec (Rank 2) |
 | `specs/BTS-PQ-1-A3-Repair.md` | Normative repair spec (Rank 3) |
@@ -347,8 +349,6 @@ Each task: write failing test → verify it fails → implement → verify passe
 | `plans/2026-12-08-pqc-repair-adoption-plan.md` | Ordered task list (Rank 4) |
 | `tooling/AUDIT_PLAN.md` | Master audit coordination (Rank 7) |
 | `skills/*/SKILL.md` | Audit checklists (Rank 8) |
-| `HUMAN.md` | Human task coordination for release (owner actions, gates H-1..H-20) |
-| `TESTNET.md` | Agent testnet runbook (§2 startup through §8 evidence/reporting) |
 
 ### Critical Workflows
 
